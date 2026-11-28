@@ -1,10 +1,10 @@
-/* Cursus 3D performance + Cursus liturgical theme alignment (cosmos & ships):
+/* Cursus 3D performance + Cursus liturgical typography & color palette (cosmos & ships):
    1. Caps devicePixelRatio & Three.js WebGLRenderer pixelRatio (<=1.25 desktop, <=1.0 mobile)
       and disables expensive multi-pass WebGL shadow maps on hundreds of meshes.
    2. Adaptive frame pacing + pauses rAF completely when hidden or while scrolling UI panels.
    3. Eliminates global backdrop-filter blur over the WebGL canvas and unblocks smooth scrolling.
-   4. Restyles Cosmos & Ship Preview panels, toolbars, drawers, cards, and buttons to match
-      the Rubricated Liturgical Printing theme (Light & Dark modes) of Hugon's Cursus Tracker. */
+   4. Aligns fonts (UnifrakturMaguntia, EB Garamond, IBM Plex Sans) and full Light/Dark
+      Rubricated Liturgical Printing color palette across both Cosmos Model and Ship Preview. */
 (function(){
   "use strict";
   if(window.__cursusPerf3D) return;
@@ -145,7 +145,7 @@
     ev.stopImmediatePropagation();
   }, { capture: true, passive: true });
 
-  /* 4. Sync Light / Dark theme + apply Cursus Rubricated Liturgical theme to panels & tools */
+  /* 4. Sync Light / Dark theme + apply Cursus typography & Rubricated Liturgical palette */
   function applyThemeAttr(t){
     document.documentElement.setAttribute("data-theme", t==="dark" ? "dark" : "light");
   }
@@ -155,11 +155,11 @@
 
   function ensureFonts(){
     if(document.getElementById("cursus-liturgical-fonts")) return;
-    if(document.querySelector('link[href*="EB+Garamond"]')) return;
+    if(document.querySelector('link[href*="IBM+Plex+Sans"]') && document.querySelector('link[href*="UnifrakturMaguntia"]')) return;
     var l=document.createElement("link");
     l.id="cursus-liturgical-fonts";
     l.rel="stylesheet";
-    l.href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600&family=UnifrakturMaguntia&display=swap";
+    l.href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IBM+Plex+Sans:wght@400;500;600&family=UnifrakturMaguntia&display=swap";
     (document.head||document.documentElement).appendChild(l);
   }
 
@@ -197,45 +197,56 @@
       ".card .viewport{touch-action:pan-y!important}" +
       ".card{contain:layout style}" +
 
+      /* Full Cursus Rubricated Liturgical Printing color palette & typography tokens */
       ":root,:root[data-theme=\"light\"]{" +
         "--bg:#f7f0de;--panel:#fbf7ed;--tint:#f0e6cf;--ink:#22190f;--mute:#6b5d4e;--line:#d9cbae;" +
         "--rubric:#a11a1e;--rubric-hover:#831417;--rubric-soft:#cb847d;--rubric-bg:#f4e5e0;" +
-        "--gilt:#866a2a;--gilt-bg:#f0e6cf;--gold:#a11a1e;--cyan:#866a2a;" +
+        "--gilt:#866a2a;--gilt-bg:#f0e6cf;--oil:#866a2a;--water:#1e5c6b;--master:#6a2c70;--track:#e6dbc3;" +
+        "--gold:#a11a1e;--cyan:#866a2a;" +
         "--card:rgba(251,247,237,.96);--surface:rgba(251,247,237,.96);--border:#cb847d;--text:#22190f;--muted:#6b5d4e;--accent:#a11a1e;" +
         "--fraktur:\"UnifrakturMaguntia\",\"EB Garamond\",\"Iowan Old Style\",Georgia,serif;" +
         "--serif:\"EB Garamond\",\"Iowan Old Style\",Georgia,serif;" +
         "--sans:\"IBM Plex Sans\",system-ui,-apple-system,\"Segoe UI\",sans-serif;" +
+        "color-scheme:light;" +
       "}" +
       ":root[data-theme=\"dark\"]{" +
         "--bg:#15110d;--panel:#1e1812;--tint:#272017;--ink:#efe6d5;--mute:#afa08b;--line:#3e3226;" +
         "--rubric:#e05a5d;--rubric-hover:#f07174;--rubric-soft:#7d3436;--rubric-bg:#341a1a;" +
-        "--gilt:#d4ae5a;--gilt-bg:#2c2315;--gold:#d4ae5a;--cyan:#e05a5d;" +
+        "--gilt:#d4ae5a;--gilt-bg:#2c2315;--oil:#d8ae58;--water:#69b6c2;--master:#c49be6;--track:#2d241b;" +
+        "--gold:#d4ae5a;--cyan:#e05a5d;" +
         "--card:rgba(30,24,18,.95);--surface:rgba(30,24,18,.95);--border:#7d3436;--text:#efe6d5;--muted:#afa08b;--accent:#e05a5d;" +
         "--fraktur:\"UnifrakturMaguntia\",\"EB Garamond\",\"Iowan Old Style\",Georgia,serif;" +
         "--serif:\"EB Garamond\",\"Iowan Old Style\",Georgia,serif;" +
         "--sans:\"IBM Plex Sans\",system-ui,-apple-system,\"Segoe UI\",sans-serif;" +
-      "}";
+        "color-scheme:dark;" +
+      "}" +
+      "body{font-family:var(--serif)!important;color:var(--ink)!important}" +
+      "h1{font-family:var(--fraktur)!important;font-weight:400!important;letter-spacing:.01em!important;color:var(--ink)!important}" +
+      "h2,h3,h4{font-family:var(--serif)!important;color:var(--rubric)!important;font-weight:600!important}" +
+      "button,input,select,textarea{font-family:var(--sans)!important}";
 
     if(!isShips){
+      /* Cosmos Model window: full Cursus liturgical palette & typography on panels, tools & controls */
       css+=
         ".cx-liturgical-panel{" +
           "background-color:var(--card)!important;background-image:none!important;" +
           "color:var(--ink)!important;border:1px solid var(--rubric-soft)!important;" +
-          "border-radius:3px!important;font-family:var(--sans)!important;" +
-          "box-shadow:0 6px 20px rgba(34,25,15,.18)!important;" +
+          "border-radius:3px!important;font-family:var(--serif)!important;" +
+          "box-shadow:inset 0 0 0 2px var(--panel),inset 0 0 0 3px var(--line),0 6px 20px rgba(34,25,15,.18)!important;" +
           "scrollbar-color:var(--rubric-soft) var(--tint);scrollbar-width:thin;" +
         "}" +
         ":root[data-theme=\"dark\"] .cx-liturgical-panel{" +
-          "box-shadow:0 8px 26px rgba(0,0,0,.55)!important;" +
+          "box-shadow:inset 0 0 0 2px var(--panel),inset 0 0 0 3px var(--line),0 8px 26px rgba(0,0,0,.58)!important;" +
         "}" +
-        ".cx-liturgical-panel h1,.cx-liturgical-panel h2,.cx-liturgical-panel h3,.cx-liturgical-panel h4{" +
+        ".cx-liturgical-panel h1{font-family:var(--fraktur)!important;color:var(--ink)!important}" +
+        ".cx-liturgical-panel h2,.cx-liturgical-panel h3,.cx-liturgical-panel h4{" +
           "font-family:var(--serif)!important;color:var(--rubric)!important;letter-spacing:.02em;" +
         "}" +
         ".cx-liturgical-panel p,.cx-liturgical-panel li,.cx-liturgical-panel label,.cx-liturgical-panel td,.cx-liturgical-panel th{" +
-          "color:var(--ink)!important;" +
+          "color:var(--ink)!important;font-family:var(--serif);" +
         "}" +
         ".cx-liturgical-panel small,.cx-liturgical-panel [class*=\"mute\"],.cx-liturgical-panel [class*=\"sub\"],.cx-liturgical-panel [class*=\"meta\"]{" +
-          "color:var(--mute)!important;" +
+          "color:var(--mute)!important;font-family:var(--sans)!important;" +
         "}" +
         ".cx-liturgical-panel a{color:var(--rubric)!important}" +
         ".cx-liturgical-panel hr{border-color:var(--line)!important}" +
@@ -262,13 +273,31 @@
         "input[type=\"range\"]{accent-color:var(--rubric)!important;background:transparent!important;border:0!important}" +
         "blockquote{border-left:3px solid var(--gilt)!important;background:var(--tint)!important;color:var(--ink)!important;font-family:var(--serif)!important}";
     } else {
+      /* Ship Preview window: full Cursus parchment/manuscript palette & Unifraktur/Garamond/IBM Plex typography */
       css+=
+        "html,body{background:var(--bg)!important;background-image:none!important;color:var(--ink)!important}" +
+        "header{background:var(--panel)!important;border-bottom:2px solid var(--rubric)!important;box-shadow:0 2px 10px rgba(34,25,15,.08)!important}" +
+        ":root[data-theme=\"dark\"] header{box-shadow:0 4px 16px rgba(0,0,0,.45)!important}" +
+        ".title-wrap h1{font-family:var(--fraktur)!important;font-size:clamp(1.35rem,2.4vw,1.85rem)!important;color:var(--ink)!important}" +
+        ".title-wrap p{font-family:var(--serif)!important;font-size:.95rem!important;color:var(--mute)!important}" +
+        ".section-head{border-bottom:1.5px solid var(--rubric-soft)!important}" +
+        ".section-head h2{font-family:var(--serif)!important;font-size:1.3rem!important;color:var(--rubric)!important;font-variant:small-caps;letter-spacing:.04em}" +
+        ".section-head span{font-family:var(--sans)!important;color:var(--mute)!important}" +
+        ".card{background:var(--panel)!important;border:1px solid var(--rubric-soft)!important;border-radius:2px!important;box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 4px var(--line)!important}" +
+        ".card:hover{border-color:var(--rubric)!important;box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 4px var(--rubric-soft),0 8px 22px rgba(34,25,15,.12)!important}" +
+        ":root[data-theme=\"dark\"] .card:hover{box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 4px var(--rubric-soft),0 10px 26px rgba(0,0,0,.5)!important}" +
+        ".viewport{background:radial-gradient(circle at 50% 45%,#231b14 0%,#130e0a 82%)!important;border-bottom:1px solid var(--line)!important}" +
+        ".card-title{font-family:var(--serif)!important;font-size:1.12rem!important;font-weight:600!important;color:var(--ink)!important}" +
+        ".card-cat{font-family:var(--serif)!important;font-variant:small-caps!important;letter-spacing:.08em!important;color:var(--gilt)!important}" +
+        ".card-desc{font-family:var(--serif)!important;font-size:.94rem!important;line-height:1.45!important;color:var(--mute)!important}" +
+        ".scale-bar-wrap{font-family:var(--sans)!important;color:var(--mute)!important}" +
+        ".scale-track{background:var(--track)!important;border:1px solid var(--line)!important;height:6px!important;border-radius:2px!important}" +
+        ".scale-fill{background:linear-gradient(90deg,var(--rubric),var(--gilt))!important;border-radius:1px!important}" +
+        ".tab-btn{background:var(--tint)!important;color:var(--ink)!important;border:1px solid var(--rubric-soft)!important;border-radius:2px!important;font-family:var(--serif)!important;font-variant:small-caps!important;letter-spacing:.04em!important;font-size:.88rem!important}" +
+        ".tab-btn:hover{background:var(--rubric-bg)!important;color:var(--rubric)!important;border-color:var(--rubric)!important}" +
         ".tab-btn.is-active{background:var(--rubric)!important;color:#fbf7ed!important;border-color:var(--rubric)!important}" +
         ":root[data-theme=\"dark\"] .tab-btn.is-active{background:#9b1f23!important;border-color:#e05a5d!important;color:#fbf7ed!important}" +
-        ".card{border-radius:3px!important}" +
-        ".tab-btn{border-radius:2px!important;font-family:var(--sans)!important}" +
-        ".vp-badge{background:var(--panel)!important;color:var(--rubric)!important;border-color:var(--rubric-soft)!important;border-radius:2px!important}" +
-        ".scale-fill{background:linear-gradient(90deg,var(--rubric),var(--gilt))!important}";
+        ".vp-badge{background:var(--panel)!important;color:var(--rubric)!important;border:1px solid var(--rubric-soft)!important;border-radius:2px!important;font-family:var(--sans)!important}";
     }
 
     s.textContent=css;
