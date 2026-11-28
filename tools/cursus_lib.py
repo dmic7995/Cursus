@@ -73,6 +73,13 @@ def pages(root, with_progress=True):
             assert "</script" not in trans.lower()
             for pid in out:
                 out[pid] = inject(out[pid], trans, "cursus-view-transitions")
+        perf_path = os.path.join(root, "assets/perf-3d.js")
+        if os.path.isfile(perf_path):
+            perf = read(root, "assets/perf-3d.js")
+            assert "</script" not in perf.lower()
+            for pid in ("cosmos", "ships"):
+                if pid in out:
+                    out[pid] = inject(out[pid], perf, "cursus-perf-3d")
     return out
 
 

@@ -95,17 +95,23 @@
 
   window.__CURSUS_TPL=window.__CURSUS_TPL||{};
   var transP=get("assets/transitions.js").catch(function(){ return ""; });
+  var perfP=get("assets/perf-3d.js").catch(function(){ return ""; });
   get("assets/manifest.json").then(function(t){
     var man=JSON.parse(t), pages=man.pages, prog=man.progress||{}, failed=[];
-    return Promise.all([transP].concat(Object.keys(pages).map(function(id){
+    return Promise.all([transP,perfP].concat(Object.keys(pages).map(function(id){
       return get(pages[id]).then(function(html){ window.__CURSUS_TPL[id]=html; return prog[id]?seed(id,prog[id]):null; },
         function(e){ failed.push(id); if(window.console) console.error("[cursus]",e); });
     }))).then(function(res){
-      var trans=res[0];
+      var trans=res[0], perf=res[1];
       if(trans){
         mountTransitions(trans);
         Object.keys(pages).forEach(function(id){
           if(window.__CURSUS_TPL[id]) window.__CURSUS_TPL[id]=inject(window.__CURSUS_TPL[id],trans,"cursus-view-transitions");
+        });
+      }
+      if(perf){
+        ["cosmos","ships"].forEach(function(id){
+          if(window.__CURSUS_TPL[id]) window.__CURSUS_TPL[id]=inject(window.__CURSUS_TPL[id],perf,"cursus-perf-3d");
         });
       }
       return failed;

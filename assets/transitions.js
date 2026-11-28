@@ -160,6 +160,28 @@
     });
   }, true);
 
-  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", addCSS);
-  else addCSS();
+  /* Notify embedded 3D iframes (cosmos/ships) when they become active or hidden so
+     inactive WebGL render loops pause immediately. */
+  function syncFramesActive(){
+    if(!isShell()) return;
+    var room=document.getElementById("room");
+    var roomVis=!!(room && !room.hidden && room.style.display!=="none");
+    var iframes=document.querySelectorAll("#stage iframe");
+    for(var i=0;i<iframes.length;i++){
+      var fr=iframes[i];
+      var isAct=roomVis && !fr.hidden && fr.style.display!=="none";
+      try{ if(fr.contentWindow) fr.contentWindow.postMessage({__cursus:1,op:"active",active:isAct},"*"); }catch(e){}
+    }
+  }
+  function watchShellFrames(){
+    if(!isShell() || typeof MutationObserver==="undefined") return;
+    var room=document.getElementById("room"), stage=document.getElementById("stage");
+    var mo=new MutationObserver(syncFramesActive);
+    if(room) mo.observe(room, {attributes:true, attributeFilter:["hidden","style"]});
+    if(stage) mo.observe(stage, {childList:true, subtree:true, attributes:true, attributeFilter:["hidden","style"]});
+    syncFramesActive();
+  }
+
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", function(){ addCSS(); watchShellFrames(); });
+  else { addCSS(); watchShellFrames(); }
 })();
