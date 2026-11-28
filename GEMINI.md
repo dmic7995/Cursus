@@ -1,0 +1,86 @@
+# Cursus Mapping & Mac Library Referencing Instructions (Gemini CLI)
+
+You are operating locally on Daniel's Mac inside `dmic7995/Cursus` (`main`).
+Your backbone specification is `LIBRARY-REFERENCING.txt`, and your architecture rules are in `CONTEXT.md`. Read both before making structural changes.
+
+## Hard Guardrails
+
+1. **Read-only Mac library:** NEVER write, move, rename, or delete anything inside `$CURSUS_LIBRARY_DIR` (`Petroleum Stuff`). Access `petro_index.sqlite` **only** through `tools/library_mapper/mac_lib.py` (which enforces `?mode=ro`).
+2. **Budget cap:** Map and reference **at most 5 Natural Philosophy articles/modules per run** (Logic is already 74/74 complete; skip Logic unless unreferenced units appear).
+3. **Protected files:** Never manually edit `Hugon_s_Cursus_Tracker.html` (rebuilt by `tools/build_single.py` and GitHub Actions), never re-run `tools/split_cursus.py`, and never modify `data/progress/` or commit tokens/keys.
+4. **Source & verification standards (`LIBRARY-REFERENCING.txt` §6–§7):**
+   - Catholic sources **before 1955 only**. Never invent citations, page numbers, URLs, or section labels.
+   - Skip an entry rather than forcing a weak library match.
+   - Library quotations (`q`) must be exact contiguous substrings from the Mac library snippet and score **100** on `mac_lib.py check` (95+ accepted only for a word broken by hyphenation).
+   - Keep every JSON file under 500 KB (`repo_map.py addmap` auto-splits `data/natural/entries/part-NN.json` near 400 KB).
+   - Never leave unescaped `</script>` tags inside JSON/HTML data.
+
+## Python Environment
+
+Use Daniel's virtual environment Python: `~/cursus-venv/bin/python` (fallback: `python3`).
+
+## Step-by-Step Mapping & Referencing Run
+
+When Daniel asks to run the next batch of Cursus modules (default: 5):
+
+1. **Sync & check status:**
+   ```bash
+   git pull origin main
+   ~/cursus-venv/bin/python tools/library_mapper/mac_lib.py ping
+   ~/cursus-venv/bin/python tools/library_mapper/repo_map.py status
+   ~/cursus-venv/bin/python tools/library_mapper/repo_map.py next 5
+   ```
+   - `next 5` returns `next_free_section_id`, any `unreferenced_sections`, the next up to 5 individual `articles_to_map` from `OUTLINE`, and `existing_entry_ids_tail` for prerequisites.
+   - If nothing remains to map or reference, tell Daniel the Cursus is complete and stop.
+
+2. **Map new *Biologia et Psychologia* articles (when `articles_to_map` is non-empty):**
+   - Check if `psych.txt` / `psych2.txt` (Hugon Vol. III OCR) are available locally (e.g., `$CURSUS_OCR_DIR`) and read only the relevant article excerpts.
+   - Write `/tmp/cursus_new.json` with keys `{sections, entries, auth, who, mig}`:
+     - One new section per article starting at `next_free_section_id` (`S47`, `S48`, ...).
+     - 4–7 entries per article in Hugon's order (`p2qXaY-N` for Tract II, `p3qXaY-N` for Tract III).
+     - Every entry must include: `id`, `sec`, `ref`, `pg`, `kind` (`def|div|con|arg|obj|err|hist|nota`), `la`, `en`, `q`, `tr`, `ex`, `pe`, `pd`, `ps`, `pl`, `br`, `lim`, `d` (2–3 earlier entry IDs).
+     - Map each completed `OUTLINE` item ID (e.g., `"v3-2-1-1"`) in `mig` to its new entry IDs so `addmap` removes it from `OUTLINE` and preserves progress.
+   - Validate (must report `0` problems):
+     ```bash
+     ~/cursus-venv/bin/python tools/library_mapper/repo_map.py validate /tmp/cursus_new.json
+     ```
+     *(Pass `--ocr-dir "$CURSUS_OCR_DIR"` if OCR files are present.)*
+
+3. **Search Daniel's Mac petroleum library (read-only):**
+   - For each entry being referenced, write 1–2 precise SQLite FTS5 queries (quoted phrases joined with `AND`, e.g., `"mobility ratio" AND "displacing fluid"`) into `/tmp/cursus_queries.json` (`{entry_id: [query, ...]}`).
+   - Query in batches of ~40 entries:
+     ```bash
+     ~/cursus-venv/bin/python tools/library_mapper/mac_lib.py search 2 300 < /tmp/cursus_queries.json > /tmp/cursus_hits.json
+     ```
+   - Use `mac_lib.py ctx <doc_id> <page> 800` only if a chosen sentence is cut off.
+
+4. **Select verbatim quotes & verify:**
+   - Pick at most 1 reference per entry (prefer textbooks, handbooks, B.S. course lectures, theses; avoid index pages or weak matches).
+   - Write `"how"`: 2–3 plain sentences in Daniel's terms explaining what the passage adds to the analogy for Hugon's point (and where it stops if relevant).
+   - Verify all picks (`[{k, d, p, q}]`) with `mac_lib.py check`; shorten or drop anything below 100 (or 95 for hyphenation):
+     ```bash
+     ~/cursus-venv/bin/python tools/library_mapper/mac_lib.py check < /tmp/cursus_check.json
+     ```
+   - Fetch document metadata (`{id: [title, path]}`) for all verified doc IDs:
+     ```bash
+     ~/cursus-venv/bin/python tools/library_mapper/mac_lib.py meta < /tmp/cursus_doc_ids.json > /tmp/cursus_meta.json
+     ```
+   - Write `/tmp/cursus_picks.json` (`{"date": "YYYY-MM-DD", "refs": [...], "done": {"logic": [], "nat": [...]}}`).
+
+5. **Apply to the modular repo, rebuild, verify, and push:**
+   ```bash
+   ~/cursus-venv/bin/python tools/library_mapper/repo_map.py addmap /tmp/cursus_new.json
+   ~/cursus-venv/bin/python tools/library_mapper/repo_map.py addlib /tmp/cursus_picks.json /tmp/cursus_meta.json
+   ~/cursus-venv/bin/python tools/library_mapper/repo_map.py note nat "<D Mon YYYY>" "Library references & mapped articles (<section ids>)."
+   python3 -I tools/build_single.py
+   python3 -I tools/verify_cursus.py
+   ```
+   - Confirm `verify_cursus.py` prints `ALL CHECKS PASSED`.
+   - Commit and push cleanly:
+     ```bash
+     git add data/ pages/ assets/manifest.json Hugon_s_Cursus_Tracker.html
+     git commit -m "Map & reference Natural Philosophy modules (<section ids>)"
+     git push origin main
+     ```
+
+6. **Report to Daniel in 2–3 sentences:** Natural Philosophy sections/articles mapped, verified library references added, anything skipped, and how many `OUTLINE` articles remain.
