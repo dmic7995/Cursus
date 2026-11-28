@@ -2,13 +2,14 @@
 
 Live site: https://dmic7995.github.io/Cursus/ (GitHub Pages serves `index.html` from `main`, root).
 
-The tracker used to be one 4.4 MB file. It is now split so every file stays under 500 KB and can be read and written through the GitHub API (1 MB limit). At run time, `assets/loader.js` rebuilds each page into the exact text the single file carried, adds the progress snapshot, then starts the dashboard. `Hugon_s_Cursus_Tracker.html` is the same site as one file, rebuilt from the modules by `tools/build_single.py`.
+The tracker used to be one 4.4 MB file. It is now split so every file stays under 500 KB and can be read and written through the GitHub API (1 MB limit). At run time, `assets/loader.js` rebuilds each page into the exact text the single file carried, adds the progress snapshot, then starts the dashboard. Without its additions (progress, sync), the build equals the live claude.ai dashboard byte for byte (checked against its export of 27 Nov 2026). `Hugon_s_Cursus_Tracker.html` is the same site as one file, rebuilt from the modules by `tools/build_single.py`.
 
 ## Folder structure
 
 ```
 index.html                         Dashboard shell: Volumes, Library referencing, Dashboard tabs, theme, account bridge, frame mounting
 assets/loader.js                   Fetches pages/ + data/, resolves placeholders, adds the progress snapshot, fills window.__CURSUS_TPL, calls __CURSUS_BOOT
+assets/sync.js                     Progress sync with this repo (idle timer, on leaving the page); off until a token is entered in that browser
 assets/manifest.json               "pages": page id -> page file (logic, natural, cosmos, ships); "progress": snapshot files per tracker
 pages/logic.html                   Logica tracker: markup, CSS, all interactive JS
 pages/logic/triplex.html           Logica "Triplex" view markup (<div id="tri-root">)
@@ -41,6 +42,7 @@ tools/verify_cursus.py             Checker: sizes, links, JSON validity, backup 
 tools/cursus_lib.py                Shared code for the two tools above (same rules as assets/loader.js)
 tools/split_cursus.py              One-time migration script. Do NOT rerun: it overwrites edits
 Hugon_s_Cursus_Tracker.html        The whole site as one file (backup). Built, never edited by hand
+.github/workflows/rebuild-backup.yml  Rebuilds Hugon_s_Cursus_Tracker.html after any push that changes the modules or progress
 .nojekyll                          Serve files as-is on GitHub Pages
 ```
 
@@ -62,7 +64,20 @@ The loader puts a `<script id="cursus-progress-seed">` right after each tracker'
 - **Logica (`mode: seed`):** sets `window.__SEED={s, e}`. The tracker's own `loadLocal()` merges it item by item with the browser's `hugon-logica-merged-v1`, and the most recent change per item wins, judged by the change log. The tracker's offline copy uses the same mechanism.
 - **Natural Philosophy (`mode: newer`):** writes the snapshot to `hugon-natphil-v1` only when the browser has nothing there, or only an older save (compared by `t`).
 
-To refresh the snapshot, copy the four account records (database path `data/users/<id>`, docs `tracker`, `edits`, `natphil`, `tracker-v1`) into these files. The `json` field of each record is the file's content; `tracker-v1` is stored as is. Then update `_meta.json`, run the build and the checker, and commit. Never edit progress files by hand.
+### Progress sync (assets/sync.js)
+
+On claude.ai the trackers save to your account. Elsewhere they cannot, so `sync.js` supplies the same account interface, backed by `data/progress/` through the GitHub API. It is off until you turn it on in that browser: click the "Sync" chip at the bottom left and paste a fine-grained token for this repo only, with Contents: Read and write.
+
+- **Open:** the trackers read the latest records from GitHub (not the Pages copy) and merge them with the browser's copy, using their own account-sync rules.
+- **Change:** a save is kept in the browser (`cursus-sync-pending-v1`), and each change restarts an idle timer (default 15 min; set in the chip). When the timer runs out, the changes are committed, one commit per record. Nothing runs while nothing changes.
+- **Leave:** hiding or closing the tab sends waiting changes at once. Closing with changes still waiting also asks the browser to confirm leaving.
+- **Return:** coming back after 10 minutes or more away checks GitHub once and reloads the page if another device synced in the meantime and nothing is waiting here.
+- **Conflict:** if another device committed first, nothing is overwritten. The chip says so; reloading merges, and the changes then sync again.
+- **Settings:** the token and settings live in `cursus-sync-v1` in that browser only. Every site on dmic7995.github.io can read that storage, so keep the token limited to this repo and give it an expiry. Never commit a token.
+
+Each sync commit triggers `.github/workflows/rebuild-backup.yml`, which rebuilds the one-file backup and commits it.
+
+To refresh the snapshot from claude.ai, copy the four account records (database path `data/users/<id>`, docs `tracker`, `edits`, `natphil`, `tracker-v1`) into these files. The `json` field of each record is the file's content; `tracker-v1` is stored as is. Then update `_meta.json`, run the build and the checker, and commit. Never edit progress files by hand: they are written by the sync and by that refresh only. Progress made on claude.ai reaches GitHub only through such a refresh, and progress synced from the GitHub site does not reach your claude.ai account.
 
 ## Editing rules (Claude and Gemini)
 
@@ -76,8 +91,8 @@ To refresh the snapshot, copy the four account records (database path `data/user
    - Account record names: `tracker`, `edits`, `tracker-v1` (Logica) and `natphil` (Natural Philosophy); `metaphys` is reserved.
    - Account sync needs the page to run on claude.ai (`window.claude`). On GitHub Pages the trackers save to the browser, starting from the snapshot.
 6. **Use relative paths only** (no leading `/`), because the site lives under `/Cursus/`.
-7. **Never paste a literal `</script>` or `</body>` into JavaScript.** Inside a script, write `<\/script>`. A bulk edit once pasted the floating-dock script in front of a `</body>` that sat inside Logica's offline-copy template. Its `</script>` ended the main program early and stranded 23 KB of code as page text (fixed 28 Nov 2026). Run `node --check` on any script you change.
+7. **Never paste a literal `</script>` or `</body>` into JavaScript.** Inside a script, write `<\/script>`. A copy of this page once had the floating-dock script pasted in front of a `</body>` inside Logica's offline-copy template. Its `</script>` ended the main program early and stranded 23 KB of code as page text; the live page never had this bug. Run `node --check` on any script you change.
 8. **To add a page:** add `pages/<id>.html` and a line in `assets/manifest.json`, then the entry in `VOLS`/`STANDALONE` in `index.html` (see the comment at the top of that script).
 9. **The library-referencing task** writes passages into `data/logica/lib.json` and `data/natural/lib.json` (`e` = entries by unit id, `done` = completed).
-10. **After editing, run** `python3 -I tools/build_single.py`, then `python3 -I tools/verify_cursus.py`. The checker must print `ALL CHECKS PASSED`. Commit both the edit and the rebuilt backup to `main`; Pages redeploys in about a minute.
+10. **After editing, run** `python3 -I tools/build_single.py`, then `python3 -I tools/verify_cursus.py`. The checker must print `ALL CHECKS PASSED`. Commit both the edit and the rebuilt backup to `main` (the workflow rebuilds it too if you forget); Pages redeploys in about a minute.
 11. **Open pages through `index.html`** (for example `index.html#logic`), not directly: page files hold placeholders until the loader fills them. Local testing needs an http server (`python3 -m http.server`), not `file://`.

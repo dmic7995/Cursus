@@ -3,6 +3,7 @@ import base64, json, os, re
 
 RE = re.compile(r'"@@CURSUS:(raw|arr):([^"@]*)@@"')
 LOADER_TAG = '<script src="assets/loader.js"></script>'
+SYNC_TAG = '<script src="assets/sync.js"></script>'
 BOOT_TAG = "<script>if(window.__CURSUS_BOOT) window.__CURSUS_BOOT();</script>"
 
 
@@ -72,7 +73,8 @@ def pages(root, with_progress=True):
 def tpl_literal(html):
     """Encode a page as the single-file tracker stores it in window.__CURSUS_TPL."""
     t = json.dumps(html, ensure_ascii=False)
-    return t.replace("</", "<\\/").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    return (t.replace("</", "<\\/").replace("<!--", "<\\!--")
+             .replace("\u2028", "\\u2028").replace("\u2029", "\\u2029"))
 
 
 def single_file(root, with_progress=True):
@@ -82,4 +84,9 @@ def single_file(root, with_progress=True):
     pg = pages(root, with_progress)
     tags = "".join('<script>window.__CURSUS_TPL["%s"]=%s;</script>\n' % (pid, tpl_literal(h)) for pid, h in pg.items())
     # the blank lines before the loader tag are where the page tags stood in the single file
-    return re.sub(r"\n+" + re.escape(LOADER_TAG), lambda m: "\n" + tags + BOOT_TAG, idx, count=1)
+    out = re.sub(r"\n+" + re.escape(LOADER_TAG), lambda m: "\n" + tags + BOOT_TAG, idx, count=1)
+    if SYNC_TAG in out:
+        code = read(root, "assets/sync.js")
+        assert "</script" not in code.lower()
+        out = out.replace(SYNC_TAG, "<script>" + code + "</script>" if with_progress else "", 1)
+    return out

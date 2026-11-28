@@ -2234,8 +2234,7 @@ async function offlineHTML(){ const ps=document.getElementById("pristine"); if(!
   const styles=[...document.querySelectorAll("style")].map(s=>s.outerHTML).join("\n");
   const scripts=[...document.querySelectorAll("script[data-k]")].map(s=>"<script>"+s.textContent+"<\/script>").join("\n");
   const seed=JSON.stringify({s:state,e:est,at:Date.now()}).replace(/</g,"\\u003c");
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Hugon tracker (offline copy)</title>${styles}</head><body><script>window.__OFFLINE=true;window.__SEED=${seed};<\/script>${window.__PRISTINE.replace(/<script id="pristine">[\s\S]*?<\/script>/,"")}\n${scripts}
-</body></html>`; }
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Hugon tracker (offline copy)</title>${styles}</head><body><script>window.__OFFLINE=true;window.__SEED=${seed};<\/script>${window.__PRISTINE.replace(/<script id="pristine">[\s\S]*?<\/script>/,"")}\n${scripts}</body></html>`; }
 async function saveFile(name,data){ let dl=null; try{ dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null; }catch(e){}
   if(dl){ try{ await dl.save({filename:name,data:new Blob([data])}); return "saved"; }catch(e){ if(e&&e.code==="declined") return "declined"; } }
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([data],{type:name.endsWith(".json")?"application/json":"text/html"})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },2000); return "saved"; }
