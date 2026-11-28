@@ -90,6 +90,32 @@ def replace_js_const_json(html: str, name: str, value: Any) -> str:
     return html[:start_val] + encoded + html[end_val:]
 
 
+def flatten_outline(outline: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Flatten grouped OUTLINE rows `[{g, vol, items: [[id, art, la, en, pg], ...]}]`."""
+    flat: list[dict[str, Any]] = []
+    for group in outline:
+        g_name = group.get("g", "")
+        vol = group.get("vol", "")
+        items = group.get("items")
+        if isinstance(items, list):
+            for row in items:
+                if isinstance(row, list) and len(row) >= 4:
+                    flat.append(
+                        {
+                            "id": row[0],
+                            "art": row[1],
+                            "la": row[2],
+                            "en": row[3],
+                            "pg": row[4] if len(row) > 4 else "",
+                            "group": g_name,
+                            "vol": vol,
+                        }
+                    )
+        elif isinstance(group, dict) and group.get("id"):
+            flat.append(group)
+    return flat
+
+
 def next_free_section_id(sections: list[dict[str, Any]]) -> str:
     nums = []
     for s in sections:
@@ -101,9 +127,7 @@ def next_free_section_id(sections: list[dict[str, Any]]) -> str:
 
 def normalize_latin(text: str) -> str:
     """Normalize Latin per LIBRARY-REFERENCING.txt Section 7."""
-    # Join hyphenated line breaks first
     s = re.sub(r"-\s*\n\s*", "", text)
-    # Strip accents / diacritics
     s = unicodedata.normalize("NFD", s)
     s = "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
     s = s.lower()
@@ -162,6 +186,7 @@ def cmd_status(repo_root: Path) -> int:
     except ValueError:
         outline = []
 
+    flat_outline = flatten_outline(outline)
     unreferenced_secs = [
         s["id"] for s in sections if s["id"] not in nat_lib.get("done", {})
     ]
@@ -177,7 +202,8 @@ def cmd_status(repo_root: Path) -> int:
             "mapped_entries": len(entries),
             "sections_referenced": len(nat_lib.get("done", {})),
             "unreferenced_mapped_sections": unreferenced_secs,
-            "outline_articles_remaining": len(outline),
+            "outline_groups_remaining": len(outline),
+            "outline_articles_remaining": len(flat_outline),
             "next_free_section_id": next_free_section_id(sections),
             "total_refs": sum(len(v) for v in nat_lib.get("e", {}).values()),
         },
@@ -212,7 +238,7 @@ def cmd_next(repo_root: Path, count: int) -> int:
         )
 
     need_to_map = max(0, count - len(unreferenced))
-    to_map = outline[:need_to_map]
+    to_map = flatten_outline(outline)[:need_to_map]
 
     out = {
         "budget_cap": count,
@@ -263,7 +289,6 @@ def cmd_validate(
             problems.append(f"Duplicate section id: {sid}")
         seen_new_secs.add(str(sid))
 
-    # Load OCR files if provided
     ocr_texts: list[str] = []
     if ocr_dir and ocr_dir.is_dir():
         for name in ("psych.txt", "psych2.txt"):
@@ -271,7 +296,6 @@ def cmd_validate(
             if f.is_file():
                 ocr_texts.append(normalize_latin(f.read_text(encoding="utf-8", errors="ignore")))
 
-    # Load petroleum source texts if provided
     petro_texts: dict[str, str] = {}
     if petro_dir and petro_dir.is_dir():
         for f in petro_dir.glob("*.txt"):
@@ -377,7 +401,6 @@ def cmd_addmap(repo_root: Path, new_json_path: Path) -> int:
 
     save_json(latest_part, part_entries)
 
-    # Update assets/manifest.json if a new part file was created
     if created_new_part:
         manifest_path = repo_root / "assets" / "manifest.json"
         if manifest_path.is_file():
@@ -400,7 +423,7 @@ def cmd_addmap(repo_root: Path, new_json_path: Path) -> int:
                 auth.update(new_auth)
                 save_json(auth_path, auth)
 
-    # 4. Surgically update OUTLINE, WHO, MIG, and entry count in pages/natural.html
+    # 4. Surgically update grouped OUTLINE, WHO, MIG, and entry count in pages/natural.html
     nat_html_path = repo_root / "pages" / "natural.html"
     html = nat_html_path.read_text(encoding="utf-8")
 
@@ -408,13 +431,22 @@ def cmd_addmap(repo_root: Path, new_json_path: Path) -> int:
     if mapped_outline_ids:
         try:
             outline, _ = extract_js_const_json(html, "OUTLINE")
-            filtered = [
-                row
-                for row in outline
-                if row.get("id") not in mapped_outline_ids
-                and row.get("ref") not in mapped_outline_ids
-            ]
-            html = replace_js_const_json(html, "OUTLINE", filtered)
+            updated_outline: list[dict[str, Any]] = []
+            for group in outline:
+                if isinstance(group, dict) and isinstance(group.get("items"), list):
+                    remaining_items = [
+                        row
+                        for row in group["items"]
+                        if not (isinstance(row, list) and row and row[0] in mapped_outline_ids)
+                    ]
+                    if remaining_items:
+                        new_group = dict(group)
+                        new_group["items"] = remaining_items
+                        updated_outline.append(new_group)
+                elif isinstance(group, dict):
+                    if group.get("id") not in mapped_outline_ids:
+                        updated_outline.append(group)
+            html = replace_js_const_json(html, "OUTLINE", updated_outline)
         except ValueError:
             pass
 
