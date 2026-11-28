@@ -467,12 +467,27 @@ def cmd_addmap(repo_root: Path, new_json_path: Path) -> int:
         except ValueError:
             pass
 
-    total_entries = len(load_all_natural_entries(repo_root))
+    all_entries = load_all_natural_entries(repo_root)
+    total_entries = len(all_entries)
+    psych_sec_ids = {s["id"] for s in sections if s.get("vol") == "psych"}
+    psych_entries = sum(1 for e in all_entries if e.get("sec") in psych_sec_ids)
     html = re.sub(
         r"Biologia et Psychologia \(\d+ entries so far\)",
-        f"Biologia et Psychologia ({total_entries} entries so far)",
+        f"Biologia et Psychologia ({psych_entries} entries so far)",
         html,
     )
+
+    try:
+        verify, _ = extract_js_const_json(html, "VERIFY")
+        if isinstance(verify, dict):
+            verify["n"] = int(verify.get("n", 0)) + len(new_entries)
+            verify["total"] = int(verify.get("total", 0)) + len(new_entries)
+            if new_auth:
+                added_auth = sum(len(v) for v in new_auth.values() if isinstance(v, list))
+                verify["an"] = int(verify.get("an", 0)) + added_auth
+            html = replace_js_const_json(html, "VERIFY", verify)
+    except ValueError:
+        pass
 
     nat_html_path.write_text(html, encoding="utf-8")
     print(
@@ -563,7 +578,7 @@ def cmd_note(repo_root: Path, tracker: str, date_str: str, message: str) -> int:
     versions, _ = extract_js_const_json(html, "VERSIONS")
     if not isinstance(versions, list):
         raise ValueError("VERSIONS is not a JSON list.")
-    versions.insert(0, {"d": date_str, "t": message})
+    versions.insert(0, [date_str, message])
     html = replace_js_const_json(html, "VERSIONS", versions)
     html_path.write_text(html, encoding="utf-8")
     print(json.dumps({"ok": True, "tracker": tracker, "date": date_str, "message": message}))

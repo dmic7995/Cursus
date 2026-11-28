@@ -144,20 +144,28 @@ def cmd_search(
     results: dict[str, list[dict[str, Any]]] = {}
 
     sql = """
-        SELECT p.doc_id, p.page, p.body, d.title, d.path, bm25(pages) AS score
-        FROM pages p
+        SELECT p.doc_id, p.page, p.body, d.title, d.path, p.score
+        FROM (
+            SELECT doc_id, page, body, bm25(pages) AS score
+            FROM pages
+            WHERE pages MATCH ?
+            ORDER BY score
+            LIMIT ?
+        ) p
         JOIN docs d ON d.id = p.doc_id
-        WHERE pages MATCH ?
-        ORDER BY score
-        LIMIT ?
+        ORDER BY p.score
     """
     fallback_sql = """
-        SELECT p.doc_id, p.page, p.body, d.title, d.path, rank AS score
-        FROM pages p
+        SELECT p.doc_id, p.page, p.body, d.title, d.path, p.score
+        FROM (
+            SELECT doc_id, page, body, rank AS score
+            FROM pages
+            WHERE pages MATCH ?
+            ORDER BY rank
+            LIMIT ?
+        ) p
         JOIN docs d ON d.id = p.doc_id
-        WHERE pages MATCH ?
-        ORDER BY rank
-        LIMIT ?
+        ORDER BY p.score
     """
 
     for key, queries in payload.items():
@@ -212,20 +220,69 @@ def cmd_search(
     return 0
 
 
+def fetch_page_row(
+    conn: sqlite3.Connection, doc_id: Any, page: Any, with_doc: bool = False
+) -> sqlite3.Row | None:
+    """Fast lookup of a page body using `pmap` rowid index when available."""
+    try:
+        d_int, p_int = int(doc_id), int(page)
+    except (TypeError, ValueError):
+        d_int, p_int = doc_id, page
+
+    if with_doc:
+        try:
+            row = conn.execute(
+                """
+                SELECT p.body, d.title, d.path
+                FROM pmap m
+                JOIN pages p ON p.rowid = m.rid
+                JOIN docs d ON d.id = m.doc
+                WHERE m.doc = ? AND m.page = ?
+                LIMIT 1
+                """,
+                (d_int, p_int),
+            ).fetchone()
+            if row:
+                return row
+        except sqlite3.OperationalError:
+            pass
+        return conn.execute(
+            """
+            SELECT p.body, d.title, d.path
+            FROM pages p
+            JOIN docs d ON d.id = p.doc_id
+            WHERE p.doc_id = ? AND p.page = ?
+            LIMIT 1
+            """,
+            (d_int, p_int),
+        ).fetchone()
+
+    try:
+        row = conn.execute(
+            """
+            SELECT p.body
+            FROM pmap m
+            JOIN pages p ON p.rowid = m.rid
+            WHERE m.doc = ? AND m.page = ?
+            LIMIT 1
+            """,
+            (d_int, p_int),
+        ).fetchone()
+        if row:
+            return row
+    except sqlite3.OperationalError:
+        pass
+    return conn.execute(
+        "SELECT body FROM pages WHERE doc_id = ? AND page = ? LIMIT 1",
+        (d_int, p_int),
+    ).fetchone()
+
+
 def cmd_ctx(
     conn: sqlite3.Connection, doc_id: str, page: str, width: int = 800, needle: str = ""
 ) -> int:
     """Return expanded context from a specific (doc_id, page) when a sentence is cut off."""
-    row = conn.execute(
-        """
-        SELECT p.body, d.title, d.path
-        FROM pages p
-        JOIN docs d ON d.id = p.doc_id
-        WHERE p.doc_id = ? AND p.page = ?
-        LIMIT 1
-        """,
-        (doc_id, page),
-    ).fetchone()
+    row = fetch_page_row(conn, doc_id, page, with_doc=True)
     if not row:
         print(json.dumps({"ok": False, "error": f"Page not found: {doc_id}|{page}"}))
         return 1
@@ -286,10 +343,7 @@ def cmd_check(conn: sqlite3.Connection) -> int:
             out.append({"k": k, "d": d, "p": p, "score": 100, "status": "online-skip"})
             continue
 
-        row = conn.execute(
-            "SELECT body FROM pages WHERE doc_id = ? AND page = ? LIMIT 1",
-            (d, p),
-        ).fetchone()
+        row = fetch_page_row(conn, d, p, with_doc=False)
         if not row:
             all_ok = False
             out.append({"k": k, "d": d, "p": p, "score": 0, "status": "missing-page"})
