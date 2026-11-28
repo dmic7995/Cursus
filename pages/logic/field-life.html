@@ -1,0 +1,554 @@
+<div class="lg" id="life-root">
+<p class="src sans">Hugon, <i>Cursus Philosophiae Thomisticae</i> I, Logica · with Dai et al., <i>Principles of Enhanced Oil Recovery</i></p>
+<h2 class="pagett">The life of a field, read with Hugon’s Logic</h2>
+<p class="lede">Every stage of a petroleum field, from the first basin study to abandonment, puts a different kind of knowing to work. This page follows that timeline and, at each stop, names the philosophical terms that describe what the engineer is doing and what kind of being the thing known has. Tap any term for Hugon’s definition.</p>
+
+<section class="instrument" aria-label="The field’s life as a log">
+<svg class="pore" viewBox="0 0 360 548" role="img" aria-labelledby="fl-lifeT" style="background:var(--paper)">
+  <title id="fl-lifeT">Life of a field drawn as a log with time running downward: phases, production rate, and the field’s mode of being in our knowledge</title>
+  <g font-family="IBM Plex Sans, sans-serif">
+    <g font-size="10" fill="var(--muted)">
+      <text x="8" y="18">Phase</text><text x="132" y="18">Oil rate</text><text x="240" y="18">The field as known</text>
+    </g>
+    <g id="fl-bands"></g>
+    <line x1="132" y1="30" x2="132" y2="534" stroke="var(--rule)"/>
+    <path d="M132,30 V195 C150,205 200,215 222,228 L226,262 C220,290 190,300 175,318 C190,330 212,340 205,355 C195,375 180,388 168,398 C178,410 192,415 186,425 C178,440 165,455 158,465 C150,490 140,515 134,532" fill="none" stroke="var(--crude)" stroke-width="2.6"/>
+    <text x="352" y="544" font-size="9.5" fill="var(--muted)" text-anchor="end">time runs downward, like depth</text>
+  </g>
+</svg>
+<p class="cap" style="margin-top:.6rem">The rate curve is schematic. Tap a phase to jump to it.</p>
+</section>
+
+<nav aria-label="Contents"><ul class="toc">
+<li><a href="#fl-key">Reading key</a></li><li><a href="#fl-p1">1 Exploration</a></li><li><a href="#fl-p2">2 Appraisal</a></li><li><a href="#fl-p3">3 Development</a></li><li><a href="#fl-p4">4 Primary</a></li><li><a href="#fl-p5">5 Secondary</a></li><li><a href="#fl-p6">6 Tertiary</a></li><li><a href="#fl-p7">7 Late life</a></li><li><a href="#fl-index">Index of terms</a></li>
+</ul></nav>
+
+<!-- KEY -->
+<section class="part" id="fl-key">
+<h2>Reading key: what logic is about, and what that means for a field</h2>
+<p>Hugon defines logic by its threefold object. The same triad frames every stop below: what is being directed, the construct reason makes to direct it, and the principles under which it is understood.</p>
+<div class="stop" id="fl-s-triad">
+<h3>The threefold object over a thin section</h3>
+<section class="instrument" aria-label="Interactive pore-scale diagram">
+  <div class="toggles" role="group" aria-label="Show layers">
+    <button type="button" data-layer="mat" aria-pressed="true"><span class="dot" style="background:var(--crude)"></span>Objectum materiale</button>
+    <button type="button" data-layer="quod" aria-pressed="false"><span class="dot" style="background:var(--construct)"></span>Formale quod</button>
+    <button type="button" data-layer="quo" aria-pressed="false"><span class="dot" style="background:var(--light)"></span>Formale quo</button>
+  </div>
+  <svg class="pore" id="fl-pore" viewBox="0 0 360 250" role="img" aria-labelledby="fl-poreTitle">
+    <title id="fl-poreTitle">Thin section of a sandstone with switchable layers for the three objects</title>
+    <defs>
+      <marker id="fl-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--light)"/>
+      </marker>
+      <marker id="fl-arrC" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--construct)"/>
+      </marker>
+    </defs>
+    <!-- formale quo: the light under which (sits beneath, like illumination) -->
+    <g id="fl-L-quo" class="layer off">
+      <rect x="0" y="0" width="360" height="250" fill="var(--light-soft)"/>
+      <g stroke="var(--light)" stroke-width="2" fill="none" marker-end="url(#fl-arr)">
+        <path d="M6,48 C80,40 120,70 190,58 S300,44 350,52"/>
+        <path d="M6,128 C70,138 140,112 200,126 S300,140 350,126"/>
+        <path d="M6,206 C90,198 150,220 210,204 S300,196 350,206"/>
+      </g>
+    </g>
+    <g id="fl-grains"></g>
+    <!-- materiale: matter to be directed -->
+    <g id="fl-L-mat" class="layer">
+      <g font-family="IBM Plex Sans, sans-serif" font-size="10.5" fill="var(--ink)">
+        <rect x="8" y="8" width="118" height="18" rx="3" fill="var(--panel)" opacity=".85"/>
+        <text x="14" y="21">grains · pore fluid</text>
+      </g>
+    </g>
+    <!-- formale quod: the constructed order -->
+    <g id="fl-L-quod" class="layer off">
+      <g stroke="var(--construct)" stroke-width=".8" opacity=".55">
+        <path d="M60 0V250M120 0V250M180 0V250M240 0V250M300 0V250M0 62.5H360M0 125H360M0 187.5H360"/>
+      </g>
+      <rect x="120" y="62.5" width="120" height="125" fill="none" stroke="var(--construct)" stroke-width="2.2" stroke-dasharray="6 4"/>
+      <ellipse cx="180" cy="125" rx="46" ry="22" fill="var(--panel)" fill-opacity=".72" stroke="var(--construct)" stroke-width="2.2"/>
+      <g stroke="var(--construct)" stroke-width="1.8" marker-end="url(#fl-arrC)">
+        <line x1="180" y1="125" x2="222" y2="125"/>
+        <line x1="180" y1="125" x2="180" y2="107"/>
+      </g>
+      <g font-family="IBM Plex Sans, sans-serif" font-size="10.5" fill="var(--construct)" font-weight="600">
+        <text x="229" y="129">k<tspan font-size="7.5" dy="2">max</tspan></text>
+        <text x="185" y="99">k<tspan font-size="7.5" dy="2">min</tspan></text>
+        <rect x="124" y="170" width="54" height="14" rx="2" fill="var(--panel)" opacity=".9"/>
+        <text x="128" y="181">REV · φ, k</text>
+      </g>
+    </g>
+    <g id="fl-L-quo-label" class="layer off" font-family="IBM Plex Sans, sans-serif" font-size="10.5">
+      <rect x="226" y="226" width="128" height="18" rx="3" fill="var(--panel)" opacity=".9"/>
+      <text x="232" y="239" fill="var(--ink)">u = −(k/μ)∇p · ∇·(ρu)=0</text>
+    </g>
+  </svg>
+  <div class="readout" id="fl-readout" aria-live="polite"></div>
+</section>
+<div class="app" data-term="materiale"><p>The rock, its fluids, and the engineer’s own acts upon them, taken as matter to be directed toward recovery. Taken as natural facts they belong to geology and rock physics, as the mind’s acts taken as natural facts belong to psychology.</p></div>
+<div class="app" data-term="quod"><p>The engineered order over the reservoir: averaged φ and k, the permeability tensor, rock types, the grid, the model. Not words (the discipline mistaken for its nomenclature) and not the field operations themselves.</p></div>
+<div class="app" data-term="quo"><p>Conservation of mass, Darcy’s law, capillary equilibrium, phase behaviour: the light under which the reservoir is understood. Each recovery stage adds its own.</p></div>
+</div>
+<div class="stop" id="fl-s-ops">
+<h3>The three operations as the engineering workflow</h3>
+<svg class="chain" viewBox="0 0 360 200" role="img" aria-labelledby="fl-chainT">
+  <title id="fl-chainT">Characterization and correlation both feed the forecast, as apprehension and judgment feed the syllogism</title>
+  <defs><marker id="fl-arrC2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--construct)"/></marker></defs>
+  <g font-family="IBM Plex Sans, sans-serif">
+    <rect x="6" y="14" width="150" height="62" rx="6" fill="var(--panel)" stroke="var(--rule)"/>
+    <text x="16" y="34" font-size="11" fill="var(--muted)">Apprehensio</text>
+    <text x="16" y="52" font-size="13.5" font-weight="600" fill="var(--ink)">Characterization</text>
+    <text x="16" y="68" font-size="11" fill="var(--ink)">what φ, k, Sw are</text>
+    <rect x="6" y="116" width="150" height="62" rx="6" fill="var(--panel)" stroke="var(--rule)"/>
+    <text x="16" y="136" font-size="11" fill="var(--muted)">Enunciatio</text>
+    <text x="16" y="154" font-size="13.5" font-weight="600" fill="var(--ink)">Correlation</text>
+    <text x="16" y="170" font-size="11" fill="var(--ink)">k = f(φ), Archie</text>
+    <rect x="206" y="62" width="148" height="72" rx="6" fill="var(--panel)" stroke="var(--construct)" stroke-width="2"/>
+    <text x="216" y="84" font-size="11" fill="var(--muted)">Argumentatio, principal</text>
+    <text x="216" y="104" font-size="13.5" font-weight="600" fill="var(--ink)">Forecast</text>
+    <text x="216" y="121" font-size="11" fill="var(--ink)">material balance, simulation</text>
+  </g>
+  <g stroke="var(--construct)" stroke-width="2" fill="none" marker-end="url(#fl-arrC2)">
+    <path d="M156,45 C185,45 180,88 204,92"/>
+    <path d="M156,147 C185,147 180,108 204,104"/>
+  </g>
+</svg>
+<div class="app" data-term="ops"><p>Characterization grasps what φ, k and S<sub>w</sub> are in this rock (apprehension). Correlation composes one property with another, as in a k–φ transform or Archie’s relation (judgment). The forecast draws recoverable volumes from both (reasoning). Nobody measures porosity for its own sake: the first two are for the third.</p></div>
+<div class="app" data-term="signa"><p>A log mnemonic standing alone, <span class="eq">PHIE</span>, is a term. “Zone B is oil-bearing” is a proposition. “Every zone above the contact with S<sub>w</sub> below cutoff is pay; Zone B is such a zone; therefore Zone B is pay” is a syllogism.</p></div>
+</div>
+</section>
+
+<!-- PHASE 1 -->
+<section class="part phase" id="fl-p1">
+<span class="num">1</span>
+<h2>Exploration</h2>
+<p class="span sans">Basin study to the first well · the field does not yet exist for us</p>
+<p>At the start the field is not an object of knowledge at all, only a possibility. Exploration is the passage from <i>ens possibile</i> to a real thing known obscurely.</p>
+
+<div class="stop" id="fl-s-basin"><h3>Basin analysis and the play concept</h3>
+<p class="pe">A play is a family of prospective accumulations sharing source rock, reservoir, seal and trap style. Explorers build it from analogue fields and regional geology.</p>
+<div class="app" data-term="abstractio"><p>A play is drawn from singulars: from these producing fields, the idea “Upper Jurassic shoreface sands under a salt seal.” This is abstraction in Hugon’s second sense, the universal from the singular.</p></div>
+<div class="app" data-term="universalis"><p>Play, prospect, well descend from superius to inferius. The play has the widest extension (every trap of its kind) and the fewest notes; the prospect adds location, closure, depth.</p></div>
+<div class="app" data-term="associati"><p>Analogue fields are associated with the prospect by an objective link of likeness. A “feel” that this basin is like one worked early in a career may only be subjective association, from similar circumstances or impressions. The distinction matters: only the first gives evidence.</p></div>
+<div class="app" data-term="ratiocinatae"><p>“Play” is a being of reason: nothing in the ground is a play. But it is founded in real geology, as genus and species are founded in real natures.</p></div>
+</div>
+
+<div class="stop" id="fl-s-seismic"><h3>Seismic acquisition and interpretation</h3>
+<p class="pe">Sound is sent into the earth and its reflections recorded; the processed volume is interpreted for structure and fluid effects such as bright spots.</p>
+<div class="app" data-term="intuitivus"><p>The reservoir is known abstractively, not intuitively: through a species received from something else in which it is represented. Hugon’s example is Peter known by his image in a mirror. Seismic is literally an image returned by reflection. Knowledge of a reservoir is, in Hugon’s word, <i>specular</i>.</p></div>
+<div class="app" data-term="immanens"><p>Shooting the survey is transient: its term is in the geophones and tapes. Interpreting it is immanent: its term, “there is a four-way closure here,” remains in the interpreter.</p></div>
+<div class="app" data-term="cognitio"><p>The recorder is changed by the returning wave but nothing is manifested to it. On Hugon’s definition, acquisition is not yet cognition; cognition begins when an interpreter sees and understands.</p></div>
+<div class="app" data-term="phantasma"><p>The bright amplitude on screen, remembered after the monitor is off, is a phantasm. What it means, “gas-charged sand”, is an idea. A trainee can hold the first without the second.</p></div>
+</div>
+
+<div class="stop" id="fl-s-prospect"><h3>Prospect and chance of success</h3>
+<p class="pe">A mapped, undrilled trap with estimated volumes and a probability that it holds producible hydrocarbons.</p>
+<div class="app" data-term="possibile"><p>The prospect does not exist as a field, but it could. That makes it Hugon’s golden mountain: <i>ens possibile</i>, not a being of reason.</p></div>
+<div class="app" data-term="apprehensio"><p>“Prospect X is charged” is understood before it is affirmed. The explorer holds the concept without yet seeing the link between subject and predicate; the well will supply it.</p></div>
+<div class="app" data-term="reflexus"><p>A chance of success of 0.3 is not about the rock but about our knowing: the explorer turns back on their own estimate. It is a reflex concept.</p></div>
+<div class="app" data-term="secunda"><p>Being “30% likely” belongs to the prospect only as known: a second intention.</p></div>
+</div>
+
+<div class="stop" id="fl-s-wildcat"><h3>The exploration well: dry hole or discovery</h3>
+<p class="pe">The wildcat either finds producible hydrocarbons or it does not.</p>
+<div class="app" data-term="posneg"><p>“Dry hole” is a negative concept. It does not represent nothing; it carries an entity and its negation: a well, with hydrocarbons negated. You cannot understand it without first understanding what it denies.</p></div>
+<div class="app" data-term="particularis"><p>“Some well in this basin found the first oil” is particular in wording but singular in fact: the context fixes the discovery well, as Hugon’s “some man was created immediately by God” fixes Adam.</p></div>
+<div class="app" data-term="prima"><p>With the discovery the field becomes a real object of first intention: oil really in pores, known as it is, though still obscurely.</p></div>
+</div>
+</section>
+
+<!-- PHASE 2 -->
+<section class="part phase" id="fl-p2">
+<span class="num">2</span>
+<h2>Appraisal</h2>
+<p class="span sans">Cores, logs, tests · from an obscure concept of the field to a distinct one</p>
+<p>Appraisal is Hugon’s Article II § XI in motion: the concept of the field climbs from obscure to clear to distinct, though never to adequate.</p>
+
+<div class="stop" id="fl-s-core"><h3>Coring</h3>
+<p class="pe">A cylinder of rock is cut and brought to surface; plugs are taken for laboratory measurement.</p>
+<div class="app" data-term="intuitivus"><p>Here, for once, knowledge is intuitive: the core is seen by a species it sends itself. It is the only part of the reservoir anyone ever sees.</p></div>
+<div class="app" data-term="elementa"><p>Even so, the plug is a physical piece of rock present to the eye, not the reservoir present to the mind. The reservoir is present only intentionally, through representatives formed from what the plug impresses.</p></div>
+<svg class="fig" viewBox="0 0 360 346" role="img" aria-labelledby="fl-specT2">
+  <title id="fl-specT2">From the rock to the concept: sensible species, phantasm, intelligible species, mental word</title>
+  <defs><marker id="fl-arrK" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/></marker></defs>
+  <g font-family="IBM Plex Sans, sans-serif">
+    <rect x="10" y="10" width="340" height="50" rx="6" fill="var(--crude-soft)" stroke="var(--rule)"/>
+    <text x="20" y="30" font-size="12.5" font-weight="600" fill="var(--ink)">Res: the core on the table</text>
+    <text x="20" y="47" font-size="11" fill="var(--ink)">fine sand, laminated, oil-stained</text>
+    <rect x="10" y="80" width="340" height="50" rx="6" fill="var(--paper)" stroke="var(--rule)"/>
+    <text x="20" y="100" font-size="12.5" font-weight="600" fill="var(--ink)">Species sensibilis</text>
+    <text x="20" y="117" font-size="11" fill="var(--ink)">the likeness of its colour and laminae in the eye</text>
+    <rect x="10" y="150" width="340" height="50" rx="6" fill="var(--paper)" stroke="var(--rule)"/>
+    <text x="20" y="170" font-size="12.5" font-weight="600" fill="var(--ink)">Phantasma</text>
+    <text x="20" y="187" font-size="11" fill="var(--ink)">the image kept in imagination after the core is boxed</text>
+    <rect x="10" y="220" width="340" height="50" rx="6" fill="var(--paper)" stroke="var(--construct)" stroke-width="1.6"/>
+    <text x="20" y="240" font-size="12.5" font-weight="600" fill="var(--construct)">Species intelligibilis (impressa)</text>
+    <text x="20" y="257" font-size="11" fill="var(--ink)">principle: moves the intellect to understand</text>
+    <rect x="10" y="290" width="340" height="50" rx="6" fill="var(--panel)" stroke="var(--construct)" stroke-width="2.2"/>
+    <text x="20" y="310" font-size="12.5" font-weight="600" fill="var(--construct)">Verbum mentale (species expressa)</text>
+    <text x="20" y="327" font-size="11" fill="var(--ink)">term: “a laminated, oil-bearing shoreface sand”</text>
+    <g stroke="var(--ink)" stroke-width="1.3" marker-end="url(#fl-arrK)">
+      <line x1="330" y1="60" x2="330" y2="78"/><line x1="330" y1="130" x2="330" y2="148"/><line x1="330" y1="200" x2="330" y2="218"/><line x1="330" y1="270" x2="330" y2="288"/>
+    </g>
+    <text x="280" y="73" font-size="9.5" fill="var(--muted)" text-anchor="end">organic faculty</text>
+    <text x="280" y="213" font-size="9.5" fill="var(--muted)" text-anchor="end">spiritual faculty</text><text x="280" y="283" font-size="9.5" fill="var(--muted)" text-anchor="end">act of understanding</text>
+  </g>
+</svg>
+<div class="app" data-term="species"><p>The likeness of the core’s colour and laminae in the eye.</p></div>
+<div class="app" data-term="verbum"><p>“A laminated, oil-bearing shoreface sand”: the term in which understanding comes to rest, distinct from the impressed species that started it.</p></div>
+<div class="app" data-term="sensitiva"><p>Seeing the oil stain and feeling the grit are sensitive and singular. Grasping what porosity is, true of every porous medium, is intellective.</p></div>
+<div class="app" data-term="nota"><p>The idea <i>sandstone</i> has the notes sedimentary rock + sand-sized silicate grains; <i>limestone</i>, sedimentary rock + calcium carbonate. One shared note, one distinguishing note, exactly like man and horse. Oil stain, 21% porosity, 2,400 m depth are contingent notes.</p></div>
+<div class="app" data-term="singularis"><p>This plug is incommunicable. Step down the ladder to see extension fall and comprehension rise as the concept narrows to it.</p></div>
+<div class="instrument">
+  <div class="toggles" role="group" aria-label="Step through levels">
+    <button type="button" id="fl-stUp">Up to superius</button>
+    <button type="button" id="fl-stDown">Down to inferius</button>
+  </div>
+  <div id="fl-stName" style="font:600 1.35rem/1.2 Spectral,Georgia,serif;margin:.3rem 0 .6rem"></div>
+  <div class="sans" style="font-size:.88rem;color:var(--muted)">Extension: subjects it applies to</div>
+  <div class="bar"><span id="fl-stExt" style="background:var(--crude)"></span></div>
+  <div class="sans" style="font-size:.88rem;color:var(--muted);margin-top:.5rem">Comprehension: notes it contains</div>
+  <div class="bar"><span id="fl-stComp" style="background:var(--construct)"></span></div>
+  <ol id="fl-stNotes" class="notes"></ol>
+  <p id="fl-stSay" class="cap" style="margin-top:.4rem"></p>
+</div>
+
+
+<div class="app" data-term="simplex"><p><i>Sandstone</i> is simple in the Scholastic sense, one essence with several notes. <i>Oil-bearing sandstone</i> is composite: the rock plus an accidental state that production will change.</p></div>
+</div>
+
+<div class="stop" id="fl-s-logs"><h3>Well logging</h3>
+<p class="pe">Tools lowered in the well record gamma ray, resistivity, density, neutron and other responses against depth.</p>
+<div class="app" data-term="cognitio"><p>The neutron tool is in the position of Hugon’s plant: it receives the formation’s effect only physically. The tool records; the petrophysicist knows.</p></div>
+<div class="app" data-term="signa"><p>A log curve is an external sign, not the idea itself. Like the term in the Dialectic, it signifies an apprehension that happens in someone.</p></div>
+<svg class="fig" viewBox="0 0 360 296" role="img" aria-labelledby="fl-clarT">
+  <title id="fl-clarT">Ladder of concepts by how well they represent: obscure, clear, distinct, complete, adequate, comprehensive</title>
+  <g font-family="IBM Plex Sans, sans-serif">
+    <g fill="var(--paper)" stroke="var(--rule)">
+      <rect x="10" y="246" width="340" height="40" rx="5"/><rect x="30" y="200" width="320" height="40" rx="5"/>
+      <rect x="50" y="154" width="300" height="40" rx="5"/><rect x="70" y="108" width="280" height="40" rx="5"/>
+      <rect x="90" y="62" width="260" height="40" rx="5"/>
+    </g>
+    <rect x="110" y="16" width="240" height="40" rx="5" fill="var(--paper)" stroke="var(--muted)" stroke-dasharray="4 3"/>
+    <g font-size="12" font-weight="600" fill="var(--ink)">
+      <text x="20" y="264">Obscure</text><text x="40" y="218">Clear</text><text x="60" y="172">Distinct</text>
+      <text x="80" y="126">Complete</text><text x="100" y="80">Adequate</text><text x="120" y="34">Comprehensive</text>
+    </g>
+    <g font-size="10.5" fill="var(--ink)">
+      <text x="20" y="279">cannot tell tight sand from siltstone</text>
+      <text x="40" y="233">can tell sand from shale on the log</text>
+      <text x="60" y="187">and knows why: quartz vs clay radioactivity</text>
+      <text x="80" y="141">knows all the notes, each distinctly</text>
+      <text x="100" y="95">exhausts what can be known of it</text>
+      <text x="120" y="49">every degree and relation: God alone</text>
+    </g>
+  </g>
+</svg>
+<div class="app" data-term="claritas"><p>A trainee who picks sand from shale on the gamma ray has a clear concept. Knowing why (quartz vs clay radioactivity) makes it distinct. A tight interval that could be sand or siltstone is obscure. “Wettability change” is often clear but confused: recognized, not analysed.</p></div>
+<div class="app" data-term="attentio"><p>Attention: staring at one thin shale break that might be a barrier. Consideration: the zone-by-zone review, top to bottom. Contemplation: the senior geologist who sees the depositional system at once in a correlation panel.</p></div>
+</div>
+
+<div class="stop" id="fl-s-petro"><h3>Petrophysical properties: porosity, permeability, saturation</h3>
+<p class="pe">φ is the fraction of rock volume that is pore; k the capacity to transmit fluid; S<sub>w</sub> the fraction of pore filled with water. Archie’s relation ties S<sub>w</sub> to resistivity and porosity.</p>
+<div class="app" data-term="concretus"><p>Porous rock / porosity; permeable / permeability; water-wet / wettability: concrete and abstract pairs. “Reservoir” is a metaphysical concrete (storage and flow make it a reservoir); “oil-wet rock” a physical concrete (intrinsic, not essential).</p></div>
+<div class="app" data-term="abstractio"><p>Porosity considered apart from the porous rock is abstraction in Hugon’s first sense, the form from its subject.</p></div>
+<div class="app" data-term="praecobj"><p>Porosity and permeability of one plug are one pore network, yet the concept of porosity does not include permeability. High-porosity, low-permeability chalk shows the concepts come apart.</p></div>
+<div class="app" data-term="praecform"><p>“Relative permeability” includes “permeability” implicitly: one can attend to “relative”, but never have it without the other.</p></div>
+<div class="app" data-term="compatibiles"><p>High porosity and low permeability are compatible, against intuition (chalk, diatomite).</p></div>
+<div class="app" data-term="ops"><p>Archie’s S<sub>w</sub><sup>n</sup> = aR<sub>w</sub>/(φ<sup>m</sup>R<sub>t</sub>) is a judgment: it composes one property with others.</p></div>
+<div class="app" data-term="claritas"><p>A petrophysicist who knows what each exponent stands for has a complete concept; one who runs defaults, an incomplete one.</p></div>
+</div>
+
+<div class="stop" id="fl-s-test"><h3>Well testing</h3>
+<p class="pe">The well is flowed and shut in; the pressure response reveals permeability, skin and distance to boundaries.</p>
+<div class="app" data-term="immanens"><p>Flowing the well is transient. Interpreting the build-up is immanent: “a sealing fault about 300 m away” stays in the engineer.</p></div>
+<div class="app" data-term="intentio"><p>The derivative plot is read not for its own sake but ordered to something else: to know where a boundary is, and to decide where the next well goes. Hugon’s definition of intentio includes both.</p></div>
+<div class="app" data-term="posneg"><p>“No-flow boundary” is negative: flow, negated. “Infinite-acting” resembles the positivo-negative concept in form, a limit and its negation, though it is an idealization, not an object too perfect for us.</p></div>
+<div class="app" data-term="compatibiles"><p>“Infinite-acting” and “boundary-dominated” are repugnant for the same flow period.</p></div>
+<div class="app" data-term="apprehensio"><p>“Compartmentalized” is first apprehended, then judged. The interference test turns the one into the other.</p></div>
+</div>
+
+<div class="stop" id="fl-s-reserves"><h3>Reserves booking</h3>
+<p class="pe">Volumes are classified as proved, probable or possible according to the certainty that they will be recovered.</p>
+<div class="app" data-term="secunda"><p>Being “proved” is nothing in the pore; it belongs to the oil only as known. Second intention in the strict sense.</p></div>
+<div class="app" data-term="concretus"><p>“Proved reserve” is a logical concrete, like honour in the honoured: the naming form is extrinsic, in the judgments of others.</p></div>
+<div class="app" data-term="major"><p>The question it raises is certitude, which Hugon assigns to Logica Major.</p></div>
+<div class="app" data-term="geometricus"><p>Nearly every appraisal concept is geometric (pore volume, net thickness). The pure concepts, truth and certainty, appear exactly here.</p></div>
+</div>
+</section>
+
+<!-- PHASE 3 -->
+<section class="part phase" id="fl-p3">
+<span class="num">3</span>
+<h2>Development planning and construction</h2>
+<p class="span sans">Model, plan, wells · reason builds its work</p>
+<p>Development is where the engineer’s <i>opus</i> is made. Hugon’s argument that the object of an art is the work it builds, not the artisan’s actions, fits this phase best.</p>
+
+<div class="stop" id="fl-s-rev"><h3>Upscaling, REV and the permeability tensor</h3>
+<p class="pe">Pore-scale properties are averaged over a representative elementary volume; permeability becomes a tensor with principal directions.</p>
+<div class="app" data-term="ratiocinatae"><p>No tensor sits in the pores, but pore geometry grounds it and fixes its axes: a being of reason with a foundation.</p></div>
+<div class="app" data-term="mediate"><p>So the tensor is real mediately and in its foundation, which is enough for a science.</p></div>
+<div class="app" data-term="major"><p>When does a plug speak for a reservoir, and at what scale does a property exist? This is the discipline’s own problem of universals.</p></div>
+<div class="app" data-term="ensrat"><p>A 50 m grid block of uniform permeability exists nowhere. The model is subjectively real, a file and an act, and objectively nothing.</p></div>
+</div>
+
+<div class="stop" id="fl-s-rocktype"><h3>Rock typing and zonation</h3>
+<p class="pe">The reservoir is divided into rock types and flow units by pore-throat size, facies and flow behaviour.</p>
+<div class="app" data-term="dispositio"><p>This is division in Hugon’s list: definition, division, proposition, syllogism. Property definition over an REV, zonation, petrophysical transforms, the simulation forecast.</p></div>
+<div class="app" data-term="ratiocinatae"><p>Carbonate as genus, grainstone as species; Winland r<sub>35</sub> classes founded in pore-throat size. Genus and species are Hugon’s own example.</p></div>
+<div class="app" data-term="ratiocinantis"><p>“Flow unit” and “hydraulic unit” treated as two things when defined identically is ensis and gladius: a distinction by name only.</p></div>
+<div class="app" data-term="identici"><p>“Oil-wet sandstone” and “water-wet sandstone” are identical in sandstone, diverse in wettability.</p></div>
+</div>
+
+<div class="stop" id="fl-s-model"><h3>The reservoir model</h3>
+<p class="pe">A 3D grid carrying properties, fluids and wells, run in a simulator to forecast production.</p>
+<div class="app" data-term="ars"><p>Logging, coring and drilling are the matter of direction. The object is the model and the plan, as the statue is the object of sculpture.</p></div>
+<div class="app" data-term="quod"><p>The model is the formale quod of the discipline: the construct that directs characterization, correlation and forecast.</p></div>
+<div class="app" data-term="finis"><p>The model is produced by months of work, yet the model the team aims at decided in advance which cores to cut and which logs to run: after as effect, before as end.</p></div>
+<div class="app" data-term="perse"><p>No one wants a grid for its own sake. As directing the forecast, it is what the study aims at.</p></div>
+<div class="app" data-term="formalisrec"><p>A model judged only by its internal consistency or fit, making no claim about the rock, is the engineering double of Kantian formal logic. Property definitions refer to pore systems, conservation laws to real mass, forecasts to the causes of production.</p></div>
+<div class="app" data-term="formobj"><p>Ana’s and Ben’s acts of conceiving the P90 case are two real, singular formal concepts; the P90 case they both conceive is one objective concept, and an ens rationis.</p></div>
+</div>
+
+<div class="stop" id="fl-s-fdp"><h3>The field development plan</h3>
+<p class="pe">The chosen number, type and location of wells, facilities, and recovery method, with a production forecast and economics.</p>
+<svg class="fig" viewBox="0 0 360 272" role="img" aria-labelledby="fl-ordT">
+  <title id="fl-ordT">Four orders of reason and the part of petroleum engineering that falls under each</title>
+  <g font-family="IBM Plex Sans, sans-serif">
+    <g>
+      <rect x="10" y="10" width="340" height="58" rx="6" fill="var(--paper)" stroke="var(--rule)"/>
+      <text x="20" y="30" font-size="11" font-style="italic" fill="var(--muted)">considerat, non facit</text>
+      <text x="20" y="48" font-size="12.5" font-weight="600" fill="var(--ink)">Philosophia naturalis</text>
+      <text x="190" y="36" font-size="11.5" fill="var(--ink)">Geology, rock physics,</text>
+      <text x="190" y="52" font-size="11.5" fill="var(--ink)">petrophysical measurement</text>
+    </g>
+    <g>
+      <rect x="10" y="74" width="340" height="58" rx="6" fill="var(--paper)" stroke="var(--construct)" stroke-width="2"/>
+      <text x="20" y="94" font-size="11" font-style="italic" fill="var(--muted)">facit in proprio actu</text>
+      <text x="20" y="112" font-size="12.5" font-weight="600" fill="var(--construct)">Philosophia rationalis</text>
+      <text x="190" y="100" font-size="11.5" fill="var(--ink)">Modelling, inference,</text>
+      <text x="190" y="116" font-size="11.5" fill="var(--ink)">forecasting</text>
+    </g>
+    <g>
+      <rect x="10" y="138" width="340" height="58" rx="6" fill="var(--paper)" stroke="var(--rule)"/>
+      <text x="20" y="158" font-size="11" font-style="italic" fill="var(--muted)">in operationibus voluntatis</text>
+      <text x="20" y="176" font-size="12.5" font-weight="600" fill="var(--ink)">Philosophia moralis</text>
+      <text x="190" y="164" font-size="11.5" fill="var(--ink)">Development decisions,</text>
+      <text x="190" y="180" font-size="11.5" fill="var(--ink)">stewardship, safety</text>
+    </g>
+    <g>
+      <rect x="10" y="202" width="340" height="58" rx="6" fill="var(--paper)" stroke="var(--rule)" stroke-dasharray="5 4"/>
+      <text x="20" y="222" font-size="11" font-style="italic" fill="var(--muted)">in rebus exterioribus</text>
+      <text x="20" y="240" font-size="12.5" font-weight="600" fill="var(--ink)">Artes mechanicae</text>
+      <text x="190" y="228" font-size="11.5" fill="var(--ink)">Wells, completions,</text>
+      <text x="190" y="244" font-size="11.5" fill="var(--ink)">surface facilities</text>
+    </g>
+  </g>
+</svg>
+<div class="app" data-term="ordines"><p>Petrophysics considers a natural order; modelling makes an order in reason’s own act; the investment decision belongs to the order of the will; wells and facilities make an order in external things.</p></div>
+<div class="app" data-term="distinctio"><p>One material object, the field; several formal objects. Petrophysics takes it as measurable, reservoir engineering as a flowing system, drilling as a wellbore to build, production as a well-to-surface system.</p></div>
+<div class="app" data-term="speculativa"><p>Here the analogy with logic inverts. Logic is ordered only to knowing; petroleum engineering to recovery, a work of powers other than the intellect. Its aim, its object (a model ordinable to a well location) and its method (weighing this field, this price) are practical.</p></div>
+<svg class="fig" viewBox="0 0 360 206" role="img" aria-labelledby="fl-specT">
+  <title id="fl-specT">Spectrum from speculative to practical, with logic at one end and parts of petroleum engineering spread toward the other</title>
+  <defs><marker id="fl-arrS" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/></marker></defs>
+  <g font-family="IBM Plex Sans, sans-serif">
+    <line x1="16" y1="96" x2="344" y2="96" stroke="var(--ink)" stroke-width="1.5" marker-start="url(#fl-arrS)" marker-end="url(#fl-arrS)"/>
+    <text x="16" y="120" font-size="11" font-style="italic" fill="var(--muted)">ad ipsum scire</text>
+    <text x="344" y="120" font-size="11" font-style="italic" fill="var(--muted)" text-anchor="end">ad opus alterius potentiae</text>
+    <circle cx="40" cy="96" r="7" fill="var(--construct)"/>
+    <text x="22" y="40" font-size="12.5" font-weight="600" fill="var(--construct)">Logic</text>
+    <text x="22" y="56" font-size="11" fill="var(--ink)">tota speculativa</text>
+    <line x1="40" y1="62" x2="40" y2="88" stroke="var(--construct)"/>
+    <g fill="var(--crude)">
+      <circle cx="98" cy="96" r="6"/><circle cx="160" cy="96" r="6"/><circle cx="246" cy="96" r="6"/><circle cx="322" cy="96" r="6"/>
+    </g>
+    <g font-size="11" fill="var(--ink)">
+      <text x="98" y="150" text-anchor="middle">porous-media</text><text x="98" y="164" text-anchor="middle">theory</text>
+      <text x="160" y="72" text-anchor="middle">history</text><text x="160" y="86" text-anchor="middle">matching</text>
+      <text x="246" y="150" text-anchor="middle">development</text><text x="246" y="164" text-anchor="middle">plan</text>
+      <text x="322" y="72" text-anchor="middle">field</text><text x="322" y="86" text-anchor="middle">operations</text>
+    </g>
+    <path d="M92,180 L92,188 L328,188 L328,180" fill="none" stroke="var(--crude)" stroke-width="1.5"/>
+    <text x="210" y="202" font-size="11" fill="var(--crude)" text-anchor="middle">speculative moments, practical end</text>
+  </g>
+</svg>
+<div class="app" data-term="scientia"><p>Still, it is a science where it proves its rules: Darcy’s law derived from Stokes flow, material balance from conservation of mass, the tensor’s symmetry and positive-definiteness from dissipation; and geostatistics shows how to reach probable conclusions.</p></div>
+</div>
+
+<div class="stop" id="fl-s-drill"><h3>Drilling and completion</h3>
+<p class="pe">Wells are drilled to plan, cased, cemented, perforated or fitted with screens, sometimes sidetracked.</p>
+<div class="app" data-term="immanens"><p>Perforating, fracturing, cementing: transient operations whose term is in steel and rock.</p></div>
+<div class="app" data-term="singularis"><p>A well individuated by Hugon’s seven principles. <i>Forma</i>: 7-inch liner, gravel pack. <i>Figura</i>: vertical to 1,800 m, then horizontal. <i>Locus</i>: its coordinates. <i>Stirps</i>: its parent wellbore, for a sidetrack. <i>Tempus</i>: its spud date. <i>Patria</i>: its field and basin. <i>Nomen</i>: “A-12 ST1”.</p></div>
+<div class="app" data-term="associati"><p>Parent and child well include each other, like father and son: a relation, not two unrelated things.</p></div>
+</div>
+</section>
+
+<!-- PHASE 4 -->
+<section class="part phase" id="fl-p4">
+<span class="num">4</span>
+<h2>Primary recovery</h2>
+<p class="span sans">Production on the reservoir’s own energy · typically 10–25% of oil in place</p>
+<p>Primary recovery uses the formation’s initial energy with no injection: elastic energy of rock and fluids, the potential energy of water, gas expansion.</p>
+<svg class="fig" viewBox="0 0 360 214" role="img" aria-labelledby="fl-stageT">
+  <title id="fl-stageT">Schematic of oil in place divided by recovery stage, with the remainder trapped and a possible quaternary stage</title>
+  <defs>
+    <pattern id="fl-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="6" height="6" fill="var(--crude-soft)"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--crude)" stroke-width="2.4"/>
+    </pattern>
+  </defs>
+  <g font-family="IBM Plex Sans, sans-serif">
+    <text x="20" y="26" font-size="11" fill="var(--muted)">Oil in place, 100%</text>
+    <rect x="20" y="36" width="64" height="44" fill="var(--crude)"/>
+    <rect x="84" y="36" width="64" height="44" fill="var(--crude)" opacity=".62"/>
+    <rect x="148" y="36" width="48" height="44" fill="url(#fl-hatch)"/>
+    <rect x="196" y="36" width="144" height="44" fill="var(--grain)"/>
+    <rect x="200" y="41" width="56" height="34" fill="none" stroke="var(--muted)" stroke-dasharray="4 3"/>
+    <text x="228" y="62" font-size="11" text-anchor="middle" fill="var(--ink)">?</text>
+    <rect x="20" y="36" width="320" height="44" fill="none" stroke="var(--ink)"/>
+    <g font-size="11.5" font-weight="600" fill="var(--ink)" text-anchor="middle">
+      <text x="52" y="100">Primary</text><text x="116" y="100">Secondary</text><text x="172" y="100">Tertiary</text><text x="298" y="100">Remaining</text>
+    </g>
+    <g font-size="10.5" fill="var(--ink)" text-anchor="middle">
+      <text x="52" y="115">10–25%</text><text x="116" y="115">+10–25%</text><text x="172" y="115">varies</text><text x="298" y="115">trapped</text>
+    </g>
+    <g font-size="10.5" fill="var(--muted)" text-anchor="middle">
+      <text x="52" y="132">native</text><text x="52" y="145">energy</text>
+      <text x="116" y="132">water,</text><text x="116" y="145">gas</text>
+      <text x="172" y="132">polymer,</text><text x="172" y="145">surfactant,</text><text x="172" y="158">CO₂, steam</text>
+    </g>
+    <path d="M228,76 V172" stroke="var(--muted)" stroke-dasharray="3 3"/>
+    <text x="236" y="178" font-size="11" fill="var(--ink)">quaternary?</text>
+    <text x="236" y="193" font-size="10.5" font-style="italic" fill="var(--muted)">ens possibile</text>
+    <text x="20" y="206" font-size="10" fill="var(--muted)">Schematic widths; ranges from Dai et al., ch. 1.</text>
+  </g>
+</svg>
+
+<div class="stop" id="fl-s-drive"><h3>Drive mechanisms</h3>
+<p class="pe">Solution-gas drive, gas-cap drive, water drive, compaction and gravity drainage.</p>
+<div class="app" data-term="prima"><p>These are real causes, known by first intention, found and not made: the order reason considers but does not make.</p></div>
+<div class="app" data-term="actus"><p>The oil is real but not yet produced: in potency. The native energy is the first agent that brings part of it to act.</p></div>
+<div class="app" data-term="quo"><p>The light of this stage: compressibility and expansion of rock and fluids, gravity.</p></div>
+</div>
+
+<div class="stop" id="fl-s-mbal"><h3>Material balance</h3>
+<p class="pe">Produced volumes are balanced against expansion of the remaining fluids and rock to infer oil in place and drive.</p>
+<div class="app" data-term="ops"><p>This is reasoning, the principal operation: from pressure and production premises to a conclusion about oil in place.</p></div>
+<div class="app" data-term="scientia"><p>That the balance must close is proved from conservation of mass, as logic proves that contradictories are not both true from its first principle.</p></div>
+</div>
+
+<div class="stop" id="fl-s-rates"><h3>Well and field rates</h3>
+<p class="pe">Production is reported per well and per field; some wells begin to make water or sand.</p>
+<div class="app" data-term="distributivus"><p>“Well” is distributive; “field” is collective. “The field averages 800 bbl/d per well, so each well makes 800 bbl/d” breaks Hugon’s rule: from collective order to each member the inference does not hold, nor the reverse.</p></div>
+<div class="app" data-term="particularis"><p>“All producers” is general; “some producers” particular. “Some wells are producing sand” is an indeterminate particular: it names no set.</p></div>
+</div>
+</section>
+
+<!-- PHASE 5 -->
+<section class="part phase" id="fl-p5">
+<span class="num">5</span>
+<h2>Secondary recovery</h2>
+<p class="span sans">Waterflood or gas injection · typically a further 10–25%</p>
+<p>General fluids, water or gas, are injected to maintain pressure and displace oil.</p>
+
+<div class="stop" id="fl-s-rf"><h3>Recovery factor, sweep and displacement</h3>
+<p class="pe">Dai et al. write E<sub>R</sub> = N<sub>R</sub>/N and, for displacement, E<sub>R</sub> = E<sub>V</sub> × E<sub>D</sub>: sweep coefficient times displacement efficiency.</p>
+<div class="app" data-term="ratiocinatae"><p>The reservoir does not multiply two numbers. Reason divides one real result by two real causes: how much rock the water reaches (founded in heterogeneity and well geometry) and how much oil leaves the rock once reached (founded in pore-scale trapping).</p></div>
+<div class="app" data-term="secunda"><p>A caveat for E<sub>R</sub> itself: St Thomas counts relations founded on quantity as real, so the proportion of produced to original oil is real. What reason adds is its use as a yardstick across fields, a second intention.</p></div>
+</div>
+
+<div class="stop" id="fl-s-pattern"><h3>Well patterns</h3>
+<p class="pe">Injectors and producers laid out in geometric patterns such as the five-spot.</p>
+<div class="app" data-term="distributivus"><p>A five-spot is collective, a unity of order: it has an injector in the middle, but no single well does. Sweep is a property of the pattern, not of a producer.</p></div>
+<div class="app" data-term="compatibiles"><p>Injector and producer are relatively opposed, like father and son: each is defined by the other.</p></div>
+</div>
+
+<div class="stop" id="fl-s-mob"><h3>Mobility ratio and fractional flow</h3>
+<p class="pe">The mobility of the driving fluid relative to oil controls how stable the front is and how well the pattern is swept.</p>
+<div class="app" data-term="quo"><p>The light of this stage: multiphase Darcy flow and the mobility ratio.</p></div>
+<div class="app" data-term="associati"><p>Water breakthrough and rising water cut are associated by causality, as fire and smoke.</p></div>
+</div>
+
+<div class="stop" id="fl-s-hm"><h3>History matching</h3>
+<p class="pe">Model parameters are adjusted until the simulator reproduces observed pressures and rates.</p>
+<div class="app" data-term="ratiocinantis"><p>A permeability multiplier tuned only to force the match, with no geological warrant, has no foundation: ratiocinantis, and no proper object of the science.</p></div>
+<div class="app" data-term="adaequatus"><p>A matched model is not adequate: several different models match the same history. No one has a comprehensive concept even of one core plug.</p></div>
+<div class="app" data-term="applicatio"><p>History matching applies rules to a work that is itself knowing the reservoir: the speculative moment inside a practical discipline. Designing the waterflood applies them to another work.</p></div>
+</div>
+</section>
+
+<!-- PHASE 6 -->
+<section class="part phase" id="fl-p6">
+<span class="num">6</span>
+<h2>Tertiary recovery (EOR)</h2>
+<p class="span sans">Special fluids after secondary · polymer, surfactant, alkali, CO₂, steam</p>
+<p>After primary and secondary recovery, typically only a quarter to a half of the oil has been recovered. Tertiary methods inject special fluids that change the forces holding the rest.</p>
+
+<div class="stop" id="fl-s-eor"><h3>EOR, tertiary, IOR</h3>
+<p class="pe">Dai et al. note that EOR and tertiary recovery are conceptually not identical: some EOR methods can be applied as secondary. IOR is broader still, including infill wells and periodic injection.</p>
+<div class="app" data-term="distinctio"><p>EOR is defined by its end, raising the recovery factor; tertiary by its order, after secondary with special fluids. A polymer flood run as secondary is EOR without being tertiary: one material object, two formal rationes.</p></div>
+<div class="app" data-term="ratiocinatae"><p>IOR ⊃ EOR is genus and species, Hugon’s own example of a being of reason founded in things.</p></div>
+<div class="app" data-term="universalis"><p>IOR has more extension than EOR; EOR has more comprehension than IOR.</p></div>
+</div>
+
+<div class="stop" id="fl-s-nc"><h3>Capillary number and trapped oil</h3>
+<p class="pe">N<sub>c</sub> = μ<sub>d</sub>υ<sub>d</sub>/σ. Remaining oil falls as N<sub>c</sub> rises, from about 10<sup>−6</sup> in waterflooding toward near zero around 10<sup>−2</sup>. Trapped oil is held by curved interfaces, Δp = 2σ/R.</p>
+<div class="app" data-term="ratiocinatae"><p>No capillary number acts in a pore; the viscous and interfacial forces do. The group gathers countless situations under one variable, as a universal gathers singulars, and enters a proposition.</p></div>
+<div class="app" data-term="quo"><p>The light of this stage: interfacial chemistry and wettability, miscibility, lowering viscosity with heat. The three levers of N<sub>c</sub> (lower σ, raise μ<sub>d</sub>, raise υ<sub>d</sub>) ground surfactant, miscible and polymer flooding.</p></div>
+<div class="app" data-term="compatibiles"><p>“Fully miscible” and “oil–water interfacial tension” are repugnant. Strongly water-wet and strongly oil-wet are contraries.</p></div>
+<div class="app" data-term="actus"><p>Each stage supplies a new agent that brings more of the oil in potency to act: native energy, then water or gas, then a special fluid.</p></div>
+</div>
+
+<div class="stop" id="fl-s-pilot"><h3>The pilot</h3>
+<p class="pe">A small pattern is flooded first to test the method.</p>
+<div class="app" data-term="particularis"><p>“Some wells were chosen for the polymer pilot” is a determinate particular: it refers to a definite set that can be listed.</p></div>
+</div>
+
+<div class="stop" id="fl-s-map"><h3>Recovery constructs and their foundations</h3>
+<p class="pe">A map of the recovery vocabulary: constructs on the left, the real things they rest on at right. Each line is a <i>fundamentum in re</i>. Tap a box.</p>
+<div class="instrument" style="margin-top:.6rem">
+<svg class="pore" id="fl-fmap" viewBox="0 0 360 402" role="group" aria-label="Recovery terms and their foundations in the reservoir" style="background:var(--paper)">
+  <g id="fl-flinks" fill="none" stroke-width="1.6"></g>
+  <g id="fl-fnodes" font-family="IBM Plex Sans, sans-serif"></g>
+  <text x="8" y="398" font-size="10" fill="var(--muted)" font-family="IBM Plex Sans, sans-serif">constructs</text>
+  <text x="352" y="398" font-size="10" fill="var(--muted)" text-anchor="end" font-family="IBM Plex Sans, sans-serif">res extra animam</text>
+</svg>
+<div class="readout" id="fl-fread" aria-live="polite" style="min-height:10rem"></div>
+</div>
+
+
+</div>
+</section>
+
+<!-- PHASE 7 -->
+<section class="part phase" id="fl-p7">
+<span class="num">7</span>
+<h2>Late life and abandonment</h2>
+<p class="span sans">Declining rates, lookbacks, plugging · what remains, and what was learned</p>
+
+<div class="stop" id="fl-s-remain"><h3>Remaining oil and “quaternary recovery”</h3>
+<p class="pe">Much oil stays in the ground. Dai et al. note that a further level, quaternary recovery, could be developed if economics allowed.</p>
+<div class="app" data-term="actus"><p>The remaining oil is real and stays in potency: no agent will be applied to it.</p></div>
+<div class="app" data-term="possibile"><p>Quaternary recovery does not exist but could: the golden mountain again, at the other end of the timeline from the prospect.</p></div>
+</div>
+
+<div class="stop" id="fl-s-lookback"><h3>Lookbacks and lessons learned</h3>
+<p class="pe">Forecasts are compared with what happened; biases and surprises are recorded.</p>
+<div class="app" data-term="reflexus"><p>“How good were our forecasts?” turns back on the engineer’s own acts: reflex concepts.</p></div>
+<div class="app" data-term="adaequatus"><p>Even at abandonment no one has an adequate concept of the field. Hugon reserves the comprehensive concept to God alone.</p></div>
+<div class="app" data-term="naturalis"><p>An experienced engineer’s untaught sense for a reservoir is natural logic; codified method, artificial. Lookbacks are where the first is turned into the second.</p></div>
+<div class="app" data-term="minor"><p>The working toolkit (volumetrics, material balance, decline curves, test interpretation) is the discipline’s Logica Minor; its questions of representativeness and certitude are its Logica Major.</p></div>
+<div class="app" data-term="docens"><p>The discipline as taught and as used is one discipline. It is also utens when it lends its methods to CO₂ storage, geothermal or groundwater work.</p></div>
+</div>
+</section>
+
+<!-- INDEX -->
+<section class="part" id="fl-index">
+<h2>Index of terms</h2>
+<p>Every philosophical term on this page, grouped by where it comes from in Hugon, with each place it appears along the timeline.</p>
+<div id="fl-glossary"></div>
+</section>
+
+<footer class="sans">Latin and definitions from Hugon, <i>Cursus Philosophiae Thomisticae</i>, vol. I, Logica: Apparatus ad totam Logicam §§ I–XI and Logica Minor, Tract. I, Q. I, Art. I–II; the orders of reason from St Thomas, <i>In I Ethic.</i>, lect. 1, as Hugon cites it. Recovery stages, E<sub>R</sub> = E<sub>V</sub> × E<sub>D</sub>, capillary number and the EOR/IOR distinctions follow Dai et al., <i>Principles of Enhanced Oil Recovery</i> (Springer, 2023). Petroleum examples are illustrations of structure; where the analogy is loose, the text says so.</footer>
+</div>

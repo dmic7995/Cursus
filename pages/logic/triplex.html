@@ -1,0 +1,891 @@
+<div class="lg" id="tri-root">
+
+<p class="src sans">Hugon, <i>Cursus Philosophiae Thomisticae</i> I, Logica · Apparatus ad totam Logicam, §§ II–VII</p>
+<h2 class="pagett">The threefold object of logic, read through a reservoir</h2>
+<p class="lede">Hugon opens the <i>Logica</i> by calling it “quasi porta et clavis totius Philosophiae” and then fixes its object three ways. Below, each of the three is laid over a petroleum engineer’s view of a rock, so that what is <i>in</i> the rock and what reason <i>makes about</i> the rock can be seen apart.</p>
+
+<section class="instrument" aria-label="Interactive pore-scale diagram">
+  <div class="toggles" role="group" aria-label="Show layers">
+    <button type="button" data-layer="mat" aria-pressed="true"><span class="dot" style="background:var(--crude)"></span>Objectum materiale</button>
+    <button type="button" data-layer="quod" aria-pressed="false"><span class="dot" style="background:var(--construct)"></span>Formale quod</button>
+    <button type="button" data-layer="quo" aria-pressed="false"><span class="dot" style="background:var(--light)"></span>Formale quo</button>
+  </div>
+  <svg class="pore" id="pore" viewBox="0 0 360 250" role="img" aria-labelledby="poreTitle">
+    <title id="poreTitle">Thin section of a sandstone with switchable layers for the three objects</title>
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--light)"/>
+      </marker>
+      <marker id="arrC" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--construct)"/>
+      </marker>
+    </defs>
+    <!-- formale quo: the light under which (sits beneath, like illumination) -->
+    <g id="L-quo" class="layer off">
+      <rect x="0" y="0" width="360" height="250" fill="var(--light-soft)"/>
+      <g stroke="var(--light)" stroke-width="2" fill="none" marker-end="url(#arr)">
+        <path d="M6,48 C80,40 120,70 190,58 S300,44 350,52"/>
+        <path d="M6,128 C70,138 140,112 200,126 S300,140 350,126"/>
+        <path d="M6,206 C90,198 150,220 210,204 S300,196 350,206"/>
+      </g>
+    </g>
+    <g id="grains"></g>
+    <!-- materiale: matter to be directed -->
+    <g id="L-mat" class="layer">
+      <g font-family="IBM Plex Sans, sans-serif" font-size="10.5" fill="var(--ink)">
+        <rect x="8" y="8" width="118" height="18" rx="3" fill="var(--panel)" opacity=".85"/>
+        <text x="14" y="21">grains · pore fluid</text>
+      </g>
+    </g>
+    <!-- formale quod: the constructed order -->
+    <g id="L-quod" class="layer off">
+      <g stroke="var(--construct)" stroke-width=".8" opacity=".55">
+        <path d="M60 0V250M120 0V250M180 0V250M240 0V250M300 0V250M0 62.5H360M0 125H360M0 187.5H360"/>
+      </g>
+      <rect x="120" y="62.5" width="120" height="125" fill="none" stroke="var(--construct)" stroke-width="2.2" stroke-dasharray="6 4"/>
+      <ellipse cx="180" cy="125" rx="46" ry="22" fill="var(--panel)" fill-opacity=".72" stroke="var(--construct)" stroke-width="2.2"/>
+      <g stroke="var(--construct)" stroke-width="1.8" marker-end="url(#arrC)">
+        <line x1="180" y1="125" x2="222" y2="125"/>
+        <line x1="180" y1="125" x2="180" y2="107"/>
+      </g>
+      <g font-family="IBM Plex Sans, sans-serif" font-size="10.5" fill="var(--construct)" font-weight="600">
+        <text x="229" y="129">k<tspan font-size="7.5" dy="2">max</tspan></text>
+        <text x="185" y="99">k<tspan font-size="7.5" dy="2">min</tspan></text>
+        <rect x="124" y="170" width="54" height="14" rx="2" fill="var(--panel)" opacity=".9"/>
+        <text x="128" y="181">REV · φ, k</text>
+      </g>
+    </g>
+    <g id="L-quo-label" class="layer off" font-family="IBM Plex Sans, sans-serif" font-size="10.5">
+      <rect x="226" y="226" width="128" height="18" rx="3" fill="var(--panel)" opacity=".9"/>
+      <text x="232" y="239" fill="var(--ink)">u = −(k/μ)∇p · ∇·(ρu)=0</text>
+    </g>
+  </svg>
+  <div class="readout" id="readout" aria-live="polite"></div>
+</section>
+
+<nav aria-label="Contents">
+<ul class="toc">
+  <li><a href="#objects">II–IV Objects</a></li>
+  <li><a href="#v">V</a></li><li><a href="#vi">VI</a></li><li><a href="#vii">VII</a></li>
+  <li><a href="#viii">VIII</a></li><li><a href="#ix">IX</a></li><li><a href="#x">X</a></li><li><a href="#xi">XI</a></li><li><a href="#minor">Logica Minor</a></li><li><a href="#art1">Art. I</a></li><li><a href="#art2">Art. II</a></li><li><a href="#a2-14">Schema</a></li><li><a href="#recovery">Recovery</a></li>
+</ul>
+</nav>
+
+<h2 id="objects">§§ II–IV: the three objects</h2>
+<p>Logic is defined, after St Thomas, as the art or science <i>directive of the very act of reason</i>, so that one proceeds “faciliter et ordinate et sine errore.” Its generic object is reason itself as something to be directed, taken three ways.</p>
+
+<h3>Objectum materiale</h3>
+<blockquote>Sub objecto materiali Logicae continentur omnia quae sunt materia discursus et etiam tres mentis operationes.
+<span class="en">Everything that is matter of discourse, and the three operations of the mind: apprehension, enunciation, argumentation.</span></blockquote>
+<p>The operations belong here only as directable according to the artificial order reason makes in them; as natural psychological facts they belong to <i>Philosophia Realis</i>. Argumentation is the principal object, since apprehension and judgment are ordered to the syllogism as to their term.</p>
+
+<h3>Objectum formale quod</h3>
+<blockquote>Ens rationis ut directivum trium mentis operationum.
+<span class="en">The being of reason as directive of the three operations.</span></blockquote>
+
+<h3>Objectum formale quo</h3>
+<blockquote>Principia quibus Logica illustrat et demonstrat suas conclusiones.
+<span class="en">The principles by which logic illumines and demonstrates its conclusions.</span></blockquote>
+<p>Hugon’s pattern is sight: the body is the material object, colour the <i>formale quod</i>, light the <i>lumen sub quo</i>. The diagram above follows that order.</p>
+
+<div class="triad">
+  <div class="row head sans" style="color:var(--muted);font-size:.85rem;font-weight:500"><div></div><div>Logic (Hugon)</div><div>Petroleum engineering</div></div>
+  <div class="row">
+    <div class="k"><i style="background:var(--crude)"></i>Materiale</div>
+    <div class="col"><h4>Logic</h4><p>Matter of discourse, plus apprehension, judgment and reasoning taken as directable.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>Rock, pore fluids and wells, plus the engineer’s characterization, correlation and forecasting, taken as directable toward recovery.</p></div>
+  </div>
+  <div class="row">
+    <div class="k"><i style="background:var(--construct)"></i>Formale quod</div>
+    <div class="col"><h4>Logic</h4><p><i>Ens rationis</i> as directive: definition, division, proposition, syllogism.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>The engineered order over the reservoir: REV-averaged φ and k, the permeability tensor, rock types, relative-permeability curves, the grid, the model.</p></div>
+  </div>
+  <div class="row">
+    <div class="k"><i style="background:var(--light)"></i>Formale quo</div>
+    <div class="col"><h4>Logic</h4><p>First principles, such as “quodlibet est vel non est.”</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>Conservation of mass, Darcy’s law, capillary equilibrium, phase behaviour.</p></div>
+  </div>
+</div>
+
+<h3>The three operations, and why the third rules</h3>
+<svg class="chain" viewBox="0 0 360 200" role="img" aria-labelledby="chainT">
+  <title id="chainT">Characterization and correlation both feed the forecast, as apprehension and judgment feed the syllogism</title>
+  <defs><marker id="arrC2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--construct)"/></marker></defs>
+  <g font-family="IBM Plex Sans, sans-serif">
+    <rect x="6" y="14" width="150" height="62" rx="6" fill="var(--panel)" stroke="var(--rule)"/>
+    <text x="16" y="34" font-size="11" fill="var(--muted)">Apprehensio</text>
+    <text x="16" y="52" font-size="13.5" font-weight="600" fill="var(--ink)">Characterization</text>
+    <text x="16" y="68" font-size="11" fill="var(--ink)">what φ, k, Sw are</text>
+    <rect x="6" y="116" width="150" height="62" rx="6" fill="var(--panel)" stroke="var(--rule)"/>
+    <text x="16" y="136" font-size="11" fill="var(--muted)">Enunciatio</text>
+    <text x="16" y="154" font-size="13.5" font-weight="600" fill="var(--ink)">Correlation</text>
+    <text x="16" y="170" font-size="11" fill="var(--ink)">k = f(φ), Archie</text>
+    <rect x="206" y="62" width="148" height="72" rx="6" fill="var(--panel)" stroke="var(--construct)" stroke-width="2"/>
+    <text x="216" y="84" font-size="11" fill="var(--muted)">Argumentatio, principal</text>
+    <text x="216" y="104" font-size="13.5" font-weight="600" fill="var(--ink)">Forecast</text>
+    <text x="216" y="121" font-size="11" fill="var(--ink)">material balance, simulation</text>
+  </g>
+  <g stroke="var(--construct)" stroke-width="2" fill="none" marker-end="url(#arrC2)">
+    <path d="M156,45 C185,45 180,88 204,92"/>
+    <path d="M156,147 C185,147 180,108 204,104"/>
+  </g>
+</svg>
+<p>Apprehension grasps what a thing is; characterization grasps what porosity or saturation is in this rock. Judgment composes predicate with subject; correlation composes one property with another, as in Archie’s S<sub>w</sub><sup>n</sup> = aR<sub>w</sub>/(φ<sup>m</sup>R<sub>t</sub>). Argumentation draws a new truth from premises; the forecast draws recoverable volumes from the characterized, correlated reservoir. The first two are for the third.</p>
+
+<!-- ============ V ============ -->
+<section class="part" id="v">
+<span class="num">V</span>
+<h2>Ens rationis</h2>
+<p>Before proving that the <i>ens rationis</i> is logic’s formal object, Hugon defines his terms. This is the part that does the most work in the petroleum mapping, because the engineer lives among constructs of exactly these kinds.</p>
+<blockquote>Prima intentio est actus intellectus cognoscentis ens existens in natura… Secunda vero intentio est actus intellectus apprehendentis rem quae nec existit nec existere potest extra mentem.
+<span class="en">First intention knows a being existing in nature; second intention apprehends what neither exists nor can exist outside the mind.</span></blockquote>
+
+<svg class="fig" viewBox="0 0 360 318" role="img" aria-labelledby="ladderT">
+  <title id="ladderT">Ladder from the rock, to first intention, to second intention</title>
+  <defs><marker id="arrI" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/></marker></defs>
+  <g font-family="IBM Plex Sans, sans-serif">
+    <rect x="12" y="12" width="336" height="80" rx="6" fill="var(--paper)" stroke="var(--construct)" stroke-width="2"/>
+    <text x="24" y="33" font-size="13" font-weight="600" fill="var(--construct)">Intentio secunda</text>
+    <text x="24" y="52" font-size="11.5" fill="var(--ink)">the plug as it is known:</text>
+    <text x="24" y="68" font-size="11.5" fill="var(--ink)">“a representative sample of rock type 2”</text>
+    <text x="24" y="84" font-size="11.5" fill="var(--ink)">“one point on the k–φ cross-plot”</text>
+    <rect x="12" y="120" width="336" height="72" rx="6" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.2"/>
+    <text x="24" y="141" font-size="13" font-weight="600" fill="var(--ink)">Intentio prima</text>
+    <text x="24" y="160" font-size="11.5" fill="var(--ink)">the plug as it is:</text>
+    <text x="24" y="176" font-size="11.5" fill="var(--ink)">“this sandstone is porous and oil-bearing”</text>
+    <rect x="12" y="220" width="336" height="86" rx="6" fill="var(--crude-soft)" stroke="var(--rule)"/>
+    <g fill="var(--grain)" stroke="var(--grain-edge)">
+      <ellipse cx="200" cy="248" rx="22" ry="13"/><ellipse cx="250" cy="270" rx="20" ry="12"/>
+      <ellipse cx="300" cy="244" rx="24" ry="14"/><ellipse cx="316" cy="286" rx="20" ry="11"/>
+      <ellipse cx="206" cy="289" rx="19" ry="11"/><ellipse cx="262" cy="235" rx="12" ry="8"/>
+    </g>
+    <text x="24" y="242" font-size="13" font-weight="600" fill="var(--ink)">Res extra animam</text>
+    <text x="24" y="261" font-size="11.5" fill="var(--ink)">grains, pore throats,</text>
+    <text x="24" y="277" font-size="11.5" fill="var(--ink)">oil in the pores</text>
+    <g stroke="var(--ink)" stroke-width="1.4" marker-end="url(#arrI)">
+      <line x1="40" y1="219" x2="40" y2="195"/><line x1="40" y1="119" x2="40" y2="95"/>
+    </g>
+    <text x="50" y="211" font-size="10.5" font-style="italic" fill="var(--muted)">similitudo rei extra me existentis</text>
+    <text x="50" y="111" font-size="10.5" font-style="italic" fill="var(--muted)">similitudo rei prout est in mente</text>
+  </g>
+</svg>
+<p class="cap">Being a “sample”, being “representative”, being a point on a plot: none of these is anything in the quartz. They belong to the rock only as it stands in the engineer’s mind.</p>
+
+<div class="triad">
+  <div class="row head sans" style="color:var(--muted);font-size:.85rem;font-weight:500"><div>Term</div><div>Hugon’s definition</div><div>Petroleum engineering</div></div>
+  <div class="row"><div class="k term">Intentio prima</div>
+    <div class="col"><h4>Hugon</h4><p>The act knowing a being that exists in nature; it carries the likeness of the thing outside the mind (“cognosco arborem”).</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>Knowing the rock and fluids as they are: this core has connected pores, this zone holds oil, this water is saline.</p></div></div>
+  <div class="row"><div class="k term">Intentio secunda</div>
+    <div class="col"><h4>Hugon</h4><p>The act apprehending what cannot exist outside the mind; it carries the likeness of the thing only as it is in the mind.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>Knowing the rock as known: as sample, analogue, member of a rock type, input to an equation, P50 case.</p></div></div>
+  <div class="row"><div class="k term">Ens rationis</div>
+    <div class="col"><h4>Hugon</h4><p>The object of second intention. Taken subjectively it is something real, an act or affection of the mind; taken objectively it has no reality, like genus and species.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>The reservoir model: subjectively real (the engineer’s work, the file on disk); objectively, a 50 m grid block of uniform permeability exists nowhere.</p></div></div>
+  <div class="row"><div class="k term">Ens ideale vel imaginarium</div>
+    <div class="col"><h4>Hugon</h4><p>Not to be confused with <i>ens rationis</i>: it does not exist but could be given existence. The golden mountain is <i>ens possibile</i>.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>An undrilled prospect, a target recovery factor. Neither exists yet; both could. They are not constructs of reason.</p></div></div>
+  <div class="row"><div class="k term">Ens rationis ratiocinantis</div>
+    <div class="col"><h4>Hugon</h4><p>Made from the mere fecundity and play of reason, with nothing reasoned about and no foundation, as when I distinguish <i>ensis</i> from <i>gladius</i>.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>“Flow unit” and “hydraulic unit” treated as two things when defined identically; a permeability multiplier tuned only to force a history match.</p></div></div>
+  <div class="row"><div class="k term">Ens rationis ratiocinatae</div>
+    <div class="col"><h4>Hugon</h4><p>Has a foundation in the nature of things: genus and species do not exist as such, but nature grounds their distinction.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>Classification and averaged properties: carbonate as genus, grainstone as species; Winland r<sub>35</sub> classes founded in pore-throat size; the tensor founded in pore geometry.</p></div></div>
+  <div class="row"><div class="k term">Artificiosa dispositio</div>
+    <div class="col"><h4>Hugon</h4><p>The ens rationis proper to logic: the arrangement the mind makes in things by definition, division, proposition, syllogism.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>Property definition over an REV (definition); zonation and rock typing (division); petrophysical transforms (proposition); the simulation forecast (syllogism).</p></div></div>
+</div>
+</section>
+
+<!-- ============ VI ============ -->
+<section class="part" id="vi">
+<span class="num">VI</span>
+<h2>Secunda conclusio</h2>
+<blockquote>Objectum formale Logicae non sunt voces, nec etiam tres mentis operationes; sed ens rationis ut directivum trium mentis operationum.
+<span class="en">Logic’s formal object is neither words nor the three operations, but the being of reason as directive of them.</span></blockquote>
+
+<div class="pos">
+  <div><b>Voces</b><span class="who">Nominalists, sensists after Condillac: logic as the art of speaking well</span><span class="pe">Mistaking the discipline for its grammar: units, symbol conventions, simulator keywords.</span></div>
+  <div><b>Operationes ut recte faciendae</b><span class="who">Fonseca, Suárez</span><span class="pe">Mistaking the discipline for the field operations it directs: drilling, completing, injecting.</span></div>
+  <div class="hugon"><b>Ens rationis ut directivum</b><span class="who">The Thomists, and Hugon</span><span class="pe">The engineered order that directs characterization, correlation and forecast: the model and the plan.</span></div>
+</div>
+
+<div class="triad">
+  <div class="row head sans" style="color:var(--muted);font-size:.85rem;font-weight:500"><div>Term</div><div>Hugon’s argument</div><div>Petroleum engineering</div></div>
+  <div class="row"><div class="k term">Ars (Arg. I)</div>
+    <div class="col"><h4>Hugon</h4><p>Logic is the art of arts. In every art the artisan’s action is the matter of direction, but the object is the work the art considers, makes and builds: the statue, the cloth.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>Running logs, cutting core and drilling are matter of direction. The object is the work the discipline builds: the reservoir model and the development plan.</p></div></div>
+  <div class="row"><div class="k term">Distinctio per objecta (Arg. II)</div>
+    <div class="col"><h4>Hugon</h4><p>Faculties and sciences are distinguished by formal objects. Logic is set apart from the other parts of philosophy by considering the <i>ens rationis</i>.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>One material object, the field; several formal objects. Petrophysics takes the rock as measurable, reservoir engineering as a flowing system, drilling as a wellbore to be built, production as a well-to-surface system.</p></div></div>
+</div>
+
+<h3>The orders reason stands in</h3>
+<p>Hugon closes Arg. II with St Thomas (<i>In I Ethic.</i>, lect. 1): natural philosophy takes the order reason considers but does not make; rational philosophy the order reason makes in its own act; moral philosophy the order of voluntary actions. The same lectio adds a fourth, the order reason makes in external things, which belongs to the mechanical arts. Petroleum engineering has a part in each.</p>
+<svg class="fig" viewBox="0 0 360 272" role="img" aria-labelledby="ordT">
+  <title id="ordT">Four orders of reason and the part of petroleum engineering that falls under each</title>
+  <g font-family="IBM Plex Sans, sans-serif">
+    <g>
+      <rect x="10" y="10" width="340" height="58" rx="6" fill="var(--paper)" stroke="var(--rule)"/>
+      <text x="20" y="30" font-size="11" font-style="italic" fill="var(--muted)">considerat, non facit</text>
+      <text x="20" y="48" font-size="12.5" font-weight="600" fill="var(--ink)">Philosophia naturalis</text>
+      <text x="190" y="36" font-size="11.5" fill="var(--ink)">Geology, rock physics,</text>
+      <text x="190" y="52" font-size="11.5" fill="var(--ink)">petrophysical measurement</text>
+    </g>
+    <g>
+      <rect x="10" y="74" width="340" height="58" rx="6" fill="var(--paper)" stroke="var(--construct)" stroke-width="2"/>
+      <text x="20" y="94" font-size="11" font-style="italic" fill="var(--muted)">facit in proprio actu</text>
+      <text x="20" y="112" font-size="12.5" font-weight="600" fill="var(--construct)">Philosophia rationalis</text>
+      <text x="190" y="100" font-size="11.5" fill="var(--ink)">Modelling, inference,</text>
+      <text x="190" y="116" font-size="11.5" fill="var(--ink)">forecasting</text>
+    </g>
+    <g>
+      <rect x="10" y="138" width="340" height="58" rx="6" fill="var(--paper)" stroke="var(--rule)"/>
+      <text x="20" y="158" font-size="11" font-style="italic" fill="var(--muted)">in operationibus voluntatis</text>
+      <text x="20" y="176" font-size="12.5" font-weight="600" fill="var(--ink)">Philosophia moralis</text>
+      <text x="190" y="164" font-size="11.5" fill="var(--ink)">Development decisions,</text>
+      <text x="190" y="180" font-size="11.5" fill="var(--ink)">stewardship, safety</text>
+    </g>
+    <g>
+      <rect x="10" y="202" width="340" height="58" rx="6" fill="var(--paper)" stroke="var(--rule)" stroke-dasharray="5 4"/>
+      <text x="20" y="222" font-size="11" font-style="italic" fill="var(--muted)">in rebus exterioribus</text>
+      <text x="20" y="240" font-size="12.5" font-weight="600" fill="var(--ink)">Artes mechanicae</text>
+      <text x="190" y="228" font-size="11.5" fill="var(--ink)">Wells, completions,</text>
+      <text x="190" y="244" font-size="11.5" fill="var(--ink)">surface facilities</text>
+    </g>
+  </g>
+</svg>
+<p class="cap">Only the outlined band is logic-like. The dashed band is the fourth order, from the same lectio of St Thomas rather than from Hugon’s text.</p>
+</section>
+
+<!-- ============ VII ============ -->
+<section class="part" id="vii">
+<span class="num">VII</span>
+<h2>Solvuntur difficultates</h2>
+<p>Three objections against the <i>ens rationis</i> as object, each answered by a distinction. Each distinction transfers to the reservoir model.</p>
+<div class="triad">
+  <div class="row head sans" style="color:var(--muted);font-size:.85rem;font-weight:500"><div>Distinction</div><div>Hugon’s reply</div><div>Petroleum engineering</div></div>
+  <div class="row"><div class="k term">Posterius ut effectus, prius ut finis</div>
+    <div class="col"><h4>Hugon</h4><p>The ens rationis comes after the act of reason as its effect, but before it as its end: as a work of art it directs the intellect.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>The model is produced by months of work, yet the model the team aims at decides in advance which cores to cut and which logs to run.</p></div></div>
+  <div class="row"><div class="k term">Reale mediate et fundamentaliter</div>
+    <div class="col"><h4>Hugon</h4><p>A science needs a real object mediately and in its foundation, not always immediately. <i>Ratiocinantis</i> has nothing real; <i>ratiocinatae</i> is real through its foundation.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>The permeability tensor is real through the pore geometry that grounds it. The unfounded history-match multiplier has no such foundation and is no proper object.</p></div></div>
+  <div class="row"><div class="k term">Per se intentum ut directivum</div>
+    <div class="col"><h4>Hugon</h4><p>The ens rationis taken barely is not intended for itself; taken as directive, and in a way the end of the intellect, it is.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>No one wants a grid for its own sake. As the thing that directs the forecast, it is what the whole study aims at.</p></div></div>
+</div>
+</section>
+
+<!-- ============ VIII ============ -->
+<section class="part" id="viii">
+<span class="num">VIII</span>
+<h2>An Logica sit scientia</h2>
+<p>Hugon sets out the positions before deciding. The same four answers are given, in other words, about petroleum engineering.</p>
+<div class="pos">
+  <div><b>Ars dumtaxat</b><span class="who">Some Cartesians</span><span class="pe">Reservoir engineering as a craft of experience and rules of thumb.</span></div>
+  <div><b>Scientia speculativa</b><span class="who">Scotus, Capreolus, John of St Thomas, Goudin</span><span class="pe">Porous-media flow as a branch of physics, pursued for understanding.</span></div>
+  <div><b>Scientia practica</b><span class="who">Fonseca, the Conimbricenses</span><span class="pe">An engineering science whose whole sense is production.</span></div>
+  <div><b>Partim utraque</b><span class="who">Vásquez, Suárez</span><span class="pe">The common modern self-description: applied science.</span></div>
+</div>
+</section>
+
+<!-- ============ IX ============ -->
+<section class="part" id="ix">
+<span class="num">IX</span>
+<h2>Prima conclusio: Logica est vera scientia</h2>
+<blockquote>Disciplina quae habet actus demonstrativos est scientia. At Logica habet actus demonstrativos.
+<span class="en">A discipline with demonstrative acts is a science; logic has them.</span></blockquote>
+<p>Logic does not stop at handing down rules; it proves them. The test transfers directly: petroleum engineering is a science exactly where it proves its rules, and only a catalogue where it merely states them.</p>
+<div class="triad">
+  <div class="row head sans" style="color:var(--muted);font-size:.85rem;font-weight:500"><div>What is proved</div><div>In logic</div><div>In petroleum engineering</div></div>
+  <div class="row"><div class="k term">Structure of the definition</div>
+    <div class="col"><h4>Logic</h4><p>A definition consists of genus and difference.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>Permeability as a macroscopic coefficient is derived from Stokes flow by averaging, not merely posited.</p></div></div>
+  <div class="row"><div class="k term">First principle</div>
+    <div class="col"><h4>Logic</h4><p>Two contradictories are not true together, from “quodlibet est vel non est.”</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>Material balance must close, from conservation of mass.</p></div></div>
+  <div class="row"><div class="k term">Form of valid inference</div>
+    <div class="col"><h4>Logic</h4><p>The syllogism has three terms; there are nineteen legitimate moods.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>The upscaled tensor must be symmetric and positive-definite; admissible forms of a model are fixed before any data are fitted.</p></div></div>
+  <div class="row"><div class="k term">Probable conclusions</div>
+    <div class="col"><h4>Logic</h4><p>Even of probable conclusions, logic shows demonstratively how one must proceed.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>Geostatistics and probabilistic reserves: the estimate is only probable, but the method of reaching it is proved under stated assumptions.</p></div></div>
+</div>
+<p>Hugon adds that the practical question is partly verbal. If “practical” means tending to a work inside or outside the intellect, logic is practical. But for Aristotle and St Thomas, <i>praxis</i> names the operation of a power other than the intellect. That definition decides part X.</p>
+</section>
+
+<!-- ============ X ============ -->
+<section class="part" id="x">
+<span class="num">X</span>
+<h2>Secunda conclusio: Logica est scientia tota speculativa</h2>
+<blockquote>Illa scientia tota speculativa est quae ad nihil aliud ordinatur nisi ad ipsum scire.
+<span class="en">That science is wholly speculative which is ordered to nothing but knowing itself.</span></blockquote>
+<p>Here the mapping inverts. Hugon’s three proofs, run on petroleum engineering, each come out the other way. That is the precise point where the analogy holds by proportion and not by identity.</p>
+<div class="triad">
+  <div class="row head sans" style="color:var(--muted);font-size:.85rem;font-weight:500"><div>Proof</div><div>Logic</div><div>Petroleum engineering</div></div>
+  <div class="row"><div class="k term">Scopus</div>
+    <div class="col"><h4>Logic</h4><p>Its whole aim is to teach knowing, to make know, “ut sciat scire.”</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>Its aim is recovery: a work carried out by powers other than the intellect, on external matter.</p></div></div>
+  <div class="row"><div class="k term">Objectum</div>
+    <div class="col"><h4>Logic</h4><p>The ens rationis is merely speculable, in no way conceived as ordinable to praxis.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>The model is conceived from the start as ordinable to praxis: it ends in a well location, a rate, an injection scheme.</p></div></div>
+  <div class="row"><div class="k term">Modus procedendi</div>
+    <div class="col"><h4>Logic</h4><p>Abstract; it does not weigh the singular circumstances in which praxis lies.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>Must weigh singulars: this field, this well, these facilities, this price.</p></div></div>
+</div>
+
+<h3>The objection keeps a speculative moment inside the practical</h3>
+<p>Objection: logic applies its rules to a work, and application is praxis. Hugon distinguishes: it applies them to the work that is knowing itself, which is not praxis. The same distinction divides petroleum engineering internally. History matching applies the rules to a work that is itself knowing the reservoir; designing a waterflood applies them to another work.</p>
+<svg class="fig" viewBox="0 0 360 206" role="img" aria-labelledby="specT">
+  <title id="specT">Spectrum from speculative to practical, with logic at one end and parts of petroleum engineering spread toward the other</title>
+  <defs><marker id="arrS" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/></marker></defs>
+  <g font-family="IBM Plex Sans, sans-serif">
+    <line x1="16" y1="96" x2="344" y2="96" stroke="var(--ink)" stroke-width="1.5" marker-start="url(#arrS)" marker-end="url(#arrS)"/>
+    <text x="16" y="120" font-size="11" font-style="italic" fill="var(--muted)">ad ipsum scire</text>
+    <text x="344" y="120" font-size="11" font-style="italic" fill="var(--muted)" text-anchor="end">ad opus alterius potentiae</text>
+    <circle cx="40" cy="96" r="7" fill="var(--construct)"/>
+    <text x="22" y="40" font-size="12.5" font-weight="600" fill="var(--construct)">Logic</text>
+    <text x="22" y="56" font-size="11" fill="var(--ink)">tota speculativa</text>
+    <line x1="40" y1="62" x2="40" y2="88" stroke="var(--construct)"/>
+    <g fill="var(--crude)">
+      <circle cx="98" cy="96" r="6"/><circle cx="160" cy="96" r="6"/><circle cx="246" cy="96" r="6"/><circle cx="322" cy="96" r="6"/>
+    </g>
+    <g font-size="11" fill="var(--ink)">
+      <text x="98" y="150" text-anchor="middle">porous-media</text><text x="98" y="164" text-anchor="middle">theory</text>
+      <text x="160" y="72" text-anchor="middle">history</text><text x="160" y="86" text-anchor="middle">matching</text>
+      <text x="246" y="150" text-anchor="middle">development</text><text x="246" y="164" text-anchor="middle">plan</text>
+      <text x="322" y="72" text-anchor="middle">field</text><text x="322" y="86" text-anchor="middle">operations</text>
+    </g>
+    <path d="M92,180 L92,188 L328,188 L328,180" fill="none" stroke="var(--crude)" stroke-width="1.5"/>
+    <text x="210" y="202" font-size="11" fill="var(--crude)" text-anchor="middle">speculative moments, practical end</text>
+  </g>
+</svg>
+</section>
+
+<!-- ============ XI ============ -->
+<section class="part" id="xi">
+<span class="num">XI</span>
+<h2>Logicae divisio</h2>
+<p>Hugon gives two divisions of artificial logic, rejects a modern third sense of “formal logic,” and adds the division into <i>docens</i> and <i>utens</i>.</p>
+<svg class="fig" viewBox="0 0 360 330" role="img" aria-labelledby="treeT">
+  <title id="treeT">Division of logic with petroleum engineering counterparts under each branch</title>
+  <g font-family="IBM Plex Sans, sans-serif" text-anchor="middle">
+    <g stroke="var(--rule)" stroke-width="1.5" fill="none">
+      <path d="M180,52 V66 H84 V80 M180,66 H262 V80"/>
+      <path d="M262,126 V140 H206 V154 M262,140 H302 V154"/>
+    </g>
+    <rect x="120" y="12" width="120" height="40" rx="6" fill="var(--paper)" stroke="var(--ink)"/>
+    <text x="180" y="30" font-size="13" font-weight="600" fill="var(--ink)">Logica</text>
+    <text x="180" y="45" font-size="10.5" fill="var(--construct)">petroleum engineering</text>
+
+    <rect x="24" y="80" width="120" height="46" rx="6" fill="var(--paper)" stroke="var(--rule)"/>
+    <text x="84" y="99" font-size="12" font-weight="600" fill="var(--ink)">Naturalis</text>
+    <text x="84" y="116" font-size="10.5" fill="var(--construct)">seasoned field judgment</text>
+    <rect x="202" y="80" width="120" height="46" rx="6" fill="var(--paper)" stroke="var(--ink)"/>
+    <text x="262" y="99" font-size="12" font-weight="600" fill="var(--ink)">Artificialis</text>
+    <text x="262" y="116" font-size="10.5" fill="var(--construct)">codified method</text>
+
+    <rect x="154" y="154" width="104" height="60" rx="6" fill="var(--paper)" stroke="var(--rule)"/>
+    <text x="206" y="172" font-size="12" font-weight="600" fill="var(--ink)">Minor</text>
+    <text x="206" y="186" font-size="10" font-style="italic" fill="var(--muted)">dialectica, formalis</text>
+    <text x="206" y="203" font-size="10.5" fill="var(--construct)">working toolkit</text>
+    <rect x="262" y="154" width="92" height="60" rx="6" fill="var(--paper)" stroke="var(--rule)"/>
+    <text x="308" y="172" font-size="12" font-weight="600" fill="var(--ink)">Major</text>
+    <text x="308" y="186" font-size="10" font-style="italic" fill="var(--muted)">critica</text>
+    <text x="308" y="203" font-size="10.5" fill="var(--construct)">foundations</text>
+
+    <line x1="16" y1="240" x2="344" y2="240" stroke="var(--rule)" stroke-dasharray="4 4"/>
+    <text x="180" y="258" font-size="10.5" font-style="italic" fill="var(--muted)">a further division, of one and the same faculty</text>
+    <rect x="30" y="268" width="130" height="50" rx="6" fill="var(--paper)" stroke="var(--rule)"/>
+    <text x="95" y="288" font-size="12" font-weight="600" fill="var(--ink)">Docens</text>
+    <text x="95" y="306" font-size="10.5" fill="var(--construct)">as taught</text>
+    <rect x="200" y="268" width="130" height="50" rx="6" fill="var(--paper)" stroke="var(--rule)"/>
+    <text x="265" y="288" font-size="12" font-weight="600" fill="var(--ink)">Utens</text>
+    <text x="265" y="306" font-size="10.5" fill="var(--construct)">as used on a field</text>
+    <path d="M160,293 H200" stroke="var(--rule)" stroke-width="1.5"/>
+  </g>
+</svg>
+
+<div class="triad">
+  <div class="row head sans" style="color:var(--muted);font-size:.85rem;font-weight:500"><div>Term</div><div>Hugon’s definition</div><div>Petroleum engineering</div></div>
+  <div class="row"><div class="k term">Naturalis / artificialis</div>
+    <div class="col"><h4>Hugon</h4><p>Logic as the native power of reason, and logic as an acquired art. Only the artificial is treated here.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>An experienced engineer’s untaught sense for a reservoir, and the codified methods of the discipline.</p></div></div>
+  <div class="row"><div class="k term">Logica Minor</div>
+    <div class="col"><h4>Hugon</h4><p>Hands on rules and precepts and handles the easier questions. Called dialectic by moderns; called formal by the Scholastics because it is almost wholly about the structure and form of argument.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>The working toolkit: volumetrics, material balance, decline-curve analysis, pressure-transient interpretation, standard correlations.</p></div></div>
+  <div class="row"><div class="k term">Logica Major</div>
+    <div class="col"><h4>Hugon</h4><p>Treats the more abstruse questions: the nature of universals, of truth and certitude, the means of reaching them, the nature and division of the sciences. Called critical or judicative.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>Its own problem of universals is representativeness: when does a core plug speak for a reservoir, and at what scale does a property exist? Its question of certitude is the grading of reserves as proved, probable, possible. It also asks which data warrant a conclusion and how the subsurface disciplines divide.</p></div></div>
+  <div class="row"><div class="k term">Logica formalis recentiorum</div>
+    <div class="col"><h4>Hugon</h4><p>Rejected: the Kantian and Herbartian view that logic concerns only the subjective forms of the mind, without regard to things. Concepts refer to objects, definitions to things defined, first principles cannot abstract from reality, syllogisms demonstrate causes.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>The counterpart error is a model judged only by internal consistency or goodness of fit, making no claim about the rock. Hugon’s reply maps term for term: property definitions refer to pore systems, conservation laws to real mass, forecasts to the causes of production.</p></div></div>
+  <div class="row"><div class="k term">Docens / utens</div>
+    <div class="col"><h4>Hugon</h4><p><i>Docens</i> hands on and explains the rules; <i>utens</i> puts principles to use, both in its own matter and when it gives other sciences their syllogistic form. They are not two sciences but subordinate acts of one faculty.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>The discipline as taught in monographs and courses, and as used in a field study. It is also <i>utens</i> when it lends its method to other fields, such as CO₂ storage, geothermal and groundwater. It remains one discipline.</p></div></div>
+</div>
+</section>
+
+<!-- ============ LOGICA MINOR ============ -->
+<section class="part" id="minor">
+<span class="num" aria-hidden="true">LM</span>
+<h2>Logica Minor: the three operations and their signs</h2>
+<p>After the Apparatus, Hugon opens the Dialectic. Since art imitates nature, the Dialectic follows the three operations of the mind in their natural order, and it treats each through its external sign. Concepts are the elements of judgments, and judgments the elements of reasoning.</p>
+<blockquote>Signum quidem simplicis apprehensionis est terminus, signum vero judicii est propositio, signum tandem ratiocinii est argumentatio, cujus praecipua species est syllogismus.
+<span class="en">The sign of simple apprehension is the term; of judgment, the proposition; of reasoning, the argumentation, whose chief kind is the syllogism.</span></blockquote>
+<div class="triad">
+  <div class="row head sans" style="color:var(--muted);font-size:.85rem;font-weight:500"><div>Operation</div><div>Hugon: what the mind does</div><div>Its sign in petroleum work</div></div>
+  <div class="row"><div class="k term">Apprehensio → terminus</div>
+    <div class="col"><h4>Hugon</h4><p>One notion only; the mind knows something without affirming or denying.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>A property name or log mnemonic standing alone: “effective porosity”, <span class="eq">PHIE</span>, “net pay”.</p></div></div>
+  <div class="row"><div class="k term">Judicium → propositio</div>
+    <div class="col"><h4>Hugon</h4><p>The mind compares two notions and affirms or denies one of the other.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>“Zone B is oil-bearing.” “The fault is not sealing.”</p></div></div>
+  <div class="row"><div class="k term">Ratiocinium → syllogismus</div>
+    <div class="col"><h4>Hugon</h4><p>Two judgments are joined so that a third flows from them.</p></div>
+    <div class="col"><h4>Petroleum engineering</h4><p>“Every zone above the oil–water contact with S<sub>w</sub> below cutoff is pay. Zone B is such a zone. Therefore Zone B is pay.”</p></div></div>
+</div>
+<p>Tractatus I then asks what simple apprehension is, how it happens, and what it is made of. Its elements are concepts and ideas, taken “non prout considerantur in Psychologia, sed prout sunt logica elementa”: the material object of §§ II–IV again, the act taken as directable.</p>
+</section>
+
+<!-- ============ ART I ============ -->
+<section class="part" id="art1">
+<span class="num">Art. I</span>
+<h2>Praenotiones generales</h2>
+<p class="src sans">Tract. I, Quaestio I: De elementis simplicis apprehensionis</p>
+<p>Before logic can direct simple apprehension it has to say what knowing is, what it needs, and what the idea and concept are. Each paragraph below gives Hugon’s definition, his own example, and a petroleum example that has the same structure.</p>
+
+<h3 id="a1-1">I. Quid sit cognitio</h3>
+<blockquote>Est animae operatio vitalis et immanens per quam aliquid animae manifestatur.
+<span class="en">A vital and immanent operation of the soul by which something is made manifest to the soul.</span></blockquote>
+<p>Two conditions. First, it must proceed from a soul, at least a sensitive one, as its first principle, so it is vital, and a vital act is immanent. Second, something must be manifested: the soul assimilates something extrinsic and so makes it manifest to itself. Every knowing can be called a “vision” in a broad sense, a manifestation and illumination.</p>
+<div class="triad">
+  <div class="row head sans" style="color:var(--muted);font-size:.85rem;font-weight:500"><div>Term</div><div>Hugon</div><div>Petroleum example</div></div>
+  <div class="row"><div class="k term">Operatio transiens</div>
+    <div class="col"><h4>Hugon</h4><p>Its term lies outside the subject, in external matter: to write, to cut.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>Perforating casing, fracturing a formation, cementing a liner. The result is in the steel and the rock, not in the engineer.</p></div></div>
+  <div class="row"><div class="k term">Operatio immanens</div>
+    <div class="col"><h4>Hugon</h4><p>Its term remains in the agent: to meditate, to will. Knowing remains in the knower and is ordered to the knower’s own perfection.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>Interpreting a pressure build-up. The conclusion “there is a sealing fault about 300 m away” stays in the engineer and makes the engineer better informed.</p></div></div>
+</div>
+<div class="ex"><b>Worked example: the logging tool does not know.</b> A neutron tool is changed by the formation: its detector counts, its electronics store a number. That change is real, but it is not vital or immanent, and nothing is manifested <i>to</i> the tool. On Hugon’s definition, data acquisition is not yet cognition. Cognition begins when an engineer sees the curve and grasps what it shows. “The data say” is a figure of speech.</div>
+
+<h3 id="a1-2">II. Cognitionis elementa</h3>
+<blockquote>Ex objecto et potentia paritur notitia.
+<span class="en">Knowledge is born of the object and the power.</span></blockquote>
+<p>Knowing is a manifestation, so it needs the one to whom something is manifested, the faculty, and the thing manifested, the object. The object must affect, touch and be united to the faculty. It can be present in only two ways: physically, in its own being, or through something that stands in for it. The first is impossible: “to know a tree I need not have the tree physically united to my faculty.” So the object is present through a vicarious representative, and this representative being is called <i>intentional</i> or <i>ideal</i>.</p>
+<div class="ex"><b>Worked example: the reservoir in the office.</b> A reservoir 3 km down, 20 km across, is known in a meeting room. It is not physically there, and no core plug brings it there either: a plug is a physical piece of rock present to the eye, not the reservoir present to the mind. The reservoir becomes present to the engineer only intentionally, through representatives formed in sense and intellect from what the plug, logs and seismic impress on them. Faculty (the engineer’s intellect) plus object (the reservoir) intentionally united: that is the whole formula.</div>
+
+<h3 id="a1-3">III. Cognitionis divisio</h3>
+<p>Since knowing needs the object present in intentional being, whatever can receive forms of other things only materially cannot know. Plants receive other beings only in physical being, so there is no vegetative knowing. A dog receives a tree “through some likeness of the tree.” Hence two kinds:</p>
+<div class="triad">
+  <div class="row"><div class="k term">Sensitiva (sensatio)</div>
+    <div class="col"><h4>Hugon</h4><p>Act of an organic faculty; reaches only material, singular things.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>Seeing this core’s oil stain, feeling its grit, hearing the rig change pitch when the bit enters a softer bed. All singular, all material.</p></div></div>
+  <div class="row"><div class="k term">Intellectiva (cogitatio)</div>
+    <div class="col"><h4>Hugon</h4><p>Act of a spiritual faculty; properly concerns essences, spiritual things, universals.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>Grasping what permeability is: a capacity to transmit fluid that holds for every porous medium, not only this plug.</p></div></div>
+</div>
+<p class="cap">The neutron detector of the worked example above is in the plant’s position: it takes in the formation’s effect only physically.</p>
+
+<h3 id="a1-4">IV. Species sensibilis, phantasma, idea</h3>
+<p>Both kinds of knowing have their object present intentionally. That intentional being is called a <i>species</i>, because it is a likeness of the thing.</p>
+<svg class="fig" viewBox="0 0 360 346" role="img" aria-labelledby="specT2">
+  <title id="specT2">From the rock to the concept: sensible species, phantasm, intelligible species, mental word</title>
+  <defs><marker id="arrK" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/></marker></defs>
+  <g font-family="IBM Plex Sans, sans-serif">
+    <rect x="10" y="10" width="340" height="50" rx="6" fill="var(--crude-soft)" stroke="var(--rule)"/>
+    <text x="20" y="30" font-size="12.5" font-weight="600" fill="var(--ink)">Res: the core on the table</text>
+    <text x="20" y="47" font-size="11" fill="var(--ink)">fine sand, laminated, oil-stained</text>
+    <rect x="10" y="80" width="340" height="50" rx="6" fill="var(--paper)" stroke="var(--rule)"/>
+    <text x="20" y="100" font-size="12.5" font-weight="600" fill="var(--ink)">Species sensibilis</text>
+    <text x="20" y="117" font-size="11" fill="var(--ink)">the likeness of its colour and laminae in the eye</text>
+    <rect x="10" y="150" width="340" height="50" rx="6" fill="var(--paper)" stroke="var(--rule)"/>
+    <text x="20" y="170" font-size="12.5" font-weight="600" fill="var(--ink)">Phantasma</text>
+    <text x="20" y="187" font-size="11" fill="var(--ink)">the image kept in imagination after the core is boxed</text>
+    <rect x="10" y="220" width="340" height="50" rx="6" fill="var(--paper)" stroke="var(--construct)" stroke-width="1.6"/>
+    <text x="20" y="240" font-size="12.5" font-weight="600" fill="var(--construct)">Species intelligibilis (impressa)</text>
+    <text x="20" y="257" font-size="11" fill="var(--ink)">principle: moves the intellect to understand</text>
+    <rect x="10" y="290" width="340" height="50" rx="6" fill="var(--panel)" stroke="var(--construct)" stroke-width="2.2"/>
+    <text x="20" y="310" font-size="12.5" font-weight="600" fill="var(--construct)">Verbum mentale (species expressa)</text>
+    <text x="20" y="327" font-size="11" fill="var(--ink)">term: “a laminated, oil-bearing shoreface sand”</text>
+    <g stroke="var(--ink)" stroke-width="1.3" marker-end="url(#arrK)">
+      <line x1="330" y1="60" x2="330" y2="78"/><line x1="330" y1="130" x2="330" y2="148"/><line x1="330" y1="200" x2="330" y2="218"/><line x1="330" y1="270" x2="330" y2="288"/>
+    </g>
+    <text x="280" y="73" font-size="9.5" fill="var(--muted)" text-anchor="end">organic faculty</text>
+    <text x="280" y="213" font-size="9.5" fill="var(--muted)" text-anchor="end">spiritual faculty</text><text x="280" y="283" font-size="9.5" fill="var(--muted)" text-anchor="end">act of understanding</text>
+  </g>
+</svg>
+<div class="triad">
+  <div class="row head sans" style="color:var(--muted);font-size:.85rem;font-weight:500"><div>Term</div><div>Hugon</div><div>Petroleum example</div></div>
+  <div class="row"><div class="k term">Species sensibilis</div>
+    <div class="col"><h4>Hugon</h4><p><i>Similitudo rei in sensu.</i> Present in both external and internal sense.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>The likeness of the gamma-ray trace’s wiggles in the eye as it scrolls past.</p></div></div>
+  <div class="row"><div class="k term">Phantasma</div>
+    <div class="col"><h4>Hugon</h4><p>The sensible species as a representation existing in the imagination.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>The bell-shaped gamma-ray motif a petrophysicist can picture with eyes closed, having seen hundreds.</p></div></div>
+  <div class="row"><div class="k term">Idea (species intelligibilis)</div>
+    <div class="col"><h4>Hugon</h4><p><i>Similitudo rei in mente existens.</i> It informs a spiritual faculty and represents also immaterial and universal things, or singular material things in a universal way.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>What the bell shape means: a fining-upward channel fill, true of every such channel in every basin.</p></div></div>
+</div>
+<div class="ex"><b>The two differences, in one log.</b> The phantasm of this bell shape is of this well only and lives in the imagination, an organic power. The idea “fining-upward channel fill” lives in the intellect and fits any well. The same shape can be imagined without being understood, which is exactly the trainee’s position.</div>
+
+<h3 id="a1-5">V. Verbum, conceptus</h3>
+<p>Understanding needs more than the impressed species. Every action has a term, so understanding too ends in something: an image of the thing actually understood. This is the <i>mental word</i> or <i>expressed species</i>, “because by it the mind says and expresses the object to itself,” and the <i>concept</i>, “a kind of offspring of the mind made fruitful by the object.” It is really distinct from the impressed species: that is the principle of understanding, this is its term.</p>
+<p>Because the concept is related both to the object it images and to the intellect whose act it is, it is taken two ways.</p>
+<div class="triad">
+  <div class="row head sans" style="color:var(--muted);font-size:.85rem;font-weight:500"><div>Term</div><div>Hugon</div><div>Petroleum example</div></div>
+  <div class="row"><div class="k term">Conceptus formalis</div>
+    <div class="col"><h4>Hugon</h4><p>The concept as a subjective affection of the mind perceiving the object. Always something positive and singular, like the intellect itself.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>Ana’s act of conceiving permeability and Ben’s act of conceiving it: two acts, in two minds, each a real, individual event.</p></div></div>
+  <div class="row"><div class="k term">Conceptus objectivus</div>
+    <div class="col"><h4>Hugon</h4><p>The object itself as actually expressed in the mind. It can be an <i>ens rationis</i> or a universal, like the object it stands for.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>Permeability as conceived: one content shared by Ana and Ben, universal. The objective concept of “the P90 case” is an ens rationis, though Ana’s formal concept of it is a real act.</p></div></div>
+</div>
+
+<h3 id="a1-6">VI. Intentio, notio, nota</h3>
+<p><i>Intentio</i> is the act by which the mind tends toward something, or orders what it apprehends to knowing or doing something else. It is <i>first</i> if it tends to real being, <i>second</i> if to a being of reason (the ladder in part V). As with the concept, one distinguishes the formal intention, the act tending, and the objective intention, the thing tended to. An intention is called a <i>notio</i> insofar as it is the proper ratio by which a thing becomes known.</p>
+<p>A <i>nota</i> is different: in general, that by which a thing is known and discerned from others. The notes of an idea are the elements by which the thing represented is known in itself and told apart from others. Animality and rationality are notes of the idea of man; animality and <i>hinnibilitas</i>, the capacity to neigh, of the idea of horse.</p>
+<div class="ex"><b>Notes in petroleum terms.</b> The idea <i>sandstone</i> has the notes sedimentary rock + made of sand-sized silicate grains; the idea <i>limestone</i> has sedimentary rock + made of calcium carbonate. They share one note and are discerned by another, exactly like man and horse. Essential notes (<i>necessariae</i>) are the ones without which it would not be sandstone. Contingent notes are accidents: oil-stained, 21% porosity, 2,400 m deep. Change them and it is still sandstone.</div>
+<div class="ex"><b>Intention ordering to knowing and doing.</b> An engineer reads the pressure-derivative plot not for its own sake but ordered to something else: to know where a boundary is (to know) and to decide where the next well goes (to operate). Both belong to the definition of <i>intentio</i>.</div>
+
+<h3 id="a1-7">VII. Simplex apprehensio</h3>
+<blockquote>Est mentis operatio qua intelligimus essentiam rei, quin tamen de illa aliquid affirmemus vel negemus.
+<span class="en">The operation of the mind by which we understand the essence of a thing without affirming or denying anything of it.</span></blockquote>
+<p>Two marks: it manifests something, what the thing is; and it lacks affirmation and denial. That lack can have two causes. Either the knower is most perfect and sees everything in one simple gaze without needing to affirm or deny, as God does; or the knower knows imperfectly and holds back because it does not yet see the link between subject and predicate. The second is the beginning of human knowledge, and that is the kind treated here. Apprehension is the act; the impressed species is its principle; the expressed species its term.</p>
+<div class="ex"><b>Worked example: “compartmentalized.”</b> A colleague says the field may be compartmentalized. You grasp what that means, a reservoir divided into zones that do not communicate, without saying yes or no about this field. You hold back because you do not yet see the link between subject (this field) and predicate (compartmentalized). The interference test that shows it, or rules it out, turns the apprehension into a judgment.</div>
+
+<h3 id="a1-8">VIII. Actus qui reducuntur ad apprehensionem</h3>
+<p>Four acts are reduced to apprehension: abstraction, attention, consideration, contemplation.</p>
+<div class="triad">
+  <div class="row head sans" style="color:var(--muted);font-size:.85rem;font-weight:500"><div>Act</div><div>Hugon</div><div>Petroleum example</div></div>
+  <div class="row"><div class="k term">Abstractio (1)</div>
+    <div class="col"><h4>Hugon</h4><p>Separating a form from its subject: science apart from the knower, virtue from the virtuous, whiteness from the white thing.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>Porosity considered apart from the porous rock; wettability apart from the wetted surface.</p></div></div>
+  <div class="row"><div class="k term">Abstractio (2)</div>
+    <div class="col"><h4>Hugon</h4><p>Drawing the universal from the singular: from this tree striking the senses, the idea of tree in general.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>From this plug on the bench, the idea of sandstone; from this build-up, the idea of radial flow.</p></div></div>
+  <div class="row"><div class="k term">Abstractio (3), praecisio</div>
+    <div class="col"><h4>Hugon</h4><p>Considering one thing without the others joined to it: the mind neglects other notes to consider one separately, “though not separated” from them.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>Studying permeability without porosity, though in the rock the same pores store and transmit.</p></div></div>
+  <div class="row"><div class="k term">Praecisio objectiva</div>
+    <div class="col"><h4>Hugon</h4><p>Things not really distinct are distinguished so that the concept of one does not include the other: animality and rationality are one thing in a man, yet “animal” does not include “rational.” It has a foundation in the objects.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>Porosity and permeability of one plug. One rock, one pore network, yet the concept of porosity does not include the concept of permeability: high-porosity, low-permeability chalk proves the concepts come apart.</p></div></div>
+  <div class="row"><div class="k term">Praecisio formalis</div>
+    <div class="col"><h4>Hugon</h4><p>The things prescinded are so joined that the concept of one includes the other, as the notion of true includes that of being; also called abstraction by way of includer and included, explicit and implicit.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>Relative permeability and permeability. You can attend to “relative” explicitly, but the concept includes permeability implicitly and cannot be had without it.</p></div></div>
+  <div class="row"><div class="k term">Attentio</div>
+    <div class="col"><h4>Hugon</h4><p>Applying the mind to one thing in preference to the rest; the mind as it were flees other objects to fix its gaze on one.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>Ignoring the other forty curves to stare at one thin shale break that might be a barrier.</p></div></div>
+  <div class="row"><div class="k term">Consideratio</div>
+    <div class="col"><h4>Hugon</h4><p>Attention as it descends specially and step by step to the single parts of the object.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>A zone-by-zone log review, top to bottom, one interval at a time.</p></div></div>
+  <div class="row"><div class="k term">Contemplatio</div>
+    <div class="col"><h4>Hugon</h4><p>After Richard of St Victor, a free and penetrating gaze of the mind on things to be perceived: simple apprehension of a more perfect kind.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>A senior geologist looking at a correlation panel and seeing the whole depositional system at once, before any step-by-step argument.</p></div></div>
+</div>
+</section>
+
+<!-- ============ ART II ============ -->
+<section class="part" id="art2">
+<span class="num">Art. II</span>
+<h2>De divisione conceptuum</h2>
+<p class="src sans">Tract. I, Quaestio I</p>
+
+<h3 id="a2-1">I. Quatuor divisionis fontes</h3>
+<p>A concept is the expression of the object existing in the mind, so the fundamental division is taken from the objects and from their greater or lesser extension. The object can be represented more or less perfectly: a second source. Concepts can be compared with one another: a third. And they can be divided by their origin in the mind: a fourth.</p>
+<div class="pos">
+  <div><b>1. Ex parte objecti</b><span class="pe">What is conceived: positive or negative, simple or composite, concrete or abstract, singular or universal, and so on.</span></div>
+  <div><b>2. Ex modo repraesentandi</b><span class="pe">How well it is conceived: obscure, clear, distinct, complete, adequate.</span></div>
+  <div><b>3. Ex comparatione</b><span class="pe">How concepts stand to each other: identical, associated, compatible, opposed.</span></div>
+  <div><b>4. Ex origine</b><span class="pe">How the concept arose: intuitive or abstractive, direct or reflex.</span></div>
+</div>
+
+<h3 id="a2-2">II. Positivus, negativus, positivo-negativus</h3>
+<div class="triad">
+  <div class="row head sans" style="color:var(--muted);font-size:.85rem;font-weight:500"><div>Concept</div><div>Hugon</div><div>Petroleum example</div></div>
+  <div class="row"><div class="k term">Positivus</div>
+    <div class="col"><h4>Hugon</h4><p>Its object is some entity: life, light.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>Pressure, permeability, oil saturation.</p></div></div>
+  <div class="row"><div class="k term">Negativus</div>
+    <div class="col"><h4>Hugon</h4><p>Its object is a lack or privation of entity. Since nothing cannot be understood by itself, the negative idea does not represent nothing itself, against Hegel. It carries two things: an entity and its negation. Death shows life as negated; darkness shows light as negated.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>“Dry hole” shows a well with hydrocarbons negated; “non-reservoir” shows reservoir quality negated; “no-flow boundary” shows flow negated. You cannot understand any of them without first understanding what they deny.</p></div></div>
+  <div class="row"><div class="k term">Positivo-negativus</div>
+    <div class="col"><h4>Hugon</h4><p>Its object is positive, but because of its perfection and our intellect’s imperfection it is understood by way of negation. So the concept of the infinite: its object is supremely positive, but the concept carries a double negation, a limit and the negation of the limit.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>The nearest structural parallel is the “infinite-acting” reservoir of well testing: conceived as a limit and its negation, a boundary not yet felt. The parallel is in the form of the concept only. Hugon’s case is an object too perfect for us; this one is an idealization we adopt for convenience.</p></div></div>
+</div>
+
+<h3 id="a2-3">III. Simplex et compositus</h3>
+<p>Many moderns (Locke, and partly Leibniz) call a concept simple if it shows only one note, like being, and composite if it shows several, like man. The Scholastics instead call a concept simple if it represents one indivisible essence, even one with several notes, and composite if it represents a multiple essence: “poet” includes the essence of man plus the accidental form of poet. Hugon prefers the Scholastic usage, because a concept is measured by the essence it represents, and one essence can have several inseparable notes.</p>
+<div class="ex"><b>Petroleum example.</b> <i>Sandstone</i> is simple in the Scholastic sense: one kind of rock, though it has several notes. <i>Oil-bearing sandstone</i> is composite: the essence of sandstone plus an accidental state, the oil that fills it for now and may be produced away. On the modern usage both would be “composite”, which hides exactly the difference an engineer cares about: which part is the rock, and which part can change.</div>
+
+<h3 id="a2-4">IV. Geometricus et purus</h3>
+<p>A geometric concept signifies matter or extension: body, angle. A pure concept shows a thing abstracted from all matter: God, soul, truth. Hugon notes Kant’s different division into pure (not originating from experience), empirical and mixed.</p>
+<div class="ex"><b>Petroleum example.</b> Almost every working concept is geometric: pore volume, net thickness, well spacing, drainage radius. The pure concepts appear exactly where Logica Major begins: the <i>truth</i> of a forecast, the <i>certainty</i> of a reserve. No volume of rock contains them.</div>
+
+<h3 id="a2-5">V. Concretus et abstractus</h3>
+<p>A concrete concept designates at once the subject and the form by which the subject is affected and named: “man” designates humanity and the subject that has it. An abstract concept designates only the form separated from the subject: humanity, virtue.</p>
+<div class="triad">
+  <div class="row head sans" style="color:var(--muted);font-size:.85rem;font-weight:500"><div>Kind</div><div>Hugon</div><div>Petroleum example</div></div>
+  <div class="row"><div class="k term">Concretum / abstractum</div>
+    <div class="col"><h4>Hugon</h4><p>Man / humanity; the virtuous / virtue.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>Porous rock / porosity; permeable / permeability; water-wet / wettability.</p></div></div>
+  <div class="row"><div class="k term">Concretum metaphysicum</div>
+    <div class="col"><h4>Hugon</h4><p>The form is intrinsic and essential to the subject: humanity in man.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>“Reservoir”: storage and flow capacity are what make a rock a reservoir at all.</p></div></div>
+  <div class="row"><div class="k term">Concretum physicum</div>
+    <div class="col"><h4>Hugon</h4><p>The form is intrinsic but not essential: virtue in the virtuous.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>“Oil-wet rock”: the wettability really belongs to the rock’s surfaces, but the rock would still be rock, and still reservoir, if water-wet.</p></div></div>
+  <div class="row"><div class="k term">Concretum logicum</div>
+    <div class="col"><h4>Hugon</h4><p>The form is neither essential nor intrinsic, only extrinsic: honour in the honoured (after Zigliara).</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>“Proved reserve”, “sanctioned project”, “operated asset”. The naming form is in the minds and documents of others, not in the oil. Compare the second intentions in part V.</p></div></div>
+  <div class="row"><div class="k term">Numerus concretus / abstractus</div>
+    <div class="col"><h4>Hugon</h4><p>A multitude of determinate things, “a hundred men”; or of any things whatever, “a hundred”.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>“Forty producers” / “forty”.</p></div></div>
+</div>
+
+<h3 id="a2-6">VI. Primae et secundae intentionis</h3>
+<p>A real concept, of first intention, has an object with being outside the mind. A logical concept, of second intention, has its whole objective being in the mind and from the mind. It is rightly called “second” because, as knowledge of a thing follows the thing’s being, the state of being in knowledge is second to the state of being in the thing, which is first.</p>
+<div class="ex"><b>Petroleum example.</b> “Oil” and “sandstone” are real concepts. “Sample”, “analogue”, “P50 case”, “input variable” are logical concepts: they name how the rock stands in our knowing. This is the same ladder as part V; see the diagram there and the reserve categories in the recovery section.</div>
+
+<h3 id="a2-7">VII. Singularis et universalis</h3>
+<p>A <b>singular</b> concept has an object so restricted and determined that all its determinations taken together cannot fit many; so it is wholly incommunicable. Its object is the individual: <i>individuum est incommunicabile</i>. What restricts it is a set of individuating principles belonging to it alone, summed up in the Scholastic verse:</p>
+<blockquote>Forma, figura, locus, stirps, tempus, patria, nomen: haec ea sunt septem quae non habet unus et alter.
+<span class="en">Form, figure, place, stock, time, homeland, name: these seven no two share.</span></blockquote>
+<div class="ex"><b>Individuating a well.</b> Hugon glosses <i>figura</i> as outline and arrangement of parts, <i>forma</i> as the qualities inhering in the figure or the body’s constitution, <i>stirps</i> as parentage, <i>nomen</i> as the proper name, “Socrates”. For a well:
+<table style="min-width:0;margin-top:.5rem">
+<tbody>
+<tr><td><i>forma</i></td><td>its completion: 7-inch liner, open-hole gravel pack</td></tr>
+<tr><td><i>figura</i></td><td>its trajectory: vertical to 1,800 m, then horizontal</td></tr>
+<tr><td><i>locus</i></td><td>its surface and bottom-hole coordinates</td></tr>
+<tr><td><i>stirps</i></td><td>its parent wellbore, if it is a sidetrack</td></tr>
+<tr><td><i>tempus</i></td><td>its spud date</td></tr>
+<tr><td><i>patria</i></td><td>its field and basin</td></tr>
+<tr><td><i>nomen</i></td><td>“A-12 ST1”</td></tr>
+</tbody></table>
+The concept “well” fits thousands; the concept of A-12 ST1 fits one.</div>
+<p>A <b>universal</b> concept has an object communicable to many subjects: “substance” is communicated to man and to stone. The subjects are its <i>inferiora</i>; the universal is their <i>superius</i>. Man is inferior to animal; Peter is inferior to man.</p>
+<p>Extension is the number of subjects a concept applies to; comprehension is the number of notes it contains. The universal exceeds its inferiors in extension and is exceeded by them in comprehension. Step down the ladder below to watch the two move against each other.</p>
+<div class="instrument">
+  <div class="toggles" role="group" aria-label="Step through levels">
+    <button type="button" id="stUp">Up to superius</button>
+    <button type="button" id="stDown">Down to inferius</button>
+  </div>
+  <div id="stName" style="font:600 1.35rem/1.2 Spectral,Georgia,serif;margin:.3rem 0 .6rem"></div>
+  <div class="sans" style="font-size:.88rem;color:var(--muted)">Extension: subjects it applies to</div>
+  <div class="bar"><span id="stExt" style="background:var(--crude)"></span></div>
+  <div class="sans" style="font-size:.88rem;color:var(--muted);margin-top:.5rem">Comprehension: notes it contains</div>
+  <div class="bar"><span id="stComp" style="background:var(--construct)"></span></div>
+  <ol id="stNotes" class="notes"></ol>
+  <p id="stSay" class="cap" style="margin-top:.4rem"></p>
+</div>
+
+<h3 id="a2-8">VIII. Particularis et generalis</h3>
+<p>Particular is not to be confused with singular, nor universal with general. A <b>particular</b> concept is a universal taken with some restriction, “some men”. A <b>general</b> concept is a universal taken without restriction. So a concept can be universal without being general. The universal is opposed only to the singular; the particular is properly opposed to the general. Sometimes a particular term designates an individual from the context, and then it is singular: “some man was created immediately by God.”</p>
+<div class="ex"><b>Petroleum example.</b> “All producers in the field” is general. “Some producers” is particular, but still universal: it can be any of several. “Some well in this basin found the first oil” is particular in wording but singular in fact: the context fixes the discovery well, just as Hugon’s example fixes Adam.</div>
+
+<h3 id="a2-9">IX. Particulare determinatum et indeterminatum</h3>
+<p>A determinate particular fits many but designates a definite category of individuals: “some men were chosen by Christ to preach the gospel” means the Twelve. An indeterminate particular designates no individuals specially: “some men are walking.”</p>
+<div class="ex"><b>Petroleum example.</b> “Some wells were chosen for the polymer pilot” refers to a definite set, the pilot pattern: determinate. “Some wells are producing sand” names no set in particular: indeterminate. The first can be checked against a list; the second only by searching.</div>
+
+<h3 id="a2-10">X. Generalis distributivus et collectivus</h3>
+<p>A <b>distributive</b> concept fits each and every individual under the universal, taken together and taken one by one: “man” fits each human. A <b>collective</b> concept signifies something common to many taken together, but not separately: “army”, “column”, “city” are not said of each soldier or citizen. Both signify something common to many and some unity among many. But the distributive carries a unity of nature, so the nature can be predicated of each individual; the collective carries only a unity of order, and since no individual is an order, it cannot be predicated of each.</p>
+<blockquote>A distributivo igitur ad collectivum non valet sequela.
+<span class="en">So the inference from distributive to collective does not hold.</span></blockquote>
+<div class="ex"><b>Petroleum example.</b> “Well” is distributive: every well is a well. “Field”, “five-spot pattern”, “waterflood” are collective: the five-spot has an injector in the middle, but no single well “has an injector in the middle.” Sweep efficiency is a property of the pattern, a unity of order; it is not said of any one producer. A common slip runs the other way: “the field averages 800 bbl/d per well, so each well makes 800 bbl/d.” Hugon’s rule catches it.</div>
+<p class="cap">Hugon subdivides the distributive into univocal and analogous in the next article.</p>
+
+<h3 id="a2-11">XI. Secunda partitio: ex modo repraesentandi</h3>
+<svg class="fig" viewBox="0 0 360 296" role="img" aria-labelledby="clarT">
+  <title id="clarT">Ladder of concepts by how well they represent: obscure, clear, distinct, complete, adequate, comprehensive</title>
+  <g font-family="IBM Plex Sans, sans-serif">
+    <g fill="var(--paper)" stroke="var(--rule)">
+      <rect x="10" y="246" width="340" height="40" rx="5"/><rect x="30" y="200" width="320" height="40" rx="5"/>
+      <rect x="50" y="154" width="300" height="40" rx="5"/><rect x="70" y="108" width="280" height="40" rx="5"/>
+      <rect x="90" y="62" width="260" height="40" rx="5"/>
+    </g>
+    <rect x="110" y="16" width="240" height="40" rx="5" fill="var(--paper)" stroke="var(--muted)" stroke-dasharray="4 3"/>
+    <g font-size="12" font-weight="600" fill="var(--ink)">
+      <text x="20" y="264">Obscure</text><text x="40" y="218">Clear</text><text x="60" y="172">Distinct</text>
+      <text x="80" y="126">Complete</text><text x="100" y="80">Adequate</text><text x="120" y="34">Comprehensive</text>
+    </g>
+    <g font-size="10.5" fill="var(--ink)">
+      <text x="20" y="279">cannot tell tight sand from siltstone</text>
+      <text x="40" y="233">can tell sand from shale on the log</text>
+      <text x="60" y="187">and knows why: quartz vs clay radioactivity</text>
+      <text x="80" y="141">knows all the notes, each distinctly</text>
+      <text x="100" y="95">exhausts what can be known of it</text>
+      <text x="120" y="49">every degree and relation: God alone</text>
+    </g>
+  </g>
+</svg>
+<div class="triad">
+  <div class="row head sans" style="color:var(--muted);font-size:.85rem;font-weight:500"><div>Concept</div><div>Hugon</div><div>Petroleum example</div></div>
+  <div class="row"><div class="k term">Clarus / obscurus</div>
+    <div class="col"><h4>Hugon</h4><p>Clear: represents its object so that it can easily be told from others. Obscure: its object cannot easily be told from others.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>A trainee who reliably picks sand from shale on a gamma-ray log has a clear concept of sand. Faced with a tight interval that might be sand or siltstone, the same trainee’s concept is obscure.</p></div></div>
+  <div class="row"><div class="k term">Distinctus / confusus</div>
+    <div class="col"><h4>Hugon</h4><p>Distinct: we can not only tell the object from others but know the notes that make it up and set it apart. It adds to clarity; not every clear concept is distinct. Confused is opposed to distinct, not to clear: ideas clear in themselves often become confused for lack of distinction.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>Everyone on the team clearly recognizes a “wettability change” when rates shift. Few can state its notes: contact angle, adsorbed polar compounds, the saturation history of the surface. Clear, yet confused.</p></div></div>
+  <div class="row"><div class="k term">Completus / incompletus</div>
+    <div class="col"><h4>Hugon</h4><p>Complete: represents all the notes of the whole distinctly. Incomplete: not all the notes, or not all distinctly.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>A petrophysicist who can state every element of Archie’s saturation model and what each exponent stands for, versus one who uses the equation with default exponents.</p></div></div>
+  <div class="row"><div class="k term">Adaequatus / inadaequatus</div>
+    <div class="col"><h4>Hugon</h4><p>Authors differ. Some make adequate the same as complete. Others: adequate equals its object, showing all that is or can be in it and exhausting its intelligibility.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>A reservoir model that history-matches is not adequate. Several different models match the same history equally well: none exhausts the reservoir.</p></div></div>
+  <div class="row"><div class="k term">Apprehensivus / comprehensivus</div>
+    <div class="col"><h4>Hugon</h4><p>Apprehensive: exhausts the object’s intelligibility extensively, as to all the objects it applies to. Comprehensive: extensively and intensively, every degree of perfection and every relation the thing has or can have. Only God has such a concept.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>A definition of “sandstone” that picks out every sandstone is apprehensive in its range. No one has a comprehensive concept of even one core plug: every grain contact, every relation to every fluid it could meet.</p></div></div>
+</div>
+
+<h3 id="a2-12">XII. Tertius fons: ex comparatione idearum</h3>
+<div class="triad">
+  <div class="row head sans" style="color:var(--muted);font-size:.85rem;font-weight:500"><div>Concepts</div><div>Hugon</div><div>Petroleum example</div></div>
+  <div class="row"><div class="k term">Identici / diversi</div>
+    <div class="col"><h4>Hugon</h4><p>Identical: made of the same notes, “Plato” and “son of Ariston”. Otherwise diverse. They can be identical in part: rational animal and irrational animal agree in animality. Hugon rejects separating an intrinsic identity of concepts from an extrinsic one in things: a concept is measured by its formal object, so the identity or diversity is the same.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>“The discovery well” and “A-1”, if A-1 found the field. “Oil-wet sandstone” and “water-wet sandstone” are identical in sandstone, diverse in wettability.</p></div></div>
+  <div class="row"><div class="k term">Associati / dispariti</div>
+    <div class="col"><h4>Hugon</h4><p>Associated (pertinent): one has a necessary connection with the other, including it (father and son) or excluding it (light and darkness). Otherwise disparate. The link is objective, from the objects: likeness, opposition (life and death), causality (fire and smoke). Or subjective, from the knower: simultaneity, likeness of circumstances, likeness of impressions.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>Including: parent and child well; injector and producer. Excluding: sealing and communicating fault. Objective, by causality: pressure falling below bubble point and a rising gas–oil ratio, as fire and smoke. Subjective: “Archie” and “Berea” linked only because you learned them in the same week. Disparate: porosity and drill-pipe grade.</p></div></div>
+  <div class="row"><div class="k term">Compatibiles / repugnantes</div>
+    <div class="col"><h4>Hugon</h4><p>Compatible: can belong to the same subject together and join in one concept, as justice and mercy. Repugnant: one directly or indirectly, partly or wholly, implies the negation of the other, as life and death, virtue and vice.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>Compatible, against intuition: high porosity and low permeability, as in chalk and diatomite. Repugnant: “fully miscible” and “oil–water interfacial tension” in the same displacement; “infinite-acting” and “boundary-dominated” in the same flow period.</p></div></div>
+</div>
+<p>Repugnance is called opposition, and it is fourfold: contradictory, privative, contrary, relative. Hugon defers these to the Postpraedicamenta; the table only previews them, with the standard Scholastic examples rather than Hugon’s own.</p>
+<div class="scale"><table>
+<thead><tr><th>Opposition</th><th>Classic Scholastic example</th><th>Petroleum example</th></tr></thead>
+<tbody>
+<tr><td>Contradictory</td><td>being / not being</td><td>producing / not producing</td></tr>
+<tr><td>Privative</td><td>light / darkness</td><td>permeable / tight, in a rock apt to be permeable</td></tr>
+<tr><td>Contrary</td><td>virtue / vice</td><td>strongly water-wet / strongly oil-wet</td></tr>
+<tr><td>Relative</td><td>father / son</td><td>injector / producer; parent / child well</td></tr>
+</tbody></table></div>
+
+<h3 id="a2-13">XIII. Quartus fons: ratione originis</h3>
+<p>Recall Article I: for knowledge, the object must be present to the knower. It can be present by its essence, as God to the blessed; by its own species, emitted by itself, as the eye sees a book by the species the book sends; or by a species received from another thing, as I know Peter by the image a mirror returns.</p>
+<div class="triad">
+  <div class="row head sans" style="color:var(--muted);font-size:.85rem;font-weight:500"><div>Concept</div><div>Hugon</div><div>Petroleum example</div></div>
+  <div class="row"><div class="k term">Intuitivus</div>
+    <div class="col"><h4>Hugon</h4><p>The thing is known by a species received immediately from the thing itself (first and second cases). Presence by essence is not required; external sight is intuitive. All intuitive knowledge is called vision.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>Seeing the core itself on the table; seeing oil bleed from it.</p></div></div>
+  <div class="row"><div class="k term">Abstractivus</div>
+    <div class="col"><h4>Hugon</h4><p>The thing is known by a species not received from it but from another thing in which it is represented. Such knowledge is called <i>specular</i>, as in a mirror.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>Almost all knowledge of a reservoir. It is known in something else that represents it: logs, pressure responses, and above all seismic, which is literally an image returned by reflection.</p></div></div>
+  <div class="row"><div class="k term">Quidditativus</div>
+    <div class="col"><h4>Hugon</h4><p>Strictly, an intuitive concept representing clearly, distinctly, perfectly and down to the last difference all the essential predicates. Broadly, any concept that expresses what a thing is.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>Strictly, no one has one of a reservoir. Broadly, a good definition is quidditative: “a subsurface body of porous, permeable rock holding hydrocarbons in a trap.”</p></div></div>
+  <div class="row"><div class="k term">Directus / reflexus</div>
+    <div class="col"><h4>Hugon</h4><p>Direct: first acquired from the object. Reflex: formed by the intellect turning back upon its act or its act’s object. The intellect first understands virtue, then, turning back on its spiritual act, forms a reflex concept of itself.</p></div>
+    <div class="col"><h4>Petroleum example</h4><p>“Porosity” is direct. “My porosity estimate”, “the bias in my estimate”, “how sure I am” are reflex: the engineer turns back on their own act. Uncertainty analysis is built from reflex concepts.</p></div></div>
+</div>
+
+<h3 id="a2-14">XIV. Schema omnium conceptuum</h3>
+<p>Hugon closes with a table of every division. It is reconstructed below from the text of the article, with a petroleum example on each branch. Tap a source to open it.</p>
+<div class="tree">
+<details open><summary>1. Ex parte objecti</summary><ul>
+<li><b>positivus</b> — pressure; <b>negativus</b> — dry hole; <b>positivo-negativus</b> — infinite-acting, by analogy</li>
+<li><b>simplex</b> — sandstone; <b>compositus</b> — oil-bearing sandstone</li>
+<li><b>geometricus</b> — pore volume; <b>purus</b> — truth of a forecast</li>
+<li><b>concretus</b> — porous rock (metaphysicum: reservoir; physicum: oil-wet rock; logicum: proved reserve); <b>abstractus</b> — porosity</li>
+<li><b>primae intentionis</b> — oil; <b>secundae intentionis</b> — sample, P50 case</li>
+<li><b>singularis</b> — well A-12 ST1; <b>universalis</b> — well
+  <ul><li><b>particularis</b> — some wells (<b>determinatum</b> — the pilot wells; <b>indeterminatum</b> — some wells making sand)</li>
+  <li><b>generalis</b> — all wells (<b>distributivus</b> — well; <b>collectivus</b> — field, five-spot)</li></ul></li>
+</ul></details>
+<details><summary>2. Ex modo repraesentandi</summary><ul>
+<li><b>obscurus / clarus</b> — cannot / can tell sand from shale</li>
+<li><b>confusus / distinctus</b> — recognizes / can state the notes of a wettability change</li>
+<li><b>incompletus / completus</b> — default Archie exponents / every term understood</li>
+<li><b>inadaequatus / adaequatus</b> (apprehensivus, comprehensivus) — any matched model / none</li>
+</ul></details>
+<details><summary>3. Ex comparatione</summary><ul>
+<li><b>identici / diversi</b> — discovery well and A-1 / oil-wet and water-wet sandstone</li>
+<li><b>associati</b> (objective: likeness, opposition, causality; subjective: simultaneity, circumstance, impression) <b>/ dispariti</b> — pressure below bubble point and rising GOR / porosity and pipe grade</li>
+<li><b>compatibiles / repugnantes</b> — high φ and low k / miscible and interfacial tension; opposition: contradictory, privative, contrary, relative</li>
+</ul></details>
+<details><summary>4. Ex origine</summary><ul>
+<li><b>intuitivus</b> — the core seen; <b>abstractivus</b> — the reservoir seen in seismic</li>
+<li><b>quidditativus</b> — a definition of reservoir, in the broad sense</li>
+<li><b>directus</b> — porosity; <b>reflexus</b> — the uncertainty of my porosity estimate</li>
+</ul></details>
+</div>
+</section>
+
+<!-- ============ RECOVERY ============ -->
+<section class="part" id="recovery">
+<span class="num" aria-hidden="true">℞</span>
+<h2>Recovery: where the definitions touch being</h2>
+<p>Recovery stages and mechanisms are a good test of parts V–VII, because the vocabulary of recovery mixes real things, constructs founded on them, and things that are only possible. Hugon’s definitions sort them. The recovery terms below follow Dai et al., <i>Principles of Enhanced Oil Recovery</i> (2023), chapter 1.</p>
+
+<h3>The three stages</h3>
+<p>Primary recovery uses the formation’s own energy with no injection: elastic energy, the potential energy of water, gas expansion. Secondary recovery injects general fluids such as water or gas. Tertiary recovery injects special fluids: polymer, alkali or surfactant solutions, CO₂, steam. The first two together typically recover only about a quarter to a half of the oil in place.</p>
+<svg class="fig" viewBox="0 0 360 214" role="img" aria-labelledby="stageT">
+  <title id="stageT">Schematic of oil in place divided by recovery stage, with the remainder trapped and a possible quaternary stage</title>
+  <defs>
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="6" height="6" fill="var(--crude-soft)"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--crude)" stroke-width="2.4"/>
+    </pattern>
+  </defs>
+  <g font-family="IBM Plex Sans, sans-serif">
+    <text x="20" y="26" font-size="11" fill="var(--muted)">Oil in place, 100%</text>
+    <rect x="20" y="36" width="64" height="44" fill="var(--crude)"/>
+    <rect x="84" y="36" width="64" height="44" fill="var(--crude)" opacity=".62"/>
+    <rect x="148" y="36" width="48" height="44" fill="url(#hatch)"/>
+    <rect x="196" y="36" width="144" height="44" fill="var(--grain)"/>
+    <rect x="200" y="41" width="56" height="34" fill="none" stroke="var(--muted)" stroke-dasharray="4 3"/>
+    <text x="228" y="62" font-size="11" text-anchor="middle" fill="var(--ink)">?</text>
+    <rect x="20" y="36" width="320" height="44" fill="none" stroke="var(--ink)"/>
+    <g font-size="11.5" font-weight="600" fill="var(--ink)" text-anchor="middle">
+      <text x="52" y="100">Primary</text><text x="116" y="100">Secondary</text><text x="172" y="100">Tertiary</text><text x="298" y="100">Remaining</text>
+    </g>
+    <g font-size="10.5" fill="var(--ink)" text-anchor="middle">
+      <text x="52" y="115">10–25%</text><text x="116" y="115">+10–25%</text><text x="172" y="115">varies</text><text x="298" y="115">trapped</text>
+    </g>
+    <g font-size="10.5" fill="var(--muted)" text-anchor="middle">
+      <text x="52" y="132">native</text><text x="52" y="145">energy</text>
+      <text x="116" y="132">water,</text><text x="116" y="145">gas</text>
+      <text x="172" y="132">polymer,</text><text x="172" y="145">surfactant,</text><text x="172" y="158">CO₂, steam</text>
+    </g>
+    <path d="M228,76 V172" stroke="var(--muted)" stroke-dasharray="3 3"/>
+    <text x="236" y="178" font-size="11" fill="var(--ink)">quaternary?</text>
+    <text x="236" y="193" font-size="10.5" font-style="italic" fill="var(--muted)">ens possibile</text>
+    <text x="20" y="206" font-size="10" fill="var(--muted)">Schematic widths; ranges from Dai et al., ch. 1.</text>
+  </g>
+</svg>
+
+<h3>Each stage has its own triad</h3>
+<p>The threefold object runs through every stage. What changes from stage to stage is the matter being directed, the construct that directs it, and above all the principles under which it is understood.</p>
+<div class="triad">
+  <div class="row head sans" style="color:var(--muted);font-size:.85rem;font-weight:500"><div>Stage and matter</div><div>Formale quod</div><div>Formale quo</div></div>
+  <div class="row"><div class="k" style="display:block"><span class="term">Primary</span><br><span style="font-weight:400;color:var(--muted);font-size:.92rem">oil moved by the reservoir’s own energy</span></div>
+    <div class="col"><h4>Formale quod</h4><p>Drive-mechanism classification; the material-balance model.</p></div>
+    <div class="col"><h4>Formale quo</h4><p>Compressibility and expansion of rock and fluids; gravity.</p></div></div>
+  <div class="row"><div class="k" style="display:block"><span class="term">Secondary</span><br><span style="font-weight:400;color:var(--muted);font-size:.92rem">oil displaced by injected water or gas</span></div>
+    <div class="col"><h4>Formale quod</h4><p>Recovery as sweep × displacement; the well pattern; the fractional-flow model.</p></div>
+    <div class="col"><h4>Formale quo</h4><p>Multiphase Darcy flow; the mobility ratio of driving fluid to oil.</p></div></div>
+  <div class="row"><div class="k" style="display:block"><span class="term">Tertiary</span><br><span style="font-weight:400;color:var(--muted);font-size:.92rem">oil still trapped after the flood</span></div>
+    <div class="col"><h4>Formale quod</h4><p>The relation between capillary number and remaining oil; slug design.</p></div>
+    <div class="col"><h4>Formale quo</h4><p>Interfacial chemistry and wettability; miscibility; lowering oil viscosity with heat.</p></div></div>
+</div>
+
+<h3>A map of foundations</h3>
+<p>On the left are the constructs of recovery; on the right, the real things they rest on. Tap any box to see its mode of being and which of Hugon’s definitions it illustrates. A line is a <i>fundamentum in re</i>.</p>
+<div class="instrument" style="margin-top:.6rem">
+<svg class="pore" id="fmap" viewBox="0 0 360 402" role="group" aria-label="Recovery terms and their foundations in the reservoir" style="background:var(--paper)">
+  <g id="flinks" fill="none" stroke-width="1.6"></g>
+  <g id="fnodes" font-family="IBM Plex Sans, sans-serif"></g>
+  <text x="8" y="398" font-size="10" fill="var(--muted)" font-family="IBM Plex Sans, sans-serif">constructs</text>
+  <text x="352" y="398" font-size="10" fill="var(--muted)" text-anchor="end" font-family="IBM Plex Sans, sans-serif">res extra animam</text>
+</svg>
+<div class="readout" id="fread" aria-live="polite" style="min-height:10rem"></div>
+</div>
+
+<h3>Being in act and in potency</h3>
+<p>One more distinction, from general Thomist vocabulary rather than from Hugon’s <i>Logica</i>, finishes the picture. The oil left in the rock after each stage is real but not yet produced: it is in potency to production. Each stage supplies a real agent that brings more of it to act: native energy, then water or gas, then a special fluid that changes the forces holding it. The constructs direct that agency without adding anything to the oil. And quaternary recovery is not yet an agent or a thing at all, only a possible one.</p>
+<p>Part VII applies here as well. A target recovery factor comes after the study as its result, yet before it as its end: the factor the team aims at decides which flood is worth testing.</p>
+</section>
+
+<footer class="sans">Latin from Hugon, <i>Cursus Philosophiae Thomisticae</i>, vol. I, Logica, Apparatus ad totam Logicam, §§ I–XI, and Logica Minor, Tract. I, Q. I, Art. I–II, and De Philosophia in genere (the sight example); the orders from St Thomas, <i>In I Ethic.</i>, lect. 1, as cited by Hugon. English glosses are free renderings. Recovery stages, the E<sub>R</sub> = E<sub>V</sub> × E<sub>D</sub> factorization, capillary number and the EOR/IOR distinctions follow Dai et al., <i>Principles of Enhanced Oil Recovery</i> (Springer, 2023), ch. 1–2. §§ XII–XVIII are mapped in the Tracker tab (Apparatus).</footer>
+
+</div>

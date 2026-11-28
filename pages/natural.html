@@ -1,0 +1,1091 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){function applyT(t){document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");}try{applyT(localStorage.getItem("cursus-theme")==="dark"?"dark":"light");}catch(e){applyT("light");}window.addEventListener("message",function(ev){var m=ev.data;if(m&&m.__cursus===1&&m.op==="theme")applyT(m.theme);});var lastY=0,barHidden=false,ticking=false;window.addEventListener("scroll",function(){if(ticking)return;ticking=true;requestAnimationFrame(function(){ticking=false;var y=window.scrollY||document.documentElement.scrollTop||0;var dy=y-lastY;if(y<40&&barHidden){barHidden=false;try{window.parent.postMessage({__cursus:1,op:"scroll",hidden:false},"*");}catch(e){}}else if(dy>14&&y>72&&!barHidden){barHidden=true;try{window.parent.postMessage({__cursus:1,op:"scroll",hidden:true},"*");}catch(e){}}else if(dy<-10&&barHidden){barHidden=false;try{window.parent.postMessage({__cursus:1,op:"scroll",hidden:false},"*");}catch(e){}}lastY=y;});},{passive:true});})();</script>
+<script>/* early ready ping so the dashboard does not reload a heavy page while it is still building */(function(){try{if(window.parent&&window.parent!==window)window.parent.postMessage({__cursus:1,op:"alive",id:"natural"},"*");}catch(e){}})();</script>
+<script>/* Cursus dashboard bridge: this tracker runs inside the dashboard page, which holds the account connection.
+   Account calls (read/save a record, account id, save a download) are relayed to the dashboard by message. */
+(function(){
+  var P=window.parent; if(!P||P===window) return;
+  var seq=0, wait={};
+  window.addEventListener("message",function(ev){ var m=ev.data; if(ev.source!==P||!m||m.__cursus!==1||!m.rid||!wait[m.rid]) return;
+    var w=wait[m.rid]; delete wait[m.rid]; if(m.error) w[1](m.error); else w[0](m.result); });
+  function ask(op,args){ return new Promise(function(ok,no){ var rid="r"+(++seq)+"-"+Date.now(); wait[rid]=[ok,no];
+    P.postMessage({__cursus:1,rid:rid,op:op,args:args||{}},"*");
+    setTimeout(function(){ if(wait[rid]){ delete wait[rid]; no({code:"timeout",message:"The dashboard did not answer"}); } },20000); }); }
+  var ready=ask("hello");
+  function docRef(path,k){ return {
+    get:function(){ return ask("get",{path:path,doc:k}).then(function(r){ return {exists:!!r.exists,id:k,data:function(){ return r.data; }}; }); },
+    set:function(d){ return ask("set",{path:path,doc:k,data:JSON.parse(JSON.stringify(d))}).then(function(){}); }
+  }; }
+  var api={
+    db:{collection:function(path){ return {doc:function(k){ return docRef(path,k); }}; }},
+    user:{id:function(){ return ask("id"); }},
+    downloads:{save:function(o){ return ask("download",{filename:o.filename,data:o.data}); }}
+  };
+  var bridge={use:function(name){ return ready.then(function(h){ return (h&&h[name]&&api[name])||null; },function(){ return null; }); }};
+  try{ Object.defineProperty(window,"claude",{value:bridge,configurable:true,writable:true}); }catch(e){ try{ window.claude=bridge; }catch(e2){} }
+  /* tell the dashboard this tracker's summary line and save status */
+  function report(){ try{ var c=document.getElementById("count"), s=document.getElementById("save");
+    if(c&&c.textContent.trim()) P.postMessage({__cursus:1,op:"summary",args:{count:c.textContent.trim(),save:s?s.textContent.trim():""}},"*"); }catch(e){} }
+  setInterval(report,3000); window.addEventListener("load",function(){ setTimeout(report,1200); });
+})();</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hugon, Philosophia Naturalis: study tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IBM+Plex+Sans:wght@400;500;600&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f0de; --panel:#fbf7ed; --tint:#f0e6cf; --ink:#22190f; --mute:#6b5d4e; --line:#d9cbae;
+  --rubric:#a11a1e; --rubric-hover:#831417; --rubric-soft:#cb847d; --rubric-bg:#f4e5e0;
+  --oil:#866a2a; --oil-bg:#f0e4c8; --water:#1e5c6b; --water-bg:#dce9ec; --gas:#a11a1e; --gas-bg:#f4e2de;
+  --done:#2b633c; --done-bg:#dceadd; --shale:#7b7060; --master:#6a2c70;
+  --fraktur:"UnifrakturMaguntia","EB Garamond","Iowan Old Style",Georgia,serif;
+  --serif:"EB Garamond", "Iowan Old Style", Georgia, serif;
+  --sans:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:light;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+:root[data-theme="dark"]{
+  --bg:#15110d; --panel:#1e1812; --tint:#272017; --ink:#efe6d5; --mute:#afa08b; --line:#3e3226;
+  --rubric:#e05a5d; --rubric-hover:#f07174; --rubric-soft:#7d3436; --rubric-bg:#341a1a;
+  --oil:#d8ae58; --oil-bg:#342814; --water:#69b6c2; --water-bg:#152e34; --gas:#e06c6e; --gas-bg:#381b1b;
+  --done:#6eb884; --done-bg:#172e1e; --shale:#8f8272; --master:#c49be6; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+[lang="la"]{font-feature-settings:"locl" 0}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 120px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-text-size-adjust:100%}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--water);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 14px 80px}
+header.top{padding:18px 0 6px}
+h1{font-family:var(--serif);font-weight:500;font-size:1.75rem;line-height:1.15;margin:0 0 4px;letter-spacing:.005em}
+.sub{color:var(--mute);font-size:.9rem;margin:0}
+.sticky{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:8px 0 6px;border-bottom:1px solid var(--line)}
+/* strip log */
+.log{display:flex;height:26px;gap:1px;border:1px solid var(--line);background:var(--line);border-radius:3px;overflow:hidden}
+.log button{flex:1 1 0;min-width:0;border:0;padding:0;background:var(--panel)}
+.log button.secstart{margin-left:2px}
+.s-prog{background-color:var(--oil)!important}
+.s-rev{background-color:var(--water)!important}
+.s-done{background-color:var(--master)!important}
+.hatch,.log button.sk{background-image:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 5px)}
+.log button.hit{outline:2px solid var(--ink);outline-offset:-2px}
+.log button.up{box-shadow:inset 0 -7px 0 var(--water)}
+.log button.down{box-shadow:inset 0 -7px 0 var(--oil)}
+.log button.dead{box-shadow:inset 0 0 0 20px var(--gas)}
+.logmeta{display:flex;justify-content:space-between;gap:8px;font-size:.78rem;color:var(--mute);margin-top:4px;flex-wrap:wrap}
+.tabs{display:flex;gap:4px;margin-top:8px;overflow-x:auto}
+.tabs button{flex:1 0 auto;border:1px solid var(--line);background:var(--panel);padding:7px 10px;border-radius:4px;font-size:.9rem;font-weight:500}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+section.view{display:none;padding-top:14px}
+section.view.on{display:block}
+h2{font-family:var(--serif);font-weight:500;font-size:1.35rem;margin:22px 0 2px;line-height:1.2}
+h2 small{display:block;font-family:var(--sans);font-size:.8rem;color:var(--mute);font-weight:400;margin-top:2px}
+h3{font-size:.95rem;margin:18px 0 6px;font-weight:600}
+p{margin:.5em 0}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.controls input[type=search], .controls select{flex:1 1 140px;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
+.controls input[type=search]{flex:1 1 100%}
+.entry{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:4px;margin:8px 0}
+.entry.s-b-prog{border-left-color:var(--oil)} .entry.s-b-rev{border-left-color:var(--water)} .entry.s-b-done{border-left-color:var(--master)}
+.ehead{display:grid;grid-template-columns:1fr auto;gap:6px 10px;padding:10px 12px;align-items:start}
+.ehead .ttl{background:none;border:0;padding:0;text-align:left;width:100%}
+.ref{font-size:.76rem;color:var(--mute)}
+.la{font-family:var(--serif);font-size:1.18rem;line-height:1.25;font-weight:500;display:block}
+.en{font-size:.88rem;color:var(--mute);display:block}
+.kind{display:inline-block;font-size:.72rem;border:1px solid var(--line);border-radius:10px;padding:0 7px;margin-left:6px;color:var(--mute);vertical-align:middle}
+select.status{padding:6px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-size:.82rem;width:100%}
+.ctl{display:grid;gap:5px;width:138px}
+.skipbtn{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:4px;background:var(--bg);padding:5px 6px;font-size:.78rem;text-align:left;line-height:1.2}
+.skipbtn i{flex:none;width:14px;height:14px;border:1px solid var(--shale);border-radius:2px;background-color:var(--panel)}
+.skipbtn[aria-pressed="true"]{border-color:var(--ink);background:var(--panel);font-weight:600}
+.skipbtn[aria-pressed="true"] i{border-color:var(--ink);background-image:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 5px)}
+.dl{font-size:.7rem;color:var(--mute);display:grid;gap:2px;min-width:0}
+.dinput{width:100%;min-width:0;padding:4px 5px;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-size:.78rem;font-variant-numeric:tabular-nums}
+.dl .ago{font-size:.7rem;line-height:1.2}
+.drow{display:grid;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
+.drow .dname{min-width:0}
+.drow .dname .chip{text-align:left;white-space:normal;border-radius:8px}
+.drow .dpair{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.drow .dstat{font-size:.82rem;font-weight:600;color:var(--ink)}
+.hx{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.hx li{display:grid;grid-template-columns:3.1rem 1fr;gap:8px;font-size:.88rem}
+.hx li>span{min-width:0}
+.hx time{color:var(--mute);font-variant-numeric:tabular-nums}
+.hx b{font-weight:600}
+h3 small{font-weight:400;color:var(--mute);margin-left:6px}
+.sktag{display:none;font-size:.72rem;border:1px solid var(--ink);border-radius:10px;padding:0 7px;margin-left:6px;vertical-align:middle;background:var(--panel);color:var(--ink);font-weight:500}
+.entry.sk .sktag,.orow.sk .sktag{display:inline-block}
+.ebody{display:none;padding:0 12px 12px;border-top:1px dashed var(--line)}
+.entry.open .ebody{display:block}
+.ebody h4{font-size:.78rem;font-weight:600;color:var(--mute);margin:14px 0 3px}
+blockquote{margin:0;padding:8px 12px;border-left:3px solid var(--oil);background:var(--oil-bg);font-family:var(--serif);font-size:1.12rem;line-height:1.4;font-style:italic}
+blockquote.pe{border-left-color:var(--water);background:var(--water-bg);font-family:var(--sans);font-style:normal;font-size:.92rem;line-height:1.45}
+.cite{font-size:.78rem;color:var(--mute);margin-top:3px}
+.auth{border:1px solid var(--line);border-left:3px solid var(--done);border-radius:4px;padding:8px 10px;margin:8px 0;background:var(--bg)}
+.auth .who{font-family:var(--serif);font-size:1.08rem;font-weight:600;background:none;border:0;padding:0;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.auth blockquote{margin-top:6px;border-left-color:var(--done);background:var(--done-bg);font-size:1.05rem}
+.auth h5{font-size:.76rem;font-weight:600;color:var(--mute);margin:10px 0 2px}
+.auth p{margin:.2em 0;font-size:.95rem}
+.auth.lk{border-left-color:var(--water)}
+.auth.lk blockquote{border-left-color:var(--water);background:var(--water-bg);font-size:.92rem}
+.auth.lk p{margin-top:6px}
+.tr{font-size:.92rem;margin-top:5px}
+.lim{font-size:.9rem;border-left:3px solid var(--gas);padding-left:10px;color:var(--ink)}
+.deps{display:flex;flex-wrap:wrap;gap:5px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:2px 9px;font-size:.8rem}
+.chip.up{border-color:var(--water);background:var(--water-bg)} .chip.down{border-color:var(--oil);background:var(--oil-bg)} .chip.dead{border-color:var(--gas);background:var(--gas-bg);text-decoration:line-through} .chip.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+textarea{width:100%;min-height:64px;padding:8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);resize:vertical}
+.btn{border:1px solid var(--ink);background:var(--panel);border-radius:4px;padding:8px 12px;font-weight:500;font-size:.9rem}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.sm{padding:4px 9px;font-size:.8rem;border-color:var(--line)}
+.note{font-size:.85rem;color:var(--mute)}
+.orow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.orow .la{font-size:1.02rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px;margin:10px 0}
+.card h3{margin:0 0 4px;font-family:var(--serif);font-size:1.15rem;font-weight:500}
+.levels{overflow-x:auto;border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:8px}
+.lvl{display:flex;gap:4px;align-items:flex-start;margin:4px 0;min-width:max-content}
+.lvl .n{font-size:.72rem;color:var(--mute);width:22px;flex:none;padding-top:4px}
+.lvl .chip{cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:.78rem;color:var(--mute);margin:6px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:4px;vertical-align:-1px;border:1px solid var(--line)}
+form.add{display:grid;gap:8px}
+form.add input, form.add select{padding:8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);width:100%}
+label{font-size:.82rem;color:var(--mute);display:grid;gap:3px}
+details summary{cursor:pointer;font-weight:500}
+.kv{font-size:.9rem;margin:6px 0}
+.kv b{font-weight:600}
+table{border-collapse:collapse;font-size:.85rem;width:100%}
+.tw{overflow-x:auto}
+td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+@media (min-width:700px){ h1{font-size:2.2rem} .wrap{padding:0 24px 80px} }
+@media (prefers-reduced-motion:no-preference){ html{scroll-behavior:smooth} }
+
+/* fit: fill the screen on every device, text scaled to the screen */
+html{font-size:clamp(15px,calc(13px + .42vw),20px);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font-size:1rem}
+.wrap{max-width:none;width:100%;padding-left:max(clamp(12px,2.6vw,44px),env(safe-area-inset-left,0px));padding-right:max(clamp(12px,2.6vw,44px),env(safe-area-inset-right,0px));padding-bottom:5rem}
+@media (min-width:700px){.wrap{padding-left:max(clamp(12px,2.6vw,44px),env(safe-area-inset-left,0px));padding-right:max(clamp(12px,2.6vw,44px),env(safe-area-inset-right,0px))}}
+h1{font-size:clamp(1.6rem,1.2rem + 1.4vw,2.6rem)}
+.sub{max-width:80ch}
+.log{display:grid;grid-template-columns:repeat(auto-fill,minmax(6px,1fr));grid-auto-rows:9px;height:auto;max-height:64px;overflow-y:auto;overscroll-behavior:contain}
+.log button.secstart{margin-left:0;box-shadow:inset 2px 0 0 var(--ink)}
+@media (min-width:700px){.log{grid-template-columns:repeat(auto-fill,minmax(5px,1fr));max-height:84px}}
+.tabs{scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tabs button{padding:.45rem .7rem;font-size:.9rem}
+.ehead{gap:.4rem .8rem}
+.ctl{width:clamp(8.6rem,11vw,11rem)}
+select,input,textarea,button{font-size:max(16px,1em)}
+select.status,.skipbtn,.dinput{font-size:max(14px,.82rem)}
+.ecols{display:block}
+.ec{min-width:0}
+.entry p,.card p{max-width:none}
+@media (min-width:980px){
+  .entry.open .ecols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 2.4rem}
+  .controls input[type=search]{flex:2 1 18rem}
+  #outline,#rec,#lake,#who{display:grid;grid-template-columns:repeat(auto-fill,minmax(26rem,1fr));gap:0 1.2rem;align-items:start}
+  #outline>h3,#rec>h2,#lake>h2,#who>h2{grid-column:1/-1}
+}
+@media (min-width:1500px){ .ehead{grid-template-columns:1fr auto} }
+.tw{max-width:100%}
+img,svg,table{max-width:100%}
+.libpath{font-size:.78rem;overflow-wrap:anywhere}
+
+
+/* study guide */
+.sgbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;display:flex;margin:8px 0 2px}
+.sgbar span{display:block;height:100%}
+.sgqq{font-family:var(--serif);font-size:1.15rem;line-height:1.3;display:block;font-weight:500;margin:2px 0}
+.sgans p{margin:.35em 0}.sgans ul{margin:.3em 0;padding-left:1.2rem}
+.sgans{border-left:3px solid var(--done);background:var(--done-bg);padding:6px 12px;border-radius:0 4px 4px 0}
+.sgp{border-left:5px solid var(--water)}
+.sgex{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:4px 0}
+.sgex label{max-width:13rem}
+.sgr-miss{border-color:var(--gas)!important}.sgr-part{border-color:var(--oil)!important}.sgr-got{border-color:var(--done)!important}
+.chip .sgcs{color:var(--mute);font-size:.74rem}
+.chip.sgc-rev{border-color:var(--water)}.chip.sgc-done{border-color:var(--master)}.chip.sgc-prog{border-color:var(--oil)}
+.kind.sgk{border-color:var(--ink);color:var(--ink)}
+.card h3 small{font-family:var(--sans);font-size:.8rem;font-weight:400}
+
+/* Collapsible header & dropdown tab navigation */
+.sticky{display:grid;gap:6px}
+.navrow{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.hdr-toggle{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:4px;padding:7px 11px;font-size:.86rem;font-weight:500;cursor:pointer;white-space:nowrap;min-height:38px;max-width:58%;overflow:hidden;text-overflow:ellipsis}
+.hdr-toggle:hover{border-color:var(--ink)}
+.hdr-chev{display:inline-block;transition:transform .16s ease;font-size:.82rem;color:var(--mute);flex:none}
+body.hdr-collapsed .hdr-chev{transform:rotate(-90deg)}
+.hdr-lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tab-drop-wrap{flex:1;min-width:0;display:flex;align-items:center}
+.tab-select{width:100%;border:1px solid var(--ink);background:var(--panel);color:var(--ink);border-radius:4px;padding:7px 10px;font:inherit;font-size:max(16px,.9rem);font-weight:500;min-height:38px;cursor:pointer}
+.tabs{display:none!important}
+body.hdr-collapsed header.top,
+body.hdr-collapsed .log,
+body.hdr-collapsed .logmeta{display:none!important}
+body.hdr-collapsed .sticky{padding:6px 0}
+</style>
+<style id="cursus-liturgical-polish">
+html{scroll-behavior:smooth}
+body{background:var(--bg)!important;color:var(--ink)!important;padding-top:50px!important;transition:background-color .28s cubic-bezier(.22,1,.36,1),color .28s cubic-bezier(.22,1,.36,1)}
+@keyframes cPaneIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.pane:not([hidden]),.tab-pane:not([hidden]),section.view:not([hidden]),details[open]>*:not(summary){animation:cPaneIn .26s cubic-bezier(.22,1,.36,1) both}
+h1{font-family:var(--fraktur)!important;font-weight:400!important;letter-spacing:.01em;color:var(--ink)!important}
+header.top h1 i{font-style:normal;color:var(--rubric)!important}
+h2,h3,.sec>summary h2,.sec h2{font-family:var(--serif)!important;color:var(--rubric)!important}
+.sticky{background:var(--bg)!important;border-bottom:1.5px solid var(--rubric-soft)!important;transition:background-color .28s ease,border-color .28s ease}
+.hdr-toggle,.tab-select,.btn,.chip,select,input[type="search"],input[type="text"],input[type="date"],input[type="number"],textarea{
+  background:var(--panel);color:var(--ink);border-color:var(--line);border-radius:2px!important;
+  transition:border-color .18s ease,background-color .18s ease,color .18s ease,transform .16s ease;
+}
+.hdr-toggle:hover,.tab-select:focus,.btn:hover,.chip:hover,select:focus,input:focus,textarea:focus{border-color:var(--rubric)!important}
+.btn:hover,.chip:hover{background:var(--rubric-bg)!important;color:var(--rubric)!important}
+.btn.pri,.btn.on,.chip.on,.btn[aria-pressed="true"],.chip[aria-pressed="true"]{
+  background:var(--rubric)!important;color:#fbf7ed!important;border-color:var(--rubric)!important;
+  font-family:var(--serif)!important;font-variant:small-caps;letter-spacing:.04em;
+}
+:root[data-theme="dark"] .btn.pri,:root[data-theme="dark"] .btn.on,:root[data-theme="dark"] .chip.on,:root[data-theme="dark"] .btn[aria-pressed="true"],:root[data-theme="dark"] .chip[aria-pressed="true"]{
+  background:#9b1f23!important;border-color:#e05a5d!important;color:#fbf7ed!important;
+}
+.btn.pri:hover,:root[data-theme="dark"] .btn.pri:hover{background:var(--rubric-hover)!important;border-color:var(--rubric-hover)!important;color:#fbf7ed!important}
+.card,.box,.mod,.panel,.entry,.sgcard{
+  background:var(--panel)!important;border:1px solid var(--rubric-soft)!important;border-radius:2px!important;
+  transition:background-color .24s ease,border-color .24s ease;
+}
+.card{box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 4px var(--line)}
+blockquote,.quote,.ref{border-left:3px solid var(--oil)!important;background:var(--tint)!important;font-family:var(--serif)}
+table{border-collapse:collapse}
+table thead th{font-family:var(--serif);font-variant:small-caps;letter-spacing:.06em;border-top:1.5px solid var(--ink);border-bottom:1px solid var(--ink)}
+table td{border-bottom:1px solid var(--line)}
+:focus-visible{outline:2px solid var(--rubric)!important;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
+
+/* ---------- Floating Bottom-Right Dock (Tabs Circle + Go-to-Top Circle) ---------- */
+.cursus-fab-dock{
+  position:fixed;
+  right:max(16px,env(safe-area-inset-right,16px));
+  bottom:max(18px,env(safe-area-inset-bottom,18px));
+  z-index:95;
+  display:flex;align-items:center;gap:10px;
+}
+body.in-room > .cursus-fab-dock,
+body.in-room > .cursus-fab-popover{display:none!important}
+.cursus-fab-btn{
+  width:46px;height:46px;border-radius:50%;padding:0;margin:0;
+  display:inline-flex;align-items:center;justify-content:center;
+  cursor:pointer;position:relative;flex:none;
+  transition:transform .22s cubic-bezier(.22,1,.36,1),background-color .22s ease,border-color .22s ease,box-shadow .22s ease,color .22s ease,opacity .22s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.cursus-fab-btn svg{width:20px;height:20px;display:block;pointer-events:none}
+.cursus-fab-menu{
+  background:var(--panel,#fbf7ed);
+  color:var(--rubric,#a11a1e);
+  border:1.5px solid var(--rubric,#a11a1e);
+  box-shadow:inset 0 0 0 3px var(--panel,#fbf7ed),inset 0 0 0 4px var(--rubric-soft,#cb847d),0 6px 18px rgba(34,25,15,.18);
+}
+.cursus-fab-menu:hover{
+  transform:translateY(-2px);
+  background:var(--rubric-bg,#f4e5e0);
+  box-shadow:inset 0 0 0 3px var(--rubric-bg,#f4e5e0),inset 0 0 0 4px var(--rubric,#a11a1e),0 8px 22px rgba(34,25,15,.22);
+}
+.cursus-fab-menu[aria-expanded="true"]{
+  background:var(--rubric,#a11a1e);
+  color:#fbf7ed;
+  box-shadow:inset 0 0 0 3px rgba(251,247,237,.22),0 8px 22px rgba(34,25,15,.26);
+}
+:root[data-theme="dark"] .cursus-fab-menu{
+  background:#1e1812;color:#e05a5d;border-color:#e05a5d;
+  box-shadow:inset 0 0 0 3px #1e1812,inset 0 0 0 4px #7d3436,0 6px 20px rgba(0,0,0,.5);
+}
+:root[data-theme="dark"] .cursus-fab-menu[aria-expanded="true"]{
+  background:#9b1f23;color:#fbf7ed;border-color:#e05a5d;
+  box-shadow:inset 0 0 0 3px rgba(251,247,237,.18),0 8px 24px rgba(0,0,0,.58);
+}
+.cursus-fab-top{
+  background:var(--rubric,#a11a1e);
+  color:#fbf7ed;
+  border:1.5px solid var(--rubric,#a11a1e);
+  box-shadow:inset 0 0 0 3px rgba(251,247,237,.22),0 6px 18px rgba(34,25,15,.22);
+}
+.cursus-fab-top:hover{
+  transform:translateY(-2px);
+  background:var(--rubric-hover,#831417);
+  border-color:var(--rubric-hover,#831417);
+  box-shadow:inset 0 0 0 3px rgba(251,247,237,.28),0 9px 24px rgba(34,25,15,.28);
+}
+:root[data-theme="dark"] .cursus-fab-top{
+  background:#9b1f23;color:#fbf7ed;border-color:#e05a5d;
+  box-shadow:inset 0 0 0 3px rgba(251,247,237,.18),0 6px 20px rgba(0,0,0,.52);
+}
+:root[data-theme="dark"] .cursus-fab-top:hover{
+  background:#b4262b;border-color:#f07174;
+}
+.cursus-fab-btn:active{transform:translateY(0) scale(.96)}
+.cursus-fab-popover{
+  position:fixed;
+  right:max(16px,env(safe-area-inset-right,16px));
+  bottom:calc(max(18px,env(safe-area-inset-bottom,18px)) + 56px);
+  z-index:96;
+  min-width:210px;max-width:min(290px,calc(100vw - 32px));max-height:60vh;overflow-y:auto;
+  background:var(--panel,#fbf7ed);color:var(--ink,#22190f);
+  border:1.5px solid var(--rubric,#a11a1e);border-radius:3px;
+  box-shadow:inset 0 0 0 3px var(--panel,#fbf7ed),inset 0 0 0 4px var(--line,#d9cbae),0 12px 30px rgba(34,25,15,.22);
+  padding:10px 8px 8px;
+  transform-origin:bottom right;
+  opacity:0;transform:translateY(8px) scale(.96);pointer-events:none;
+  transition:opacity .22s cubic-bezier(.22,1,.36,1),transform .22s cubic-bezier(.22,1,.36,1);
+}
+:root[data-theme="dark"] .cursus-fab-popover{
+  background:#1e1812;color:#efe6d5;border-color:#e05a5d;
+  box-shadow:inset 0 0 0 3px #1e1812,inset 0 0 0 4px #3e3226,0 14px 34px rgba(0,0,0,.62);
+}
+.cursus-fab-popover.open{
+  opacity:1;transform:translateY(0) scale(1);pointer-events:auto;
+}
+.cursus-fab-pop-head{
+  font:600 .74rem var(--serif,"EB Garamond",Georgia,serif);
+  letter-spacing:.1em;font-variant:small-caps;text-transform:uppercase;
+  color:var(--rubric,#a11a1e);
+  padding:2px 10px 6px;margin:0 0 4px;
+  border-bottom:1px solid var(--line,#d9cbae);
+}
+.cursus-fab-pop-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.cursus-fab-pop-item{
+  width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:2px;
+  padding:7px 10px;display:flex;align-items:center;gap:8px;
+  font:500 .96rem var(--serif,"EB Garamond",Georgia,serif);
+  color:var(--ink,#22190f);cursor:pointer;
+  transition:background-color .16s ease,color .16s ease,border-color .16s ease;
+}
+.cursus-fab-pop-item:hover{
+  background:var(--rubric-bg,#f4e5e0);color:var(--rubric,#a11a1e);border-color:var(--rubric-soft,#cb847d);
+}
+.cursus-fab-pop-item.active{
+  background:var(--rubric-bg,#f4e5e0);color:var(--rubric,#a11a1e);font-weight:600;
+  border-color:var(--rubric-soft,#cb847d);
+}
+.cursus-fab-pop-dot{
+  width:7px;height:7px;transform:rotate(45deg);flex:none;
+  background:var(--line,#d9cbae);transition:background-color .16s ease;
+}
+.cursus-fab-pop-item.active .cursus-fab-pop-dot,
+.cursus-fab-pop-item:hover .cursus-fab-pop-dot{
+  background:var(--rubric,#a11a1e);
+}
+@media (prefers-reduced-motion: reduce){
+  .cursus-fab-btn,.cursus-fab-popover{transition-duration:.01ms!important}
+}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Hugon, <i>Philosophia Naturalis</i></h1>
+    <p class="sub">Cosmologia from the Prolegomena to Tract. III, Q. III, Art. 2 (Utrum fini naturæ conveniat an repugnet evolutionismus, to p. 311), and Biologia et Psychologia (20 entries so far), read alongside reservoir engineering. Articles not yet mapped are listed at the foot of the Tracker.</p>
+  </header>
+
+  <div class="sticky">
+    <div class="log" id="log" role="group" aria-label="Progress strip, one cell per entry in text order"></div>
+    <div class="logmeta"><span id="count"></span><span id="save"></span></div>
+    <div class="navrow">
+      <button type="button" class="hdr-toggle" id="hdr-toggle" aria-expanded="true" aria-controls="log"><span class="hdr-chev" aria-hidden="true">▾</span><span class="hdr-lbl" id="hdr-lbl">Hide header</span></button>
+      <div class="tab-drop-wrap">
+        <select id="tab-select" class="tab-select" aria-label="Choose section">
+          <option value="track">Tracker</option>
+          <option value="sg">Study guide</option>
+          <option value="dates">Dates</option>
+          <option value="rec">Recovery</option>
+          <option value="lake">Lake</option>
+          <option value="dep">Dependencies</option>
+          <option value="who">Authorities</option>
+          <option value="src">Sources</option>
+        </select>
+      </div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-v="track" aria-selected="true">Tracker</button>
+      <button role="tab" data-v="sg" aria-selected="false">Study guide</button>
+      <button role="tab" data-v="dates" aria-selected="false">Dates</button>
+      <button role="tab" data-v="rec" aria-selected="false">Recovery</button>
+      <button role="tab" data-v="lake" aria-selected="false">Lake</button>
+      <button role="tab" data-v="dep" aria-selected="false">Dependencies</button>
+      <button role="tab" data-v="who" aria-selected="false">Authorities</button>
+      <button role="tab" data-v="src" aria-selected="false">Sources</button>
+    </div>
+  </div>
+
+  <section class="view on" id="v-track">
+    <div class="controls">
+      <input type="search" id="q" placeholder="Search Latin, English or petroleum term" aria-label="Search">
+      <select id="fs" aria-label="Filter by status"></select>
+      <select id="fx" aria-label="Filter by skipped in class"><option value="*">Skipped or not</option><option value="1">Skipped in class</option><option value="0">Not skipped in class</option></select>
+      <select id="fk" aria-label="Filter by kind"></select>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div id="list"></div>
+
+    <h2>Add an entry<small>Anything from class that is not here yet. It joins the tracker and the dependency map.</small></h2>
+    <div class="card">
+      <form class="add" id="addf">
+        <label>Section<select name="sec" id="addsec"></select></label>
+        <label>Reference (e.g. Art. 2, n. V, schol.)<input name="ref" maxlength="80"></label>
+        <label>Latin term or heading<input name="la" required maxlength="160"></label>
+        <label>English<input name="en" maxlength="160"></label>
+        <label>Latin definition or text<textarea name="q" maxlength="2000"></textarea></label>
+        <label>Petroleum term and how it helps<textarea name="br" maxlength="2000"></textarea></label>
+        <label>Depends on (entry ids, comma separated, e.g. a2-1, a3-7c)<input name="d" maxlength="200"></label>
+        <button class="btn pri" type="submit">Add entry</button>
+      </form>
+    </div>
+
+    <h2>Not yet mapped<small>Every remaining article, from Hugon's own indexes. Status, the skipped-in-class label and their dates work now; definitions get mapped as class reaches them.</small></h2>
+    <div id="outline"></div>
+  </section>
+
+  <section class="view" id="v-sg">
+    <div id="sgroot"></div>
+  </section>
+
+  <section class="view" id="v-dates">
+    <p>Every change you make is dated. Setting a status or marking an entry skipped in class stamps it with that day's date. If the label really belongs to another day, such as the class when it was covered, change the date here or under the label in the Tracker.</p>
+    <p class="note" id="dsum"></p>
+    <h2>When each label was set<small>Entries that carry a status or the skipped-in-class label, with the date of each. Both dates can be edited.</small></h2>
+    <div class="controls"><select id="dsort" aria-label="Order of the list"><option value="new">Most recently dated first</option><option value="old">Oldest date first</option><option value="text">Order of the text</option></select></div>
+    <div id="dtable"></div>
+    <h2>Change log<small>What was changed and when, newest day first. The log keeps the time a change was made even if you later move the label's date.</small></h2>
+    <div id="dlog"></div>
+    <h2>Tracker versions<small>When the content of this tracker itself was extended.</small></h2>
+    <div id="dver"></div>
+  </section>
+
+  <section class="view" id="v-rec">
+    <p>Recovery stages and drive mechanisms, each with its cited definition and the place in Hugon it helps to picture. Tap a reference to open that entry.</p>
+    <div id="rec"></div>
+  </section>
+
+  <section class="view" id="v-lake">
+    <p>Larry Lake's <i>Enhanced Oil Recovery</i>, chapter by chapter. Each passage is quoted from the book, placed by section, and tied to the entries in Hugon it helps to picture. The same passages appear inside those entries under "Also in Lake".</p>
+    <div class="controls"><select id="lsel" aria-label="Jump to a chapter"></select></div>
+    <div id="lake"></div>
+  </section>
+
+  <section class="view" id="v-dep">
+    <p>Each entry rests on earlier ones. Pick a term to see what it rests on and what rests on it. Then shut it in, as you would a well, and see which later conclusions lose their support.</p>
+    <div class="controls">
+      <select id="dsel" aria-label="Choose a term"></select>
+      <button class="btn" id="shut">Shut in this term</button>
+      <button class="btn sm" id="reset">Restore all</button>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--ink)"></i>selected</span>
+      <span><i style="background:var(--water-bg);border-color:var(--water)"></i>it rests on</span>
+      <span><i style="background:var(--oil-bg);border-color:var(--oil)"></i>rests on it</span>
+      <span><i style="background:var(--gas-bg);border-color:var(--gas)"></i>shut in or unsupported</span>
+    </div>
+    <div class="levels" id="levels" aria-label="Entries arranged by dependency depth"></div>
+    <div id="dinfo"></div>
+    <h3>Ready to study next</h3>
+    <p class="note">Entries not yet reviewed, and not skipped in class, whose prerequisites are all reviewed, mastered or skipped in class.</p>
+    <div class="deps" id="ready"></div>
+    <h3>By kind</h3>
+    <div class="tw"><table id="kinds"></table></div>
+  </section>
+
+  <section class="view" id="v-who">
+    <p>The theologians and other authorities Hugon cites or quotes in the mapped articles, with every place they appear. Open an entry to read the quotation, what it adds to Hugon's argument, and an engineering connection.</p>
+    <div id="who"></div>
+  </section>
+
+  <section class="view" id="v-src">
+    <div id="src"></div>
+  </section>
+</div>
+
+<script>
+const SECTIONS="@@CURSUS:raw:data/natural/sections.json@@";
+const LIB="@@CURSUS:raw:data/natural/lib.json@@";
+const SG="@@CURSUS:raw:data/natural/study-guide.json@@";
+const ENTRIES="@@CURSUS:arr:LCA=:data/natural/entries/part-01.json|data/natural/entries/part-02.json@@";
+const REC="@@CURSUS:raw:data/natural/recovery.json@@";
+const OUTLINE=[{"g": "Biologia et Psychologia · Tract. II, Q. I — De animæ humanæ natura et origine", "vol": "psych", "items": [["v3-2-1-1", "Art. 1", "An anima humana sit substantia, et utrum sit æqualis in cunctis hominibus", "Is the human soul a substance, and equal in all men?", "68"], ["v3-2-1-2", "Art. 2", "De simplicitate animæ humanæ", "The simplicity of the human soul", "78"], ["v3-2-1-3", "Art. 3", "De spiritualitate animæ humanæ", "The spirituality of the human soul", "83"], ["v3-2-1-4", "Art. 4", "De animæ humanæ incorruptibilitate seu immortalitate", "The incorruptibility or immortality of the human soul", "97"], ["v3-2-1-5", "Art. 5", "De origine animarum humanarum", "The origin of human souls", "112"], ["v3-2-1-6", "Art. 6", "Efformatur completa notio animæ rationalis", "The complete notion of the rational soul", ""]]}, {"g": "Biologia et Psychologia · Tract. II, Q. II — De unione animæ cum corpore", "vol": "psych", "items": [["v3-2-2-1", "Art. 1", "De natura unionis animæ cum corpore", "The nature of the soul's union with the body", ""], ["v3-2-2-2", "Art. 2", "De modo unionis, seu utrum corpus et anima uniantur per modum materiæ et formæ", "The manner of union: as matter and form?", "137"], ["v3-2-2-3", "Art. 3", "Confutantur sententiæ oppositæ", "Opposing systems refuted", "150"], ["v3-2-2-4", "Art. 4", "De composito humano", "The human composite", "158"]]}, {"g": "Biologia et Psychologia · Tract. II, Q. III — De unitate animæ", "vol": "psych", "items": [["v3-2-3-1", "Art. 1", "An multiplicentur animæ secundum multiplicationem corporum", "Are souls multiplied as bodies are?", "167"], ["v3-2-3-2", "Art. 2", "Utrum in homine sint aliæ animæ præter animam intellectivam", "Are there other souls in man besides the intellective soul?", ""], ["v3-2-3-3", "Art. 3", "Utrum sit in homine alia forma substantialis præter animam intellectivam", "Is there another substantial form in man besides the intellective soul?", "179"]]}, {"g": "Biologia et Psychologia · Tract. II, Q. IV — De sede animæ", "vol": "psych", "items": [["v3-2-4-1", "Art. 1", "Quomodo anima sit in corpore", "How the soul is in the body", "189"], ["v3-2-4-2", "Art. 2", "Quo tempore anima corpori infundatur", "When the soul is infused into the body", "196"]]}, {"g": "Biologia et Psychologia · Tract. III, Q. I — De potentiis in genere", "vol": "psych", "items": [["v3-3-1-1", "Art. 1", "De distinctione potentiarum ab essentia", "The powers distinct from the essence", "204"], ["v3-3-1-2", "Art. 2", "De principio potentiarum specificativo", "What specifies the powers", "212"], ["v3-3-1-3", "Art. 3", "De divisione et subjecto potentiarum", "Division and subject of the powers", "219"], ["v3-3-1-4", "Art. 4", "De ordine et proprietatibus potentiarum", "Order and properties of the powers", "226"]]}, {"g": "Biologia et Psychologia · Tract. III, Q. II — De potentiis sensitivis cognoscitivis", "vol": "psych", "items": [["v3-3-2-1", "Art. 1", "De sensibus externis", "The external senses", ""], ["v3-3-2-2", "Art. 2", "De sensibus internis in communi", "The internal senses in general", ""], ["v3-3-2-3", "Art. 3", "De sensibus internis in speciali", "The internal senses in particular", ""]]}, {"g": "Biologia et Psychologia · Tract. III, Q. III — De sensatione", "vol": "psych", "items": [["v3-3-3-1", "Art. 1", "De sensatione secundum respectum physiologicum", "Sensation considered physiologically", "263"], ["v3-3-3-2", "Art. 2", "De sensatione secundum respectum philosophicum", "Sensation considered philosophically", ""]]}, {"g": "Biologia et Psychologia · Tract. III, Q. IV — De facultatibus sensitivis appetitivis", "vol": "psych", "items": [["v3-3-4-1", "Art. 1", "De ipso appetitu", "Appetite itself", ""], ["v3-3-4-2", "Art. 2", "De motibus appetitus, seu passionibus", "The movements of appetite: the passions", "288"], ["v3-3-4-3", "Art. 3", "Quædam quæsita circa appetitum et passiones", "Questions on appetite and the passions", ""]]}, {"g": "Biologia et Psychologia · Tract. III, Q. V — De potentia locomotiva", "vol": "psych", "items": [["v3-3-5-1", "Art. 1", "De ipsa potentia locomotiva", "The power of locomotion", "304"], ["v3-3-5-2", "Art. 2", "De facultate vocali", "The faculty of speech", ""]]}, {"g": "Biologia et Psychologia · Tract. III, Q. VI — De quibusdam facultatum affectionibus", "vol": "psych", "items": [["v3-3-6-1", "Art. 1", "De somno et somnio", "Sleep and dreams", "314"], ["v3-3-6-2", "Art. 2", "De hypnotismo", "Hypnotism", "320"], ["v3-3-6-3", "Art. 3", "De facultatum aberrationibus", "Disorders of the faculties", ""]]}];
+const SOURCES={"hugon": {"s": "Hugon, Cosmologia", "full": "Édouard Hugon O.P., Cursus Philosophiæ Thomisticæ, vol. II: Philosophia Naturalis, Prima Pars: Cosmologia. Paris: Lethielleux. Scan and OCR text retrieved from archive.org (items 'cursus-philosophiae-thomisticae-hugon' and 'HugonIIPhilosophiaNaturalisCosmologa'). Page numbers are Hugon's printed pages."}, "lake": {"s": "Lake, Enhanced Oil Recovery", "full": "Larry W. Lake, Enhanced Oil Recovery. Prentice Hall. (Project file; all eleven chapters are mapped in the Lake tab.)"}, "dai": {"s": "Dai et al., Principles of EOR", "full": "Caili Dai, Qing You, Mingwei Zhao, Guang Zhao, Fulin Zhao, Principles of Enhanced Oil Recovery. Springer / China University of Petroleum Press, 2023. (Project file.)"}, "guibert": {"s": "Guibert et al. 2016", "full": "R. Guibert, P. Horgue, G. Debenest, M. Quintard, 'A Comparison of Various Methods for the Numerical Evaluation of Porous Media Permeability Tensors from Pore-Scale Geometry', Math Geosci 48 (2016) 329–347. (Project file.)"}, "tang": {"s": "Tang & McDonough 2016", "full": "T. Tang, J. M. McDonough, 'A theoretical model for the porosity–permeability relationship', Int. J. Heat and Mass Transfer 103 (2016) 984–996. (Project file.)"}, "bernabe": {"s": "Bernabé, Brace & Evans 1982", "full": "Y. Bernabé, W. F. Brace, B. Evans, 'Permeability, porosity and pore geometry of hot-pressed calcite', Mechanics of Materials 1 (1982) 173–183. (Project file.)"}, "vongonten": {"s": "Von Gonten & Osoba (SPE)", "full": "W. D. Von Gonten, J. S. Osoba, 'A Method of Predicting Saturation Exponents in Logging', SPE preprint. (Project file.)"}, "vaughan": {"s": "Vaughan, Life of St Thomas", "full": "R. B. Vaughan, The Life and Labours of Saint Thomas of Aquin. (Project file; OCR text.)"}, "qt": {"s": "The Quantum Thomist", "full": "'Is Thomism really refuted by modern science?' and 'Further Response', The Quantum Thomist (blog), 2021. (Project files I and II.) Quoted in bridge notes on efficient cause and on act and potency."}, "jena": {"s": "Jena & Gupta", "full": "A. Jena, K. Gupta, 'A Novel Mercury Free Technique for Determination of Pore Volume, Pore Size and Liquid Permeability', Porous Materials, Inc. (Project file.)"}, "spe197": {"s": "Bamber & Evans (SPE, 1967)", "full": "C. L. Bamber, J. R. Evans Jr., 'φ-k Log (Permeability Definition from Acoustic Amplitude and Porosity Logs)', SPE preprint, Midway USA Oil and Gas Symposium, Wichita, 1967. (Project file; its OCR text is rough.)"}, "unused": {"s": "Not yet quoted", "full": "Hugon's Logica (vol. I), which the Cosmologia cites for degrees of abstraction, integral parts and method."}};
+const VERIFY={"n": 284, "total": 286, "flags": [{"id": "Prol. III", "score": 74, "why": "The Greek word μικρόκοσμος is garbled in both OCRs; the Latin around it matches."}, {"id": "Art. 1, n. VI", "score": 75, "why": "A page break and running head fall inside the sentence in the scan (pp. 12–13); the wording on either side matches."}], "an": 68, "ln": 38};
+const WHO={"aquinas": {"n": "St Thomas Aquinas", "d": "c. 1225–1274", "id": "Dominican friar, the 'Angelic Doctor' (Hugon's Angelicus, D. Thomas). The Cursus is written as a preparation for his theology, and he is the authority Hugon quotes most."}, "gregory": {"n": "St Gregory the Great", "d": "c. 540–604", "id": "Pope and Doctor of the Church. Hugon quotes his homily on the Ascension."}, "boethius": {"n": "Boethius", "d": "c. 480–524", "id": "Roman statesman and Christian philosopher, author of the Consolation of Philosophy, from which Hugon's two lines come."}, "jst": {"n": "John of St Thomas", "d": "1589–1644", "id": "Portuguese Dominican (João Poinsot), author of the Cursus Philosophicus Thomisticus. One of the classical commentators Hugon follows on the structure of Natural Philosophy."}, "banez": {"n": "Domingo Báñez", "d": "1528–1604", "id": "Dominican of Salamanca, commentator on the First Part of the Summa."}, "cajetan": {"n": "Cajetan (Thomas de Vio)", "d": "1469–1534", "id": "Dominican cardinal, the standard commentator on the Summa Theologiae."}, "albert": {"n": "St Albert the Great", "d": "c. 1200–1280", "id": "Dominican, teacher of St Thomas, known for his works on natural things."}, "pesch": {"n": "Tilmann Pesch, S.J.", "d": "1836–1899", "id": "German Jesuit, author of a Latin Philosophia Naturalis that Hugon uses as a source for modern systems."}, "abelard": {"n": "Peter Abelard", "d": "1079–1142", "id": "Parisian master. Hugon mentions him only for a proposition condemned at the Council of Sens and by Innocent II."}, "medpan": {"n": "Eriugena, Amalric and David of Dinant", "d": "9th–13th c.", "id": "John Scotus Eriugena (9th c.), Amalric of Bena, whom Hugon calls 'of Chartres' (d. c. 1206), and David of Dinant (fl. c. 1200): three medieval names Hugon lists among the pantheists."}, "scotus": {"n": "Bl. John Duns Scotus and Gabriel Vásquez", "d": "c. 1266–1308; 1549–1604", "id": "The Franciscan 'Subtle Doctor' and a Spanish Jesuit. Hugon names them together as opponents on one point about the relation of creature to Creator."}, "lombard": {"n": "Peter Lombard, Durandus, Suárez and others", "d": "12th–17th c.", "id": "Peter Lombard (d. 1160), author of the Sentences; Durandus of Saint-Pourçain (d. 1334); the Jesuits Suárez, Vásquez, Arriaga and Hurtado. Hugon lists them as allowing that a creature might create instrumentally by God's absolute power."}, "avicenna": {"n": "Avicenna (Ibn Sina)", "d": "980–1037", "id": "Persian philosopher and physician. Not a theologian in Hugon's sense; quoted through St Thomas as the classic source of creation by intermediaries."}, "rosmini": {"n": "Rosmini, Günther and Gioberti", "d": "19th c.", "id": "Antonio Rosmini (1797–1855), Anton Günther (1783–1863) and Vincenzo Gioberti (1801–1852): three Catholic priest-philosophers whose accounts of creation Hugon judges to lean toward pantheism."}, "leibniz": {"n": "Leibniz and Fénelon", "d": "1646–1716; 1651–1715", "id": "Leibniz (with Wolff) is the source of optimism, the view that God had to make the best world. Fénelon, archbishop of Cambrai, is cited in Hugon's footnote for his refutation of Malebranche on the same point."}, "council": {"n": "The Vatican Council and Lateran IV", "d": "1869–70; 1215", "id": "Hugon quotes the constitution and canons of the Vatican Council on God the Creator, which confirm and enlarge the definition of the Fourth Lateran Council."}, "ovid": {"n": "Ovid, Lucan, Cicero and Seneca", "d": "1st c. BC – 1st c. AD", "id": "Latin poets (Ovid, Lucan) and philosophers (Cicero, Seneca) whom Hugon quotes as pagan witnesses to the tradition of a final conflagration of the world."}, "aristotle": {"n": "Aristotle", "d": "384–322 BC", "id": "Greek philosopher, author of the Physics and On Generation and Corruption, from which the doctrine of matter and form and the definition of first principles come. St Thomas wrote commentaries on both."}, "bernard": {"n": "Claude Bernard", "d": "1813–1878", "id": "French physiologist, founder of experimental medicine. Hugon quotes his description of life as a kind of creation."}, "duhem": {"n": "Pierre Duhem", "d": "1861–1916", "id": "French physicist and historian of science, author of Le mixte et la combinaison chimique (1902), who argued that the physics of his day was moving toward an Aristotelian form."}, "augustine": {"n": "St Augustine", "d": "354–430", "id": "Bishop of Hippo and Doctor of the Church. Book XII of the Confessions, on the 'formless matter' of Genesis 1:2, is Hugon's main patristic witness for prime matter."}, "suarez": {"n": "Francisco Suárez, S.J.", "d": "1548–1617", "id": "Spanish Jesuit, author of the Disputationes metaphysicae. He held that prime matter has a partial existence of its own and that matter and form are joined by a 'substantial mode', both of which Hugon rejects with the Thomists."}, "goudin": {"n": "Antoine Goudin, O.P.", "d": "1639–1695", "id": "French Dominican, author of a widely used Thomist Philosophia (Logic, Physics, Metaphysics, Ethics) that Hugon often follows on questions of natural philosophy."}, "salm": {"n": "The Salmanticenses (Discalced Carmelites of Salamanca)", "d": "17th century", "id": "Authors of the Cursus philosophicus and Cursus theologicus of Salamanca, a collective Thomist commentary that Hugon follows on individuation."}, "berthelot": {"n": "Marcellin Berthelot", "d": "1827–1907", "id": "French chemist, pioneer of organic synthesis and a leading positivist, whom Hugon cites on the limits of chemistry in producing living structures."}};
+const AUTH="@@CURSUS:raw:data/natural/authorities.json@@";
+const LAKE="@@CURSUS:raw:data/natural/lake.json@@";
+const KINDS={def:"definitio",div:"divisio",con:"conclusio",arg:"argumentum",obj:"objectio et responsio",err:"error / systema",hist:"historia",nota:"nota",user:"added by you"};
+const KIND_EN={def:"definition",div:"division",con:"conclusion",arg:"argument",obj:"objection and reply",err:"error or system refuted",hist:"history",nota:"note",user:"your addition"};
+const STAT=[["","Not started"],["prog","In progress"],["rev","Reviewed"],["done","Mastered"]];
+const KEY="hugon-natphil-v1";
+let state={st:{},sk:{},nt:{},dt:{},hx:[],cu:[],t:0};
+let shut=new Set(), sel=null, dbdoc=null, saveTimer=null, remoteOK=false;
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function all(){ return ENTRIES.concat(state.cu.map(c=>Object.assign({kind:"user",pg:"",pe:"",pd:"",ps:"",pl:"",tr:"",ex:"",lim:"",en:""},c))); }
+function byId(){ const m={}; all().forEach(e=>m[e.id]=e); return m; }
+
+/* ---------- persistence ---------- */
+function loadLocal(){ try{ const r=localStorage.getItem(KEY); if(r){ const o=JSON.parse(r); if(o&&typeof o==="object") state=Object.assign(state,o); } }catch(e){} }
+function saveLocal(){ try{ localStorage.setItem(KEY,JSON.stringify(state)); return true; }catch(e){ return false; } }
+function setSave(msg){ $("#save").textContent=msg; }
+function queueSave(){
+  state.t=Date.now();
+  const okL=saveLocal();
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(async()=>{
+    if(dbdoc){
+      try{ await dbdoc.set({json:JSON.stringify(state),t:state.t}); remoteOK=true; setSave("Saved to your account"); return; }
+      catch(e){ remoteOK=false; }
+    }
+    setSave(okL?"Saved on this device":"Not saved: storage unavailable");
+  },700);
+}
+async function initRemote(){
+  try{
+    if(!window.claude||!window.claude.use) return;
+    const [db,user]=await Promise.all([window.claude.use("db"),window.claude.use("user")]);
+    if(!db||!user) return;
+    const id=await user.id(); if(!id) return;
+    dbdoc=db.collection("data/users/"+id).doc("natphil");
+    const snap=await dbdoc.get();
+    if(snap.exists){
+      const d=snap.data();
+      if(d&&d.json&&(d.t||0)>=(state.t||0)){ try{ state=Object.assign({st:{},sk:{},nt:{},dt:{},hx:[],cu:[],t:0},JSON.parse(d.json)); const m=migrate(); saveLocal(); renderAll(); if(m) queueSave(); }catch(e){} }
+      else if((state.t||0)>(d&&d.t||0)){ queueSave(); }
+    } else if(state.t){ queueSave(); }
+    remoteOK=true; setSave("Saved to your account");
+  }catch(e){ /* stay local */ }
+}
+
+const MIG={"o-1-2-1": "S4", "o-1-2-2": "S5", "o-1-2-3": "S6", "o-1-2-4": "S7", "o-1-2-5": "S8", "o-1-3-1": "S9", "o-1-3-2": "S10", "o-1-3-3": "S11", "o-2-1-1": "S12", "o-2-1-2": "S13", "o-2-1-3": "S14", "o-2-1-4": "S15", "o-2-2-1": "S16", "o-2-2-2": "S17", "o-2-2-3": "S18", "o-2-2-4": "S19", "o-2-2-5": "S20", "o-2-3-1": "S21", "o-2-3-2": "S22", "o-2-3-3": "S23", "o-2-3-4": "S24", "o-2-3-5": "S25", "o-2-3-6": "S26", "o-2-3-7": "S27", "o-2-4-1": "S28", "o-2-4-2": "S29", "o-3-1-1": "S30", "o-3-1-2": "S31", "o-3-1-3": "S32", "o-3-2-1": "S33", "o-3-2-2": "S34", "o-3-2-3": "S35", "o-3-3-1": "S36", "o-3-3-2": "S37", "v3-1-1-1": "S38", "v3-1-1-2": "S39", "v3-1-1-3": "S40", "v3-1-2-1": "S41", "v3-1-2-2": "S42", "v3-1-2-3": "S43", "v3-1-3-1": "S44", "v3-1-3-2": "S45", "v3-1-3-3": "S46"};
+function migrate(){
+  let ch=false; if(!state.sk||typeof state.sk!=="object") state.sk={}; if(!state.st) state.st={};
+  if(!state.dt||typeof state.dt!=="object") state.dt={}; if(!Array.isArray(state.hx)) state.hx=[]; if(!state.nt) state.nt={}; if(!Array.isArray(state.cu)) state.cu=[];
+  /* older saves kept "skipped in class" as one of the statuses; it is now its own flag */
+  Object.keys(state.st).forEach(id=>{ if(state.st[id]==="skip"){ state.sk[id]=true; delete state.st[id]; ch=true; } });
+  Object.keys(MIG).forEach(o=>{ const v=state.st[o], k=state.sk[o]; if(!v&&!k) return;
+    const od=state.dt[o]||{};
+    ENTRIES.filter(e=>e.sec===MIG[o]).forEach(e=>{ if(v&&!state.st[e.id]){ state.st[e.id]=v; if(od.s) setDate(e.id,"s",od.s); } if(k){ if(!state.sk[e.id]&&od.k) setDate(e.id,"k",od.k); state.sk[e.id]=true; } });
+    delete state.st[o]; delete state.sk[o]; delete state.dt[o]; ch=true; });
+  return ch;
+}
+/* ---------- dates ---------- */
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const p2=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());
+const today=()=>ymd(new Date());
+const okDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||"");
+function fmtDate(s){ if(!okDate(s)) return ""; const a=s.split("-"); return (+a[2])+" "+MON[+a[1]-1]+" "+a[0]; }
+function ago(s){
+  if(!okDate(s)) return "no date recorded";
+  const a=s.split("-"), d=new Date(+a[0],+a[1]-1,+a[2],12), n=new Date(); n.setHours(12,0,0,0);
+  const k=Math.round((n-d)/864e5);
+  if(k===0) return "today"; if(k===1) return "yesterday"; if(k>1) return k+" days ago"; if(k===-1) return "tomorrow"; return "in "+(-k)+" days";
+}
+function setDate(id,f,v){ const o=state.dt[id]=state.dt[id]||{}; if(okDate(v)) o[f]=v; else delete o[f]; if(!Object.keys(o).length) delete state.dt[id]; }
+function getDate(id,f){ return (state.dt[id]||{})[f]||""; }
+function logHx(id,w,a,b){
+  const now=Date.now(), last=state.hx[state.hx.length-1];
+  if(w==="n"&&last&&last.w==="n"&&last.id===id&&ymd(new Date(last.t))===ymd(new Date(now))){ last.t=now; return; }
+  state.hx.push({t:now,id,w,a:a==null?"":String(a),b:b==null?"":String(b)});
+  if(state.hx.length>800) state.hx.splice(0,state.hx.length-800);
+}
+const statLabel=v=>(STAT.find(x=>x[0]===v)||STAT[0])[1];
+const OUTL={}; OUTLINE.forEach(G=>G.items.forEach(([id,ref,la])=>{ OUTL[id]=G.g.split(" — ")[0]+", "+ref+": "+la; }));
+function labelOf(id,m){ if(String(id).slice(0,3)==="sg:"){ const n=id.slice(3); return n==="mock"?"Study guide":"Study guide Q"+n+(SGQ[n]?" ("+sgPlain(SGQ[n].q).trim()+")":""); } const e=(m||byId())[id]; return e?e.ref+": "+e.la:(OUTL[id]||""); }
+function dateCtl(id,f,pfx){
+  const has=f==="s"?!!state.st[id]:!!state.sk[id], v=getDate(id,f);
+  if(!has) return "";
+  const cap=f==="s"?"Status set on":"Skipped on";
+  return `<label class="dl">${cap}<input type="date" class="dinput" id="${pfx}-${f}-${esc(id)}" data-dt="${esc(id)}" data-f="${f}" value="${esc(v)}" max="${today()}"><span class="ago" data-ago="${esc(id)}:${f}">${esc(ago(v))}</span></label>`;
+}
+function syncDate(id,f,skip){
+  const v=getDate(id,f);
+  document.querySelectorAll(".dinput").forEach(i=>{ if(i!==skip&&i.dataset.dt===id&&i.dataset.f===f) i.value=v; });
+  document.querySelectorAll(".ago").forEach(s=>{ if(s.dataset.ago===id+":"+f) s.textContent=ago(v); });
+}
+function hxText(h){
+  const d=x=>fmtDate(x)||"no date";
+  switch(h.w){
+    case "s": return "Status changed from "+statLabel(h.a)+" to "+statLabel(h.b);
+    case "k": return h.b==="1"?"Marked skipped in class":"Skipped in class removed";
+    case "n": return "Notes edited";
+    case "ds": return h.b?(h.a?"Status date moved from "+d(h.a)+" to "+d(h.b):"Status date set to "+d(h.b)):"Status date removed";
+    case "dk": return h.b?(h.a?"Skipped date moved from "+d(h.a)+" to "+d(h.b):"Skipped date set to "+d(h.b)):"Skipped date removed";
+    case "add": return "Entry added";
+    case "del": return "Entry deleted";
+    case "qs": return "Study-guide status changed from "+qStatLabel(h.a)+" to "+qStatLabel(h.b);
+    case "mock": return "Study-guide mock: "+h.a+" of "+h.b;
+  }
+  return "Changed";
+}
+function hxLine(h,m,withName){
+  const t=new Date(h.t), nm=withName?(labelOf(h.id,m)||h.a||h.id):"";
+  return `<li><time>${p2(t.getHours())}:${p2(t.getMinutes())}</time><span>${withName?`<b>${esc(h.w==="del"?(h.a||h.id):nm)}.</b> `:""}${esc(hxText(h))}</span></li>`;
+}
+const VERSIONS=[["17 Nov 2026", "Cosmology Study Guide (revised 2021/22) added as a Study guide tab: all 152 questions with the guide’s answers, each tied to the tracker entries it covers; questions 1–65 marked as the 1st-trimester exam set, with practice, mock exams, statuses, notes and an exam-date countdown"], ["23 Oct 2026", "Biologia et Psychologia, Tract. I mapped (life, its principle, the vegetative and sensitive soul), 20 entries; first references from your petroleum library added (Prolegomena to Tract. I, Q. II, Art. 1)"], ["22 Oct 2026", "Cosmologia completed: Tract. III (nature, motion, art and violence, laws of nature, miracles, the end of nature, evolutionism), 28 new entries"], ["22 Oct 2026", "Tract. II completed: Q. III Arts. 1–7 (quantity, continuum, place, space and void, duration, time, qualities) and Q. IV (individuation), 43 new entries"], ["8 Oct 2026", "Dates tab added: every label is dated, dates can be edited, and changes are logged."], ["6 Oct 2026", "Lake's Enhanced Oil Recovery mapped chapter by chapter."], ["6 Oct 2026", "Authorities Hugon cites added to entries, with the Authorities tab."], ["6 Oct 2026", "Skipped in class made a separate label, independent of status."], ["Between 2 and 6 Oct 2026", "Question II, on the true origin of the world, mapped (53 entries)."], ["2 Oct 2026", "First version: Prolegomena to the end of De pantheismo (67 entries), Recovery and Dependencies tabs."]];
+function renderDateTable(){
+  const m=byId(), order=all().map(e=>e.id).concat(Object.keys(OUTL));
+  let ids=order.filter(id=>state.st[id]||state.sk[id]);
+  const key=id=>{ const o=state.dt[id]||{}; const a=[state.st[id]?o.s:"",state.sk[id]?o.k:""].filter(Boolean).sort(); return a.length?a[a.length-1]:""; };
+  const mode=$("#dsort").value;
+  if(mode!=="text"){ const pos={}; ids.forEach((id,i)=>pos[id]=i);
+    ids.sort((x,y)=>{ const a=key(x), b=key(y); if(!a&&!b) return pos[x]-pos[y]; if(!a) return 1; if(!b) return -1; if(a===b) return pos[x]-pos[y]; return mode==="new"?(a<b?1:-1):(a<b?-1:1); }); }
+  const undated=ids.filter(id=>(state.st[id]&&!getDate(id,"s"))||(state.sk[id]&&!getDate(id,"k"))).length;
+  const days=new Set(state.hx.map(h=>ymd(new Date(h.t)))), last=state.hx[state.hx.length-1];
+  let sum=ids.length?`${ids.length} ${ids.length===1?"entry carries":"entries carry"} a label.`:"";
+  if(undated) sum+=` ${undated} ${undated===1?"has":"have"} a label with no date, because ${undated===1?"it was":"they were"} set before dates were recorded. Add the date below if you know it.`;
+  if(last){ const t=new Date(last.t); sum+=` Last change ${ago(ymd(t))} at ${p2(t.getHours())}:${p2(t.getMinutes())}. ${state.hx.length} ${state.hx.length===1?"change":"changes"} logged over ${days.size} ${days.size===1?"day":"days"}.`; }
+  $("#dsum").textContent=sum.trim();
+  $("#dtable").innerHTML=ids.map(id=>{
+    const nm=labelOf(id,m)||id;
+    return `<div class="drow"><div class="dname">${m[id]?`<button class="chip" data-go="${esc(id)}">${esc(nm)}</button>`:`<span class="note">${esc(nm)}</span>`}</div>
+      <div class="dpair"><div>${state.st[id]?`<div class="dstat">${esc(statLabel(state.st[id]))}</div>${dateCtl(id,"s","t")}`:`<span class="note">No status</span>`}</div>
+      <div>${state.sk[id]?`<div class="dstat">Skipped in class</div>${dateCtl(id,"k","t")}`:`<span class="note">Not skipped</span>`}</div></div></div>`;
+  }).join("")||`<p class="note">Nothing is labelled yet. Set a status or mark an entry skipped in class in the Tracker tab, and it appears here with its date.</p>`;
+}
+function renderHx(){
+  const m=byId(), rows=state.hx.slice().reverse().slice(0,300), by={}, keys=[];
+  rows.forEach(h=>{ const k=ymd(new Date(h.t)); if(!by[k]){ by[k]=[]; keys.push(k); } by[k].push(h); });
+  const total={}; state.hx.forEach(h=>{ const k=ymd(new Date(h.t)); total[k]=(total[k]||0)+1; });
+  $("#dlog").innerHTML=keys.map(k=>`<h3>${esc(fmtDate(k))}<small>${esc(ago(k))}, ${total[k]} ${total[k]===1?"change":"changes"}</small></h3><ul class="hx">${by[k].map(h=>hxLine(h,m,true)).join("")}</ul>`).join("")
+    ||`<p class="note">No changes logged yet. From now on, each status change, skipped label, date edit and notes edit is listed here by day.</p>`;
+}
+function renderDates(){ renderDateTable(); renderHx();
+  $("#dver").innerHTML=`<ul class="hx">`+VERSIONS.map(([d,x])=>`<li style="grid-template-columns:7.5rem 1fr"><time>${esc(d)}</time><span>${esc(x)}</span></li>`).join("")+`</ul>`; }
+function refreshCtl(id,focusSel){
+  document.querySelectorAll(".ctl").forEach(c=>{ if(c.dataset.ctl===id) c.outerHTML=statusSelect(id); });
+  if(focusSel){ const el=document.querySelector(focusSel); if(el) el.focus(); }
+}
+/* ---------- graph ---------- */
+function graph(){
+  const E=all(), ids=new Set(E.map(e=>e.id)), up={}, down={};
+  E.forEach(e=>{ up[e.id]=(e.d||[]).filter(x=>ids.has(x)&&x!==e.id); down[e.id]=down[e.id]||[]; });
+  E.forEach(e=>up[e.id].forEach(p=>{ (down[p]=down[p]||[]).push(e.id); }));
+  return {E,up,down};
+}
+function closure(start,adj){ const seen=new Set(), st=[...start]; while(st.length){ const x=st.pop(); (adj[x]||[]).forEach(y=>{ if(!seen.has(y)){ seen.add(y); st.push(y); } }); } return seen; }
+function depth(g){ const memo={}; const f=(id,trail)=>{ if(memo[id]!=null) return memo[id]; if(trail.has(id)) return 0; trail.add(id); const v=g.up[id].length?1+Math.max(...g.up[id].map(p=>f(p,trail))):0; trail.delete(id); return memo[id]=v; }; g.E.forEach(e=>f(e.id,new Set())); return memo; }
+
+/* ---------- render: strip log ---------- */
+function renderLog(){
+  const g=graph(), E=g.E, m=byId();
+  const ups=sel?closure([sel],g.up):new Set(), downs=sel?closure([sel],g.down):new Set();
+  const dead=shut.size?new Set([...shut,...closure([...shut],g.down)]):new Set();
+  let last=null, h="";
+  E.forEach(e=>{
+    const s=state.st[e.id]||"", k=!!state.sk[e.id]; const cls=[s?"s-"+s:"", k?"sk":"", e.sec!==last&&last!==null?"secstart":"", sel===e.id?"hit":"", ups.has(e.id)?"up":"", downs.has(e.id)?"down":"", dead.has(e.id)?"dead":""].join(" ");
+    last=e.sec;
+    h+=`<button class="${cls}" data-go="${esc(e.id)}" title="${esc(e.ref+": "+e.la)}" aria-label="${esc(e.ref+", "+e.la+", "+(STAT.find(x=>x[0]===s)||STAT[0])[1]+(k?", skipped in class":""))}"></button>`;
+  });
+  $("#log").innerHTML=h;
+  const c={}; let nsk=0; E.forEach(e=>{ const s=state.st[e.id]||""; c[s]=(c[s]||0)+1; if(state.sk[e.id]) nsk++; });
+  const covered=(c.rev||0)+(c.done||0);
+  const oids=Object.keys(OUTL), om=oids.filter(id=>state.st[id]||state.sk[id]).length;
+  $("#count").textContent=`${covered} of ${E.length} reviewed or mastered, ${c.prog||0} in progress, ${nsk} skipped in class`+(oids.length?` · ${om} of ${oids.length} unmapped articles marked`:"");
+}
+
+/* ---------- render: tracker ---------- */
+function statusSelect(id){
+  const cur=state.st[id]||"";
+  return `<div class="ctl" data-ctl="${esc(id)}"><select class="status" id="st-${esc(id)}" data-st="${esc(id)}" aria-label="Status">${STAT.map(([v,l])=>`<option value="${v}"${v===cur?" selected":""}>${l}</option>`).join("")}</select>${dateCtl(id,"s","c")}<button type="button" class="skipbtn" id="sk-${esc(id)}" data-sk="${esc(id)}" aria-pressed="${state.sk[id]?"true":"false"}"><i></i>Skipped in class</button>${dateCtl(id,"k","c")}</div>`;
+}
+function srcLine(ps,pl){ if(!ps) return ""; const s=SOURCES[ps]; return `<div class="cite">${esc(s?s.s:ps)}${pl?", "+esc(pl):""}</div>`; }
+function libN(L){ if(!L||!L.length) return ""; return `<h4>From your petroleum library</h4>`+L.map(r=>`<div class="auth lib"><div class="cite">${esc(r.t)}${r.pg?", "+esc(r.pg):""}</div>${r.q?`<blockquote class="pe">${esc(r.q)}</blockquote>`:""}<p>${esc(r.how)}</p><div class="note libpath">${esc(r.path||"")}</div></div>`).join(""); }
+function entryHTML(e,m,g){
+  const s=state.st[e.id]||"", open=openSet.has(e.id);
+  const depchips=(g.up[e.id]||[]).map(d=>`<button class="chip" data-go="${esc(d)}">${esc(m[d].ref)}: ${esc(m[d].la)}</button>`).join("");
+  const sup=(g.down[e.id]||[]).map(d=>`<button class="chip" data-go="${esc(d)}">${esc(m[d].ref)}: ${esc(m[d].la)}</button>`).join("");
+  let body="";
+  if(open){
+    body=`<div class="ebody"><div class="ecols"><div class="ec">`+
+    (e.q?`<h4>Hugon's text${e.pg?" (p. "+esc(e.pg)+")":""}</h4><blockquote lang="la">${esc(e.q)}</blockquote>`:"")+
+    (e.tr?`<div class="tr">${esc(e.tr)}</div>`:"")+
+    (e.ex?`<h4>What Hugon is saying</h4><p>${esc(e.ex)}</p>`:"")+
+    (AUTH[e.id]?`<h4>Authorities Hugon cites here</h4>`+AUTH[e.id].map(a=>`<div class="auth"><button class="who" data-who="${esc(a.w)}">${esc(WHO[a.w].n)}</button><div class="cite">${esc(a.c)}</div>`+
+      (a.q?`<blockquote lang="la">${esc(a.q)}</blockquote><div class="tr">${esc(a.tr)}</div>`:"")+
+      `<h5>What it adds</h5><p>${esc(a.say)}</p><h5>Engineering connection</h5><p>${esc(a.eng)}</p></div>`).join(""):"")+
+    `</div><div class="ec">`+(e.pe?`<h4>Petroleum term: ${esc(e.pe)}</h4>`:"")+
+    (e.pd?`<blockquote class="pe">${esc(e.pd)}</blockquote>${srcLine(e.ps,e.pl)}`:"")+
+    (e.br?`<h4>How the one illustrates the other</h4><p>${esc(e.br)}</p>`:"")+
+    (e.lim?`<h4>Where the analogy stops</h4><p class="lim">${esc(e.lim)}</p>`:"")+libN(LIB.e[e.id])+
+    (LAKEBY[e.id]?`<h4>Also in Lake's Enhanced Oil Recovery</h4>`+LAKEBY[e.id].map(x=>`<div class="auth lk"><button class="who" data-lake="${esc(x.ch)}">Ch. ${esc(x.ch)}: ${esc(x.t)}</button><div class="cite">${esc(x.it.loc)}</div><blockquote class="pe">${esc(x.it.q)}</blockquote><p>${esc(x.it.how)}</p></div>`).join(""):"")+
+    `</div></div>`+(SGBY[e.id]?`<h4>Study-guide questions on this entry</h4><div class="deps">${SGBY[e.id].map(n=>`<button class="chip" data-sgq="${n}">Q${n}${sgIn(n,"tri1")?" · 1st trimester":""}: ${esc(sgPlain(SGQ[n].q))}</button>`).join("")}</div>`:"")+`<h4>Rests on</h4><div class="deps">${depchips||'<span class="note">Nothing earlier; a starting point.</span>'}</div>`+
+    `<h4>Supports</h4><div class="deps">${sup||'<span class="note">Nothing yet.</span>'}</div>`+
+    `<h4>Your notes</h4><textarea id="nt-${esc(e.id)}" data-nt="${esc(e.id)}" placeholder="Class notes, questions, a better analogy">${esc(state.nt[e.id]||"")}</textarea>`+
+    `<div class="cite" data-nd="${esc(e.id)}">${getDate(e.id,"n")?"Notes last edited "+esc(fmtDate(getDate(e.id,"n")))+", "+esc(ago(getDate(e.id,"n"))):""}</div>`+
+    (()=>{ const hs=state.hx.filter(h=>h.id===e.id).slice(-8).reverse(); return `<h4>Changes to this entry</h4>`+(hs.length?`<ul class="hx">${hs.map(h=>`<li style="grid-template-columns:6.4rem 1fr"><time>${esc(fmtDate(ymd(new Date(h.t))))}</time><span>${esc(hxText(h))}</span></li>`).join("")}</ul>`:`<p class="note">None logged yet.</p>`); })()+
+    `<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-dep="${esc(e.id)}">Show in dependency map</button>${e.kind==="user"?`<button class="btn sm" data-del="${esc(e.id)}">Delete this entry</button>`:""}<span class="note">id: ${esc(e.id)}</span></div>`+
+    `</div>`;
+  }
+  return `<article class="entry ${s?"s-b-"+s:""} ${state.sk[e.id]?"sk":""} ${open?"open":""}" id="e-${esc(e.id)}">
+    <div class="ehead">
+      <button class="ttl" data-open="${esc(e.id)}" aria-expanded="${open}">
+        <span class="ref">${esc(e.ref)}${e.pg?", p. "+esc(e.pg):""}<span class="kind" title="${esc(KIND_EN[e.kind]||"")}">${esc(KINDS[e.kind]||e.kind)}</span><span class="sktag">skipped in class</span></span>
+        <span class="la" lang="la">${esc(e.la)}</span>
+        <span class="en">${esc(e.en||"")}</span>${e.pe&&e.kind!=="user"&&e.ps?`<span class="en">Reservoir picture: ${esc(e.pe)}</span>`:""}${SGBY[e.id]?`<span class="en">Study guide: Q${SGBY[e.id].join(", Q")}</span>`:""}${AUTH[e.id]?`<span class="en">Cites: ${esc([...new Set(AUTH[e.id].map(a=>WHO[a.w].n))].join("; "))}</span>`:""}${LAKEBY[e.id]?`<span class="en">Lake: ${esc([...new Set(LAKEBY[e.id].map(x=>"ch. "+x.ch))].join(", "))}</span>`:""}
+      </button>
+      ${statusSelect(e.id)}
+    </div>${body}</article>`;
+}
+const openSet=new Set();
+function renderList(){
+  const g=graph(), m=byId(), q=$("#q").value.trim().toLowerCase(), fs=$("#fs").value, fk=$("#fk").value, fx=$("#fx").value;
+  let h="";
+  SECTIONS.forEach(S=>{
+    const items=g.E.filter(e=>e.sec===S.id).filter(e=>{
+      if(fs!=="*" && (state.st[e.id]||"")!==fs) return false;
+      if(fx!=="*" && (state.sk[e.id]?"1":"0")!==fx) return false;
+      if(fk!=="*" && e.kind!==fk) return false;
+      if(q){ const hay=[e.ref,e.la,e.en,e.q,e.tr,e.ex,e.pe,e.pd,e.br,state.nt[e.id]].concat((AUTH[e.id]||[]).map(a=>[WHO[a.w].n,a.c,a.q,a.tr,a.say,a.eng].join(" "))).concat((LAKEBY[e.id]||[]).map(x=>[x.t,x.it.q,x.it.how].join(" "))).join(" ").toLowerCase(); if(!hay.includes(q)) return false; }
+      return true;
+    });
+    if(!items.length) return;
+    h+=`<h2 id="${S.id}"><span lang="la">${esc(S.la)}</span><small>${esc(S.ref)}, pp. ${esc(S.pg)}. ${esc(S.en)}</small></h2>`;
+    h+=items.map(e=>entryHTML(e,m,g)).join("");
+  });
+  $("#list").innerHTML=h||`<p class="note">Nothing matches. Clear the search or filters.</p>`;
+}
+function renderOutline(){
+  $("#outline").innerHTML=OUTLINE.map(G=>`<h3 lang="la">${esc(G.g)}</h3>`+G.items.map(([id,ref,la,en,pg])=>
+    `<div class="orow ${state.sk[id]?"sk":""}"><div><span class="ref">${esc(ref)}${pg?", p. "+esc(pg):""}<span class="sktag">skipped in class</span></span><span class="la" lang="la">${esc(la)}</span><span class="en">${esc(en)}</span></div>${statusSelect(id)}</div>`).join("")).join("");
+}
+
+/* ---------- render: recovery ---------- */
+function renderRec(){
+  const m=byId(); let h="", grp="";
+  REC.forEach(r=>{
+    if(r.grp!==grp){ grp=r.grp; h+=`<h2>${esc(grp)}</h2>`; }
+    h+=`<div class="card"><h3>${esc(r.t)}</h3><blockquote class="pe">${esc(r.def)}</blockquote>${srcLine(r.ps,r.pl)}`+
+      (r.def2?`<blockquote class="pe" style="margin-top:6px">${esc(r.def2)}</blockquote>${srcLine(r.ps2,r.pl2)}`:"")+
+      `<p>${esc(r.how)}</p><div class="deps">${r.h.filter(x=>m[x]).map(x=>`<button class="chip" data-go="${esc(x)}">${esc(m[x].ref)}: ${esc(m[x].la)}</button>`).join("")}</div></div>`;
+  });
+  $("#rec").innerHTML=h;
+}
+
+/* ---------- render: dependencies ---------- */
+function renderDep(){
+  const g=graph(), m=byId(), dp=depth(g);
+  const ups=sel?closure([sel],g.up):new Set(), downs=sel?closure([sel],g.down):new Set();
+  const dead=shut.size?new Set([...shut,...closure([...shut],g.down)]):new Set();
+  const cur=$("#dsel").value;
+  $("#dsel").innerHTML=`<option value="">Choose a term</option>`+g.E.map(e=>`<option value="${esc(e.id)}"${e.id===sel?" selected":""}>${esc(e.ref)}: ${esc(e.la)}</option>`).join("");
+  const max=Math.max(0,...Object.values(dp)); let h="";
+  for(let L=0;L<=max;L++){
+    const row=g.E.filter(e=>dp[e.id]===L); if(!row.length) continue;
+    h+=`<div class="lvl"><span class="n">${L}</span>`+row.map(e=>{
+      const c=["chip", e.id===sel?"sel":"", ups.has(e.id)?"up":"", downs.has(e.id)?"down":"", dead.has(e.id)?"dead":""].join(" ");
+      return `<button class="${c}" data-sel="${esc(e.id)}" title="${esc(e.la)}">${esc(e.ref.replace("Art. ","A").replace("Prol. ","Pr. ").replace("Tract. I, proem","Tr. I"))}</button>`;
+    }).join("")+`</div>`;
+  }
+  $("#levels").innerHTML=h;
+  let info="";
+  if(sel&&m[sel]){
+    const e=m[sel];
+    const list=(set)=>g.E.filter(x=>set.has(x.id)).map(x=>`<button class="chip" data-go="${esc(x.id)}">${esc(x.ref)}: ${esc(x.la)}</button>`).join("")||'<span class="note">None.</span>';
+    info+=`<div class="card"><h3 lang="la">${esc(e.la)}</h3><div class="note">${esc(e.ref)}, ${esc(KIND_EN[e.kind]||"")}, depth ${dp[sel]}</div>
+      <div class="kv"><b>Rests on (${ups.size})</b></div><div class="deps">${list(ups)}</div>
+      <div class="kv"><b>Supports (${downs.size})</b></div><div class="deps">${list(downs)}</div></div>`;
+  }
+  if(shut.size){
+    const lost=g.E.filter(x=>dead.has(x.id)&&!shut.has(x.id));
+    info+=`<div class="card" style="border-left:5px solid var(--gas)"><h3>Shut in: ${[...shut].filter(x=>m[x]).map(x=>esc(m[x].la)).join("; ")}</h3>
+      <p>${lost.length?`${lost.length} later ${lost.length===1?"entry loses":"entries lose"} support. Hugon could not state or prove them as he does without what you removed:`:"Nothing else depends on this. It is an end point of the argument so far."}</p>
+      <div class="deps">${lost.map(x=>`<button class="chip dead" data-go="${esc(x.id)}">${esc(x.ref)}: ${esc(x.la)}</button>`).join("")}</div></div>`;
+  }
+  $("#dinfo").innerHTML=info;
+  const ok=id=>["rev","done"].includes(state.st[id]||"")||!!state.sk[id];
+  const ready=g.E.filter(e=>!ok(e.id)&&g.up[e.id].every(ok));
+  $("#ready").innerHTML=ready.map(e=>`<button class="chip" data-go="${esc(e.id)}">${esc(e.ref)}: ${esc(e.la)}</button>`).join("")||'<span class="note">Everything mapped so far is covered.</span>';
+  const kc={}; g.E.forEach(e=>{ const k=kc[e.kind]=kc[e.kind]||{n:0,d:0,s:0}; k.n++; if(["rev","done"].includes(state.st[e.id]||"")) k.d++; if(state.sk[e.id]) k.s++; });
+  $("#kinds").innerHTML=`<tr><th>Kind</th><th>Meaning</th><th>Entries</th><th>Reviewed or mastered</th><th>Skipped in class</th></tr>`+Object.keys(kc).map(k=>`<tr><td lang="la">${esc(KINDS[k]||k)}</td><td>${esc(KIND_EN[k]||"")}</td><td>${kc[k].n}</td><td>${kc[k].d}</td><td>${kc[k].s}</td></tr>`).join("");
+  $("#shut").textContent=sel&&shut.has(sel)?"Restore this term":"Shut in this term";
+}
+
+/* ---------- Lake ---------- */
+const LAKEBY={};
+LAKE.forEach(c=>c.items.forEach(it=>it.h.forEach(h=>{ (LAKEBY[h]=LAKEBY[h]||[]).push({ch:c.ch,t:c.t,it}); })));
+function renderLake(){
+  const m=byId();
+  $("#lsel").innerHTML=`<option value="">Jump to a chapter</option>`+LAKE.map(c=>`<option value="${esc(c.ch)}">Ch. ${esc(c.ch)}: ${esc(c.t)}</option>`).join("");
+  $("#lake").innerHTML=LAKE.map(c=>`<h2 id="lk-${esc(c.ch)}">${esc(c.t)}<small>Lake, chapter ${esc(c.ch)}. ${esc(c.about)}</small></h2>`+
+    c.items.map(it=>`<div class="card"><div class="cite">${esc(it.loc)}</div><blockquote class="pe">${esc(it.q)}</blockquote><p>${esc(it.how)}</p><div class="deps">${it.h.filter(x=>m[x]).map(x=>`<button class="chip" data-go="${esc(x)}">${esc(m[x].ref)}: ${esc(m[x].la)}</button>`).join("")}</div></div>`).join("")).join("");
+}
+/* ---------- authorities ---------- */
+function renderWho(){
+  const m=byId(), by={};
+  Object.keys(AUTH).forEach(id=>AUTH[id].forEach(a=>{ (by[a.w]=by[a.w]||[]).push({id,a}); }));
+  const order=Object.keys(WHO).filter(k=>by[k]).sort((x,y)=>by[y].length-by[x].length);
+  $("#who").innerHTML=order.map(k=>{ const w=WHO[k];
+    return `<div class="card" id="w-${esc(k)}"><h3>${esc(w.n)}</h3><div class="note">${esc(w.d)}. Cited in ${by[k].length} ${by[k].length===1?"entry":"entries"}.</div><p>${esc(w.id)}</p>`+
+      by[k].filter(x=>m[x.id]).map(x=>`<div class="kv"><button class="chip" data-go="${esc(x.id)}">${esc(m[x.id].ref)}: ${esc(m[x.id].la)}</button><div class="cite">${esc(x.a.c)}</div>${x.a.q?`<div class="tr" lang="la" style="font-family:var(--serif);font-style:italic;font-size:1.02rem">${esc(x.a.q)}</div>`:""}</div>`).join("")+`</div>`; }).join("");
+}
+/* ---------- sources ---------- */
+function renderSrc(){
+  $("#src").innerHTML=`<h2>How the Latin was checked</h2>
+  <p>The project file holds only volume I (Logica). The Natural Philosophy is volume II, so the Cosmologia was retrieved from archive.org. Every Latin passage quoted here was compared by script against two separate OCR transcriptions of that scan. ${VERIFY.n} of ${VERIFY.total} matched at 90% or better on at least one transcription; the rest are listed below with the reason. Spelling follows Hugon's print (æ, j); obvious OCR damage was repaired by hand against the surrounding text.</p>
+  <div class="tw"><table><tr><th>Entry</th><th>Match</th><th>Remark</th></tr>${VERIFY.flags.map(f=>`<tr><td>${esc(f.id)}</td><td>${f.score}%</td><td>${esc(f.why)}</td></tr>`).join("")}</table></div>
+  <p>Lake: ${VERIFY.ln} passages in the Lake tab were checked against the text of the project's copy of Enhanced Oil Recovery and matched at 90% or better. That copy is an OCR text, so spelling damage was repaired, and section labels follow the headings as far as the OCR preserves their order.</p>
+  <p>Authorities: ${VERIFY.an} quotations of or about the authorities Hugon cites were checked against the same two transcriptions. The Latin is Hugon's wording, including where he reports an author in his own words; the entry says which. The short identifications and dates in the Authorities tab are background and are not from Hugon. Where a footnote reference is unclear in the scan, the entry says so.</p>
+  <p class="note">The English renderings and the explanations are working paraphrases made for study, not a published translation. Petroleum definitions are quoted from the project files and were checked against them the same way; where a mechanism is described without a quotation, the card says so.</p>
+  <h2>Works</h2>`+Object.values(SOURCES).map(s=>`<div class="kv"><b>${esc(s.s)}.</b> ${esc(s.full)}</div>`).join("");
+}
+
+/* ---------- wiring ---------- */
+function renderAll(){ renderLog(); renderList(); renderOutline(); renderRec(); renderDep(); renderDates(); if(typeof renderSG==="function") renderSG(); }
+function show(v){ document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===v)); var ts=document.getElementById("tab-select"); if(ts&&ts.value!==v) ts.value=v; document.querySelectorAll("section.view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v)); }
+function go(id){
+  show("track"); $("#q").value=""; $("#fs").value="*"; $("#fk").value="*"; $("#fx").value="*"; openSet.add(id); renderList();
+  const el=document.getElementById("e-"+id); if(el) el.scrollIntoView({block:"start"});
+}
+document.addEventListener("click",ev=>{
+  const t=ev.target.closest("button"); if(!t) return;
+  if(t.dataset.v){ if(t.dataset.v==="dates") renderDates(); show(t.dataset.v); return; }
+  if(t.dataset.sk){ const id=t.dataset.sk, on=!state.sk[id]; if(on) state.sk[id]=true; else delete state.sk[id];
+    setDate(id,"k",on?today():""); logHx(id,"k",on?"":"1",on?"1":"");
+    const box=t.closest(".entry,.orow"); if(box) box.classList.toggle("sk",on);
+    refreshCtl(id,"#sk-"+CSS.escape(id));
+    queueSave(); renderLog(); renderDep(); renderDates(); return; }
+  if(t.dataset.go){ go(t.dataset.go); return; }
+  if(t.dataset.lake){ show("lake"); const el=document.getElementById("lk-"+t.dataset.lake); if(el) el.scrollIntoView({block:"start"}); return; }
+  if(t.dataset.who){ show("who"); const el=document.getElementById("w-"+t.dataset.who); if(el) el.scrollIntoView({block:"start"}); return; }
+  if(t.dataset.open){ const id=t.dataset.open; openSet.has(id)?openSet.delete(id):openSet.add(id); renderList(); const el=document.getElementById("e-"+id); if(el&&openSet.has(id)) el.querySelector(".ttl").focus(); return; }
+  if(t.dataset.sel){ sel=t.dataset.sel===sel?null:t.dataset.sel; renderDep(); renderLog(); return; }
+  if(t.dataset.dep){ sel=t.dataset.dep; show("dep"); renderDep(); renderLog(); window.scrollTo(0,0); return; }
+  if(t.dataset.del){
+    if(!t.dataset.armed){ t.dataset.armed="1"; t.textContent="Tap again to delete"; return; }
+    const id=t.dataset.del, nm=labelOf(id); logHx(id,"del",nm,"");
+    state.cu=state.cu.filter(c=>c.id!==id); delete state.st[id]; delete state.sk[id]; delete state.nt[id]; delete state.dt[id]; shut.delete(id); if(sel===id) sel=null; queueSave(); renderAll(); return; }
+  if(t.id==="shut"){ if(!sel) return; shut.has(sel)?shut.delete(sel):shut.add(sel); renderDep(); renderLog(); return; }
+  if(t.id==="reset"){ shut.clear(); renderDep(); renderLog(); return; }
+});
+document.addEventListener("change",ev=>{
+  const t=ev.target;
+  if(t.dataset.st){ const id=t.dataset.st, old=state.st[id]||"", v=t.value;
+    if(v) state.st[id]=v; else delete state.st[id];
+    if(v!==old){ setDate(id,"s",v?today():""); logHx(id,"s",old,v); }
+    const art=t.closest(".entry"); if(art){ ["prog","rev","done"].forEach(x=>art.classList.remove("s-b-"+x)); if(v) art.classList.add("s-b-"+v); }
+    refreshCtl(id,"#st-"+CSS.escape(id));
+    queueSave(); renderLog(); renderDep(); renderDates(); return; }
+  if(t.dataset.dt){ const id=t.dataset.dt, f=t.dataset.f, old=getDate(id,f), v=okDate(t.value)?t.value:"";
+    if(v===old) return;
+    setDate(id,f,v); logHx(id,f==="s"?"ds":"dk",old,v); syncDate(id,f,t); queueSave(); renderHx(); return; }
+  if(t.id==="dsort"){ renderDateTable(); return; }
+  if(t.id==="fs"||t.id==="fk"||t.id==="fx"){ renderList(); return; }
+  if(t.id==="lsel"){ const el=document.getElementById("lk-"+t.value); if(el) el.scrollIntoView({block:"start"}); t.value=""; return; }
+  if(t.id==="dsel"){ sel=t.value||null; renderDep(); renderLog(); return; }
+});
+document.addEventListener("input",ev=>{
+  const t=ev.target;
+  if(t.dataset.nt){ const id=t.dataset.nt; if(t.value) state.nt[id]=t.value; else delete state.nt[id];
+    setDate(id,"n",today()); logHx(id,"n");
+    document.querySelectorAll(".cite").forEach(c=>{ if(c.dataset.nd===id) c.textContent="Notes last edited "+fmtDate(today())+", today"; });
+    queueSave(); return; }
+  if(t.id==="q"){ renderList(); }
+});
+$("#addf").addEventListener("submit",ev=>{
+  ev.preventDefault(); const f=new FormData(ev.target), valid=new Set(all().map(e=>e.id));
+  const id="u"+Date.now().toString(36);
+  const d=String(f.get("d")||"").split(",").map(s=>s.trim()).filter(s=>valid.has(s));
+  state.cu.push({id,sec:f.get("sec"),ref:String(f.get("ref")||"Added").slice(0,80)||"Added",la:String(f.get("la")).slice(0,160),en:String(f.get("en")||"").slice(0,160),q:String(f.get("q")||"").slice(0,2000),br:String(f.get("br")||"").slice(0,2000),d});
+  logHx(id,"add"); ev.target.reset(); queueSave(); openSet.add(id); renderAll(); go(id);
+});
+
+$("#fs").innerHTML=`<option value="*">Any status</option>`+STAT.map(([v,l])=>`<option value="${v}">${l}</option>`).join("");
+$("#fk").innerHTML=`<option value="*">Any kind</option>`+Object.keys(KINDS).map(k=>`<option value="${k}">${KINDS[k]} (${KIND_EN[k]})</option>`).join("");
+$("#addsec").innerHTML=SECTIONS.map(s=>`<option value="${s.id}">${esc(s.ref)}</option>`).join("");
+$("#legend").innerHTML=`<span><i style="background:var(--panel)"></i>not started</span><span><i style="background:var(--oil)"></i>in progress</span><span><i style="background:var(--water)"></i>reviewed</span><span><i style="background:var(--master)"></i>mastered</span><span><i class="hatch"></i>hatching: skipped in class, on top of any status</span>`;
+/* ---------- Cosmology study guide: question bank, 1st-trimester exam set, practice ---------- */
+const SGQ={}, SGBY={}; SG.qs.forEach(q=>{ SGQ[q.n]=q; q.ids.forEach(id=>(SGBY[id]=SGBY[id]||[]).push(q.n)); });
+const QSTAT=[["","Not studied"],["study","Studying"],["can","Can answer"],["conf","Confident"]];
+const SGZ={set:"tri1",q:"",showAll:false,open:{},mode:null,order:[],i:0,shown:false,deck:null};
+function sgS(){ if(!state.qz||typeof state.qz!=="object") state.qz={}; const o=state.qz; if(!o.st||typeof o.st!=="object") o.st={}; if(!o.dt||typeof o.dt!=="object") o.dt={}; if(!Array.isArray(o.att)) o.att=[]; if(!o.nt||typeof o.nt!=="object") o.nt={}; if(!o.ex||typeof o.ex!=="object") o.ex={}; return o; }
+const sgSetOf=id=>SG.sets.find(s=>s.id===id)||null;
+const sgIn=(n,id)=>{ const s=sgSetOf(id); return !s||(n>=s.from&&n<=s.to); };
+const sgPlain=h=>String(h).replace(/<[^>]+>/g," ").replace(/&[a-z]+;/g," ");
+function sgPool(){ const q=SGZ.q.trim().toLowerCase(); return SG.qs.filter(x=>sgIn(x.n,SGZ.set)&&(!q||String(x.n)===q.replace(/^q/,"")||(sgPlain(x.q)+" "+sgPlain(x.a)+" "+(sgS().nt[x.n]||"")).toLowerCase().includes(q))).map(x=>x.n); }
+const sgAtt=n=>sgS().att.filter(a=>a.n===n);
+const sgDone=id=>{ const s=state.st[id]; return s==="rev"||s==="done"; };
+const sgReady=q=>q.ids.length?q.ids.filter(sgDone).length/q.ids.length:0;
+const qStatLabel=v=>(QSTAT.find(x=>x[0]===v)||QSTAT[0])[1];
+function sgSetStat(n,v){ const o=sgS(), old=o.st[n]||""; if(v===old) return; if(v){ o.st[n]=v; o.dt[n]=today(); } else { delete o.st[n]; delete o.dt[n]; } logHx("sg:"+n,"qs",old,v); }
+function sgRate(n,r){ const o=sgS(); o.att.push({t:Date.now(),n,r}); if(o.att.length>3000) o.att.splice(0,o.att.length-3000);
+  const cur=o.st[n]||"", prev=sgAtt(n).slice(0,-1).reverse();
+  if(r==="miss"){ if(cur!=="study") sgSetStat(n,"study"); }
+  else if(r==="part"){ if(cur===""||cur==="conf") sgSetStat(n,"study"); }
+  else { const lg=prev.find(a=>a.r==="got"); if(lg&&ymd(new Date(lg.t))!==today()) sgSetStat(n,"conf"); else if(cur!=="conf") sgSetStat(n,"can"); }
+  queueSave(); }
+function sgWeight(n){ const q=SGQ[n], s=sgS().st[n]||"", at=sgAtt(n), last=at[at.length-1];
+  let w={"":4,study:3,can:2,conf:1}[s]; if(last&&last.r==="miss") w+=2; if(last&&last.r==="part") w+=1; if(!at.length) w+=1;
+  if(last) w+=Math.min(2,(Date.now()-last.t)/864e5/2); w+=(1-sgReady(q))*1.5; if(q.ids.some(id=>state.sk[id])) w+=1; return w; }
+function sgStart(mode){ let p=sgPool(); if(!p.length) return;
+  if(mode==="weak") p.sort((a,b)=>sgWeight(b)-sgWeight(a)||a-b);
+  else if(mode==="mock"){ for(let i=p.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [p[i],p[j]]=[p[j],p[i]]; } p=p.slice(0,10); }
+  SGZ.mode=mode; SGZ.order=p; SGZ.i=0; SGZ.shown=false; SGZ.deck={got:0,part:0,miss:0}; renderSG(); const el=$("#sgprac"); if(el) el.scrollIntoView({block:"start"}); }
+function sgAns(q){ return `<div class="sgans">${q.a}${q.n===1?`<p class="note">Note in the guide: ${esc(SG.note)}</p>`:""}</div>`; }
+function sgBar(c,tot){ const w=k=>(100*(c[k]||0)/(tot||1)).toFixed(2)+"%";
+  return `<div class="sgbar" role="img" aria-label="${c.conf||0} confident, ${c.can||0} can answer, ${c.study||0} studying, ${c[""]||0} not studied"><span style="width:${w("conf")};background:var(--master)"></span><span style="width:${w("can")};background:var(--water)"></span><span style="width:${w("study")};background:var(--oil)"></span></div>`; }
+function sgCount(pool){ const c={"":0,study:0,can:0,conf:0}, o=sgS(); pool.forEach(n=>c[o.st[n]||""]++); return c; }
+function sgEntryChip(id,m){ const e=m[id]; if(!e) return ""; const s=state.st[id]||"";
+  return `<button class="chip${s?" sgc-"+s:""}" data-go="${esc(id)}" title="${esc(statLabel(s)+(state.sk[id]?", skipped in class":""))}">${esc(e.ref)}: ${esc(e.la)}<span class="sgcs"> · ${esc(statLabel(s))}${state.sk[id]?", skipped in class":""}</span></button>`; }
+function renderSgHead(){ const pool=sgPool(), c=sgCount(pool), o=sgS(), set=sgSetOf(SGZ.set);
+  const ids=[...new Set(pool.flatMap(n=>SGQ[n].ids))], rd=ids.filter(sgDone).length, sk=ids.filter(id=>state.sk[id]).length;
+  const ex=set?(o.ex[set.id]||""):"";
+  let h=`<div class="card"><h3>${esc(SG.title)} <small class="note">${esc(SG.rev)} · ${SG.qs.length} questions, with the guide’s answers</small></h3>
+    <div class="controls"><select id="sgset" aria-label="Which questions">${SG.sets.map(s=>`<option value="${s.id}"${SGZ.set===s.id?" selected":""}>${esc(s.t)}: questions ${s.from}–${s.to}</option>`).join("")}<option value="all"${SGZ.set==="all"?" selected":""}>The whole guide: questions 1–${SG.qs.length}</option></select>
+    <input type="search" id="sgq" value="${esc(SGZ.q)}" placeholder="Search questions, answers and your notes, or type a number" aria-label="Search the study guide"></div>`;
+  if(set) h+=`<div class="sgex"><label>${esc(set.t)} date<input type="date" class="dinput" id="sgexd" data-sgex="${esc(set.id)}" value="${esc(ex)}"></label><span class="note">${ex?esc(fmtDate(ex))+", "+esc(ago(ex)):"Add the exam date to see the countdown."}</span></div>`;
+  h+=sgBar(c,pool.length)+`<p class="note">${pool.length} questions shown: <b>${c.conf}</b> confident, <b>${c.can}</b> can answer, <b>${c.study}</b> studying, <b>${c[""]}</b> not studied. The tracker entries behind them: <b>${rd} of ${ids.length}</b> reviewed or mastered${sk?`, ${sk} skipped in class`:""}.</p>
+    <div class="controls"><button type="button" class="btn sm pri" data-sgstart="weak">Practise: weakest first</button><button type="button" class="btn sm" data-sgstart="order">In order</button><button type="button" class="btn sm" data-sgstart="mock">Mock: 10 at random</button><button type="button" class="btn sm" data-sgall="1" aria-pressed="${SGZ.showAll}">${SGZ.showAll?"Hide":"Show"} all answers</button><button type="button" class="btn sm" data-sgexpall="1">Expand all entries</button><button type="button" class="btn sm" data-sgcolall="1">Collapse all entries</button></div>
+    <p class="note">Each question links to the tracker entries that teach it, and each of those entries lists its questions. “Weakest first” puts first what you have not studied or last missed, and questions whose entries you have not yet reviewed or that were skipped in class.</p></div>`;
+  return h; }
+function renderSgPractice(){ if(!SGZ.mode) return ""; const n=SGZ.order[SGZ.i], q=SGQ[n], mock=SGZ.mode==="mock";
+  if(!q){ const d=SGZ.deck, t=d.got+d.part+d.miss, sc=d.got+d.part/2;
+    return `<div class="card sgp" id="sgprac"><h3>${mock?"Mock finished":"Round finished"}</h3><p>${mock&&t?`Score: <b>${sc} of ${t}</b> (${Math.round(100*sc/t)}%), counting “partly” as half. `:""}${d.got} got it, ${d.part} partly, ${d.miss} missed. A miss sets the question to Studying, a right answer to Can answer, and right answers on two different days to Confident.</p><div class="controls"><button type="button" class="btn sm pri" data-sgstart="weak">Another round, weakest first</button><button type="button" class="btn sm" data-sgstop="1">Close</button></div></div>`; }
+  return `<div class="card sgp" id="sgprac"><p class="note">${mock?"Mock":"Card"} ${SGZ.i+1} of ${SGZ.order.length} · Q${n} · ${esc(qStatLabel(sgS().st[n]||""))}</p><p class="sgqq">${q.q}</p>`+
+    (SGZ.shown?sgAns(q)+`<div class="controls" role="group" aria-label="How did you do?"><button type="button" class="btn sm sgr-miss" data-sgr="miss">Missed it</button><button type="button" class="btn sm sgr-part" data-sgr="part">Partly</button><button type="button" class="btn sm sgr-got" data-sgr="got">Got it</button></div>`
+      :`<p class="note">Say or write your answer, then check it.</p><div class="controls"><button type="button" class="btn sm pri" data-sgshow="1">Show the answer</button>${mock?"":`<button type="button" class="btn sm" data-sgskip="1">Skip</button>`}</div>`)+
+    `<div class="controls"><button type="button" class="btn sm" data-sgstop="1">End ${mock?"the mock":"the round"}</button></div></div>`; }
+function sgCard(n,m){ const q=SGQ[n], o=sgS(), s=o.st[n]||"", open=SGZ.showAll||SGZ.open[n], at=sgAtt(n);
+  const sets=SG.sets.filter(x=>n>=x.from&&n<=x.to).map(x=>`<span class="kind">${esc(x.short)}</span>`).join("");
+  const sk=q.ids.filter(id=>state.sk[id]).length, rd=q.ids.filter(sgDone).length;
+  let h=`<article class="entry ${s==="conf"?"s-b-done":s==="can"?"s-b-rev":s==="study"?"s-b-prog":""}${open?" open":""}" id="sg-${n}"><div class="ehead"><button class="ttl" data-sgopen="${n}" aria-expanded="${!!open}"><span class="ref">Q${n} · guide p. ${q.p}${sets}${sk?`<span class="kind sgk">${sk} skipped in class</span>`:""}</span><span class="sgqq">${q.q}</span><span class="en">Tracker: ${rd} of ${q.ids.length} ${q.ids.length===1?"entry":"entries"} reviewed or mastered${at.length?` · practised ${at.length}×, last ${esc(ago(ymd(new Date(at[at.length-1].t))))}`:""}</span></button>
+    <div class="ctl"><select class="status" data-sgst="${n}" aria-label="Study status of question ${n}">${QSTAT.map(([v,l])=>`<option value="${v}"${v===s?" selected":""}>${l}</option>`).join("")}</select>${s&&o.dt[n]?`<span class="dl">Set ${esc(fmtDate(o.dt[n]))}<span class="ago">${esc(ago(o.dt[n]))}</span></span>`:""}</div></div>`;
+  if(open) h+=`<div class="ebody"><div class="ecols"><div class="ec"><h4>Answer from the study guide</h4>${sgAns(q)}</div><div class="ec"><h4>In the tracker</h4><div class="deps">${q.ids.map(id=>sgEntryChip(id,m)).join("")}</div>
+    <h4>Practice history</h4>${at.length?`<ul class="hx">${at.slice(-8).reverse().map(a=>`<li style="grid-template-columns:7.5rem 1fr"><time>${esc(fmtDate(ymd(new Date(a.t))))} ${p2(new Date(a.t).getHours())}:${p2(new Date(a.t).getMinutes())}</time><span>${({got:"Got it",part:"Partly",miss:"Missed it"})[a.r]}</span></li>`).join("")}</ul>`:`<p class="note">Not practised yet.</p>`}
+    <h4>Your notes for this question</h4><textarea data-sgnt="${n}" placeholder="Mnemonics, what the teacher stressed, what you keep missing">${esc(o.nt[n]||"")}</textarea></div></div></div>`;
+  return h+`</article>`; }
+function renderSG(){ const root=$("#sgroot"); if(!root) return; const pool=new Set(sgPool()), m=byId();
+  let h=renderSgHead()+renderSgPractice(), shown=0;
+  SG.sections.forEach(sec=>{ const qs=SG.qs.filter(q=>q.n>=sec.from&&q.n<=sec.to&&pool.has(q.n)); if(!qs.length) return; shown+=qs.length;
+    h+=`<h2>${esc(sec.t)}<small>Questions ${sec.from}–${sec.to}${qs.length<sec.to-sec.from+1?` (${qs.length} shown)`:""}</small></h2>`+qs.map(q=>sgCard(q.n,m)).join(""); });
+  if(!shown) h+=`<p class="note">Nothing matches. Clear the search or choose the whole guide.</p>`;
+  const y=window.scrollY, act=document.activeElement&&document.activeElement.id; root.innerHTML=h;
+  if(act==="sgq"){ const i=$("#sgq"); if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } } }
+function sgGo(n){ if(!sgIn(n,SGZ.set)) SGZ.set="all"; SGZ.q=""; SGZ.open[n]=true; show("sg"); renderSG(); const el=document.getElementById("sg-"+n); if(el) el.scrollIntoView({block:"start"}); }
+document.addEventListener("click",ev=>{ const t=ev.target.closest&&ev.target.closest("button"); if(!t) return; const d=t.dataset;
+  if(d.v==="sg"){ renderSG(); return; }
+  if(d.sgq){ sgGo(+d.sgq); return; }
+  if(d.sgstart){ sgStart(d.sgstart); return; }
+  if(d.sgstop){ SGZ.mode=null; renderSG(); return; }
+  if(d.sgshow){ SGZ.shown=true; renderSG(); return; }
+  if(d.sgskip){ SGZ.i++; SGZ.shown=false; renderSG(); return; }
+  if(d.sgr){ const n=SGZ.order[SGZ.i]; sgRate(n,d.sgr); SGZ.deck[d.sgr]++; SGZ.i++; SGZ.shown=false;
+    if(SGZ.i>=SGZ.order.length&&SGZ.mode==="mock"){ const k=SGZ.deck; logHx("sg:mock","mock",String(k.got+k.part/2),String(k.got+k.part+k.miss)); queueSave(); }
+    renderSG(); const el=$("#sgprac"); if(el) el.scrollIntoView({block:"nearest"}); return; }
+  if(d.sgall){ SGZ.showAll=!SGZ.showAll; renderSG(); return; }
+  if(d.sgexpall){ sgPool().forEach(n=>{ SGZ.open[n]=true; }); renderSG(); return; }
+  if(d.sgcolall){ sgPool().forEach(n=>{ delete SGZ.open[n]; }); renderSG(); return; }
+  if(d.sgopen){ const n=+d.sgopen; SGZ.open[n]=!SGZ.open[n]; renderSG(); const el=document.getElementById("sg-"+n); if(el) el.querySelector(".ttl").focus({preventScroll:true}); return; }
+});
+document.addEventListener("change",ev=>{ const t=ev.target, d=t.dataset||{};
+  if(d.sgst){ sgSetStat(+d.sgst,t.value); queueSave(); renderSG(); return; }
+  if(d.sgex){ const o=sgS(); if(okDate(t.value)) o.ex[d.sgex]=t.value; else delete o.ex[d.sgex]; queueSave(); renderSG(); return; }
+  if(t.id==="sgset"){ SGZ.set=t.value; SGZ.mode=null; renderSG(); return; }
+});
+document.addEventListener("input",ev=>{ const t=ev.target, d=t.dataset||{};
+  if(d.sgnt){ const o=sgS(), n=+d.sgnt; if(t.value) o.nt[n]=t.value; else delete o.nt[n]; logHx("sg:"+n,"n"); queueSave(); return; }
+  if(t.id==="sgq"){ SGZ.q=t.value; clearTimeout(SGZ.tm); SGZ.tm=setTimeout(renderSG,200); }
+});
+
+loadLocal(); migrate(); renderAll(); renderLake(); renderWho(); renderSrc(); setSave(state.t?"Saved on this device":""); initRemote();
+</script>
+
+<script>
+(function(){
+  var K="natphil-hdr-collapsed";
+  var btn=document.getElementById("hdr-toggle"), lbl=document.getElementById("hdr-lbl"), sel=document.getElementById("tab-select"), cnt=document.getElementById("count");
+  function shortSummary(){
+    var txt=(cnt&&cnt.textContent||"").trim();
+    if(!txt) return "Header";
+    var first=txt.split(",")[0].split("·")[0].trim();
+    return first ? ("Header · "+first) : "Header";
+  }
+  function setCollapsed(on){
+    document.body.classList.toggle("hdr-collapsed",!!on);
+    if(btn) btn.setAttribute("aria-expanded",on?"false":"true");
+    if(lbl) lbl.textContent=on?shortSummary():"Hide header";
+    try{ localStorage.setItem(K,on?"1":"0"); }catch(e){}
+  }
+  if(btn){
+    btn.addEventListener("click",function(){ setCollapsed(!document.body.classList.contains("hdr-collapsed")); });
+    var saved=false;
+    try{ saved=localStorage.getItem(K)==="1"; }catch(e){}
+    setCollapsed(saved);
+    if(cnt && typeof MutationObserver!=="undefined"){
+      new MutationObserver(function(){ if(document.body.classList.contains("hdr-collapsed")&&lbl) lbl.textContent=shortSummary(); }).observe(cnt,{childList:true,characterData:true,subtree:true});
+    }
+  }
+  if(sel){
+    sel.addEventListener("change",function(){
+      var v=sel.value;
+      if(v==="dates" && typeof renderDates==="function") renderDates();
+      if(typeof show==="function") show(v);
+      window.scrollTo(0,0);
+    });
+  }
+})();
+</script>
+<script>(function(){try{if(window.parent&&window.parent!==window)window.parent.postMessage({__cursus:1,op:"alive",id:"natural"},"*");}catch(e){}})();</script>
+<script>(function(){
+  function mount(){
+    if(document.getElementById("cursus-fab-dock")) return;
+    var pop=document.createElement("div");
+    pop.className="cursus-fab-popover"; pop.id="cursus-fab-pop"; pop.setAttribute("role","menu"); pop.setAttribute("aria-label","Philosophia Naturalis");
+    pop.innerHTML='<div class="cursus-fab-pop-head">✠ Philosophia Naturalis</div><ul class="cursus-fab-pop-list" id="cursus-fab-list"></ul>';
+    var dock=document.createElement("div");
+    dock.className="cursus-fab-dock"; dock.id="cursus-fab-dock"; dock.setAttribute("aria-label","Quick navigation");
+    dock.innerHTML='<button type="button" class="cursus-fab-btn cursus-fab-menu" id="cursus-fab-menu" aria-label="Open tabs menu" aria-expanded="false" aria-controls="cursus-fab-pop" title="Tabs menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg></button><button type="button" class="cursus-fab-btn cursus-fab-top" id="cursus-fab-top" aria-label="Go to top" title="Go to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button>';
+    document.body.appendChild(pop);
+    document.body.appendChild(dock);
+    var list=document.getElementById("cursus-fab-list"), menuBtn=document.getElementById("cursus-fab-menu"), topBtn=document.getElementById("cursus-fab-top");
+    function closePop(){ pop.classList.remove("open"); menuBtn.setAttribute("aria-expanded","false"); }
+    function renderPop(){
+      var sel=document.getElementById("tab-select");
+      list.innerHTML="";
+      if(!sel) return;
+      Array.prototype.forEach.call(sel.options,function(opt){
+        var li=document.createElement("li");
+        var b=document.createElement("button");
+        var active=(opt.value===sel.value);
+        b.type="button"; b.className="cursus-fab-pop-item"+(active?" active":"");
+        b.innerHTML='<span class="cursus-fab-pop-dot" aria-hidden="true"></span><span></span>';
+        b.lastChild.textContent=opt.textContent;
+        b.addEventListener("click",function(){
+          closePop();
+          if(sel.value!==opt.value){
+            sel.value=opt.value;
+            sel.dispatchEvent(new Event("change",{bubbles:true}));
+          }
+          window.scrollTo({top:0,behavior:"smooth"});
+        });
+        li.appendChild(b); list.appendChild(li);
+      });
+    }
+    menuBtn.addEventListener("click",function(e){
+      e.stopPropagation();
+      var opening=!pop.classList.contains("open");
+      if(opening){ renderPop(); pop.classList.add("open"); menuBtn.setAttribute("aria-expanded","true"); }
+      else closePop();
+    });
+    topBtn.addEventListener("click",function(){
+      closePop();
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+    document.addEventListener("click",function(e){
+      if(pop.classList.contains("open")&&!pop.contains(e.target)&&e.target!==menuBtn) closePop();
+    });
+    document.addEventListener("keydown",function(e){ if(e.key==="Escape") closePop(); });
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",mount);
+  else mount();
+})();</script>
+</body>
+</html>

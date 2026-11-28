@@ -1,0 +1,837 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><script>(function(){try{var t=localStorage.getItem("cursus-theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}})();</script></head><body>
+<title>Hugon’s Cursus Tracker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IBM+Plex+Sans:wght@400;500;600&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<style>
+/* Rubricated liturgical printing theme (pre-1955 Mensura / Breve Matutinum style) with Light & Dark modes + smooth transitions */
+:root{
+  --bg:#f7f0de; --panel:#fbf7ed; --tint:#f0e6cf; --ink:#22190f; --mute:#6b5d4e; --line:#d9cbae;
+  --rubric:#a11a1e; --rubric-hover:#831417; --rubric-soft:#cb847d; --rubric-bg:#f4e5e0;
+  --gilt:#866a2a; --gilt-bg:#f0e6cf;
+  --oil:#866a2a; --oil-bg:#f0e4c8; --water:#1e5c6b; --water-bg:#dce9ec; --master:#6a2c70; --track:#e6dbc3;
+  --fraktur:"UnifrakturMaguntia","EB Garamond","Iowan Old Style",Georgia,serif;
+  --serif:"EB Garamond","Iowan Old Style",Georgia,serif;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --ease:cubic-bezier(.22,1,.36,1);
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#15110d; --panel:#1e1812; --tint:#272017; --ink:#efe6d5; --mute:#afa08b; --line:#3e3226;
+  --rubric:#e05a5d; --rubric-hover:#f07174; --rubric-soft:#7d3436; --rubric-bg:#341a1a;
+  --gilt:#d4ae5a; --gilt-bg:#2c2315;
+  --oil:#d8ae58; --oil-bg:#342814; --water:#69b6c2; --water-bg:#152e34; --master:#c49be6; --track:#2d241b;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{
+  font-size:clamp(15px,calc(13px + .42vw),20px);
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;
+  scroll-behavior:smooth;
+  min-height:100%;
+}
+body{
+  min-height:100%;background:var(--bg);color:var(--ink);
+  font-family:var(--serif);font-size:1rem;line-height:1.52;
+  -webkit-text-size-adjust:100%;
+  transition:background-color .28s var(--ease),color .28s var(--ease);
+}
+body.in-room{height:100vh;height:100dvh;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--rubric);outline-offset:2px}
+
+@keyframes cursusViewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes cursusFrameIn{from{opacity:0;transform:scale(.992)}to{opacity:1;transform:scale(1)}}
+@keyframes cursusTabIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.anim-view{animation:cursusViewIn .34s var(--ease) both}
+.anim-frame{animation:cursusFrameIn .32s var(--ease) both}
+.anim-tab{animation:cursusTabIn .28s var(--ease) both}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  .anim-view,.anim-frame,.anim-tab{animation:none!important}
+  *,*::before,*::after{transition-duration:.01ms!important}
+}
+
+/* ---------- desk (rubricated double-ruled folio frame) ---------- */
+#desk{min-height:100vh;min-height:100dvh;padding-block:clamp(14px,3vh,30px) 84px;padding-left:max(clamp(12px,2.5vw,36px),env(safe-area-inset-left,0px));padding-right:max(clamp(12px,2.5vw,36px),env(safe-area-inset-right,0px))}
+.folio-frame{max-width:1360px;margin:0 auto;position:relative;border:2px solid var(--rubric);padding:4px;background:var(--bg);transition:border-color .28s var(--ease),background-color .28s var(--ease)}
+.folio-frame::before,.folio-frame::after{content:"";position:absolute;width:10px;height:10px;background:var(--rubric);transform:rotate(45deg);z-index:2;pointer-events:none}
+.folio-frame::before{top:-6px;left:-6px}
+.folio-frame::after{bottom:-6px;right:-6px}
+.folio-corner-tr,.folio-corner-bl{position:absolute;width:10px;height:10px;background:var(--rubric);transform:rotate(45deg);z-index:2;pointer-events:none}
+.folio-corner-tr{top:-6px;right:-6px}
+.folio-corner-bl{bottom:-6px;left:-6px}
+.inner{border:1px solid var(--rubric-soft);padding:clamp(18px,3.2vw,36px) clamp(16px,3.4vw,42px);display:grid;gap:1.35rem;background:var(--bg);transition:border-color .28s var(--ease),background-color .28s var(--ease)}
+
+/* ---------- masthead ---------- */
+.desk-head{display:grid;gap:.35rem;position:relative;padding-bottom:.9rem;border-bottom:1px solid var(--line)}
+.desk-head-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.eyebrow{font:500 .8rem var(--serif);letter-spacing:.11em;font-variant:small-caps;text-transform:uppercase;color:var(--rubric);margin:0}
+h1{font-family:var(--fraktur);font-weight:400;font-size:clamp(2.1rem,6.2vw,3.3rem);line-height:1.06;margin:.1rem 0 .25rem;text-wrap:balance;color:var(--ink);letter-spacing:.01em}
+h1 .rubric-init{color:var(--rubric)}
+h1 i{font-style:normal;color:var(--rubric)}
+.lede{margin:0;color:var(--mute);max-width:64ch;font-size:1.02rem;line-height:1.48}
+.ornament-rule{display:flex;align-items:center;gap:10px;margin:.35rem 0 0;color:var(--rubric);font-size:.85rem;letter-spacing:.15em;opacity:.9}
+.ornament-rule::before,.ornament-rule::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--rubric-soft),var(--rubric),var(--rubric-soft),transparent)}
+
+/* ---------- theme switcher button ---------- */
+.theme-btn{display:inline-flex;align-items:center;gap:7px;flex:none;border:1px solid var(--rubric-soft);background:var(--panel);color:var(--ink);border-radius:3px;padding:6px 12px;min-height:36px;font:500 .8rem var(--sans);letter-spacing:.04em;text-transform:uppercase;transition:border-color .2s var(--ease),background-color .2s var(--ease),color .2s var(--ease),transform .18s var(--ease)}
+.theme-btn:hover{border-color:var(--rubric);color:var(--rubric);background:var(--rubric-bg);transform:translateY(-1px)}
+.theme-btn:active{transform:translateY(0)}
+.theme-btn svg{width:15px;height:15px;flex:none;color:var(--rubric);transition:transform .3s var(--ease)}
+.theme-btn:hover svg{transform:rotate(-14deg)}
+.bar .theme-btn{padding:4px 10px;min-height:32px;font-size:.74rem}
+.bar .theme-btn .tlbl{display:inline}
+@media (max-width:520px){.bar .theme-btn .tlbl{display:none}}
+
+/* ---------- volume cards ---------- */
+.vols{display:grid;gap:1rem;list-style:none;margin:0;padding:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));align-items:stretch}
+.vol{background:var(--panel);border:1px solid var(--rubric-soft);box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 4px var(--line);border-radius:2px;display:grid;grid-template-columns:3.2rem 1fr;gap:4px 14px;padding:18px 18px 16px;transition:transform .24s var(--ease),border-color .24s var(--ease),box-shadow .24s var(--ease),background-color .28s var(--ease)}
+.vol:not(.planned):hover{transform:translateY(-2px);border-color:var(--rubric);box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 4px var(--rubric-soft),0 8px 22px rgba(34,25,15,.08)}
+.vol .ord{font:500 2.1rem/1 var(--serif);color:var(--rubric);padding-top:3px;font-variant-numeric:oldstyle-nums;text-align:center}
+.vol .body{min-width:0;display:grid;gap:7px}
+.vol h2{font-family:var(--serif);font-weight:600;font-size:1.5rem;line-height:1.15;margin:0;color:var(--ink)}
+.vol .en{color:var(--mute);font-size:.95rem;margin:0;line-height:1.42}
+.term{display:inline-block;font:500 .7rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);border-radius:2px;padding:1px 7px;color:var(--mute);margin-left:8px;vertical-align:3px}
+.term.now{border-color:var(--rubric-soft);color:var(--rubric);background:var(--rubric-bg)}
+.meter{height:8px;border-radius:2px;background:var(--track);border:1px solid var(--line);overflow:hidden;display:flex}
+.meter span{display:block;height:100%;transition:width .4s var(--ease)}
+.meter .m-done{background:var(--master)} .meter .m-rev{background:var(--water)}
+.stat{font:400 .88rem var(--sans);color:var(--ink);margin:0;font-variant-numeric:tabular-nums}
+.stat.wait{color:var(--mute);font-family:var(--serif);font-style:italic;font-size:.94rem}
+.sav{font:400 .76rem var(--sans);color:var(--mute);margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.open{border:1px solid var(--rubric);background:var(--rubric);color:#fbf7ed;border-radius:2px;padding:7px 15px;font:500 .88rem var(--serif);letter-spacing:.05em;font-variant:small-caps;transition:background-color .18s var(--ease),border-color .18s var(--ease),transform .18s var(--ease)}
+:root[data-theme="dark"] .open{background:#9b1f23;border-color:#c8474b;color:#fbf7ed}
+.open:hover{background:var(--rubric-hover);border-color:var(--rubric-hover);transform:translateY(-1px)}
+.open:active{transform:translateY(0)}
+:root[data-theme="dark"] .open:hover{background:#b4262b;border-color:#e05a5d}
+.open.alt{display:inline-flex;align-items:center;gap:6px;background:var(--tint);color:var(--ink);text-decoration:none;border-color:var(--line);font-family:var(--sans);font-variant:normal;font-size:.82rem;letter-spacing:.01em}
+.open.alt:hover{border-color:var(--rubric);color:var(--rubric);background:var(--rubric-bg)}
+.open.alt svg{width:14px;height:14px;color:var(--rubric)}
+.vol.planned{background:transparent;border-style:dashed;border-color:var(--line);box-shadow:none}
+.vol.planned .ord,.vol.planned h2{color:var(--mute)}
+.plan{font-size:.94rem;color:var(--mute);margin:0;max-width:58ch;font-style:italic}
+.foot{font:400 .86rem var(--serif);color:var(--mute);border-top:1px solid var(--line);padding-top:12px;margin:0}
+
+/* ---------- reading a tracker (GPU-composited floating bar: never resizes iframe mid-scroll) ---------- */
+#room{position:relative;height:100%;height:100dvh;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+.bar{
+  position:absolute;top:0;left:0;right:0;z-index:30;
+  display:flex;align-items:center;gap:.55rem;background:var(--panel);
+  border-bottom:2px solid var(--rubric);
+  padding-block:6px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));
+  min-height:48px;
+  transform:translate3d(0,0,0);opacity:1;will-change:transform,opacity;
+  transition:transform .26s var(--ease),opacity .22s var(--ease),background-color .28s var(--ease);
+}
+#room.bar-hidden .bar{transform:translate3d(0,-105%,0);opacity:0;pointer-events:none}
+#room.room-cosmos .stage iframe{top:48px;height:calc(100% - 48px)}
+.back{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rubric-soft);background:var(--bg);color:var(--ink);border-radius:2px;padding:.28rem .72rem;min-height:34px;font:500 .84rem var(--sans);transition:border-color .18s var(--ease),color .18s var(--ease),background-color .18s var(--ease),transform .18s var(--ease)}
+.back:hover{border-color:var(--rubric);color:var(--rubric);background:var(--rubric-bg);transform:translateX(-2px)}
+.back svg{width:14px;height:14px;color:var(--rubric)}
+.where{font-family:var(--serif);font-size:1.12rem;font-weight:600;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;color:var(--ink)}
+.swap{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;max-width:55%}
+.swap::-webkit-scrollbar{display:none}
+.swap button{flex:none;border:1px solid var(--line);background:transparent;border-radius:2px;padding:4px 10px;font:500 .78rem var(--sans);color:var(--mute);white-space:nowrap;transition:border-color .18s var(--ease),color .18s var(--ease),background-color .18s var(--ease),transform .18s var(--ease)}
+.swap button:hover{border-color:var(--rubric);color:var(--rubric);background:var(--rubric-bg);transform:translateY(-1px)}
+.swap button[aria-current="page"]{display:none}
+.stage{flex:1;position:relative;min-height:0}
+.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+.loading{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute);font:italic 1rem var(--serif);pointer-events:none;z-index:2;transition:opacity .25s var(--ease)}
+.loading.interactive{pointer-events:auto;background:var(--bg)}
+
+/* ---------- desk tabs and the library-referencing panel ---------- */
+.dtabs{display:flex;gap:6px;border-bottom:1.5px solid var(--rubric-soft);flex-wrap:wrap}
+.dtabs button{border:1px solid var(--line);border-bottom:0;background:var(--tint);border-radius:3px 3px 0 0;padding:.45rem 1rem;font:500 .92rem var(--serif);letter-spacing:.05em;font-variant:small-caps;color:var(--mute);margin-bottom:-1.5px;transition:background-color .2s var(--ease),color .2s var(--ease),border-color .2s var(--ease),transform .18s var(--ease)}
+.dtabs button:hover{color:var(--rubric);border-color:var(--rubric-soft);transform:translateY(-1px)}
+.dtabs button[aria-selected="true"]{background:var(--panel);color:var(--rubric);font-weight:600;border-color:var(--rubric-soft);border-top:2px solid var(--rubric);border-bottom:1.5px solid var(--panel);transform:none}
+.dpanel{display:grid;gap:1.2rem} .dpanel[hidden]{display:none}
+.rf-sum{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr))}
+.rf-card{background:var(--panel);border:1px solid var(--rubric-soft);border-radius:2px;padding:15px 17px;display:grid;gap:6px;align-content:start;transition:background-color .28s var(--ease),border-color .28s var(--ease)}
+.rf-card h3{font-family:var(--serif);font-weight:600;font-size:1.32rem;margin:0;line-height:1.15;color:var(--rubric)}
+.rf-big{font:500 1.95rem/1 var(--serif);font-variant-numeric:lining-nums tabular-nums;color:var(--ink)}
+.rf-big small{font:400 .84rem var(--sans);color:var(--mute);margin-left:6px}
+.rf-meta{font:400 .84rem var(--sans);color:var(--mute);margin:0}
+.rf-next{font:400 .9rem var(--serif);margin:0;padding-left:1.15rem}
+.rf-next li{margin:2px 0}
+.meter .m-ref{background:var(--gilt)} .meter .m-map{background:repeating-linear-gradient(135deg,var(--line) 0 3px,transparent 3px 6px)}
+.rf-legend{display:flex;flex-wrap:wrap;gap:12px;font:400 .78rem var(--sans);color:var(--mute)}
+.rf-legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.rf-ctl{display:flex;gap:8px;flex-wrap:wrap}
+.rf-ctl input,.rf-ctl select{font:400 max(15px,.88rem) var(--sans);padding:7px 10px;border:1px solid var(--line);border-radius:2px;background:var(--panel);color:var(--ink);min-width:0;transition:border-color .18s var(--ease),background-color .28s var(--ease)}
+.rf-ctl input:focus,.rf-ctl select:focus{border-color:var(--rubric);outline:none}
+.rf-ctl input{flex:1 1 16rem}
+.rf-day{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--rubric);border-radius:2px;padding:13px 16px;transition:background-color .28s var(--ease),border-color .28s var(--ease)}
+.rf-day>h3{font-family:var(--serif);font-weight:600;font-size:1.25rem;margin:0 0 2px;color:var(--rubric)}
+.rf-day>.rf-meta{margin-bottom:8px}
+.rf-cols{display:grid;gap:4px 2rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr))}
+.rf-col h4{font:600 .78rem var(--serif);letter-spacing:.08em;font-variant:small-caps;text-transform:uppercase;color:var(--gilt);margin:8px 0 4px}
+.rf-mod{border-top:1px solid var(--line)}
+.rf-mod>summary{cursor:pointer;padding:7px 0;display:flex;gap:8px;align-items:baseline;list-style:none}
+.rf-mod>summary::-webkit-details-marker{display:none}
+.rf-mod>summary::before{content:"\25B8";color:var(--rubric);font-size:.8rem;flex:none;display:inline-block;transition:transform .2s var(--ease)}
+.rf-mod[open]>summary::before{content:"\25B8";transform:rotate(90deg)}
+.rf-mod[open]>*:not(summary){animation:cursusTabIn .24s var(--ease) both}
+.rf-mod .t{flex:1;min-width:0}
+.rf-mod .t b{font-family:var(--serif);font-weight:600;font-size:1.06rem}
+.rf-mod .t span{display:block;font:400 .78rem var(--sans);color:var(--mute)}
+.rf-n{flex:none;font:500 .76rem var(--sans);border:1px solid var(--line);border-radius:2px;padding:1px 7px;color:var(--mute);font-variant-numeric:tabular-nums}
+.rf-n.z{border-style:dashed}
+.rf-ref{margin:0 0 12px 1.1rem;padding:9px 12px;border-left:3px solid var(--gilt);background:var(--gilt-bg);border-radius:0 2px 2px 0}
+.rf-ref .e{font:500 .8rem var(--sans);color:var(--gilt);margin:0 0 2px}
+.rf-ref .s{font:600 .95rem var(--serif);margin:0}
+.rf-ref blockquote{margin:5px 0;padding:6px 10px;background:var(--panel);border-left:2px solid var(--rubric-soft);font-family:var(--serif);font-style:italic;font-size:1.02rem;line-height:1.42;border-radius:2px}
+.rf-ref p{margin:4px 0;font-size:.94rem}
+.rf-ref .path{font:400 .74rem var(--sans);color:var(--mute);overflow-wrap:anywhere}
+.rf-none{margin:0 0 10px 1.1rem;font-size:.88rem;color:var(--mute);font-style:italic}
+.rf-notes{font-size:.88rem;color:var(--mute);margin:6px 0 0;padding-left:1.1rem}
+.rf-docs{width:100%;border-collapse:collapse;font-size:.92rem}
+.rf-docs thead th{font:600 .78rem var(--serif);letter-spacing:.08em;font-variant:small-caps;text-transform:uppercase;color:var(--ink);border-top:1.5px solid var(--ink);border-bottom:1px solid var(--ink);padding:6px 8px}
+.rf-docs td,.rf-docs th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.rf-docs tbody tr:last-child td{border-bottom:1.5px solid var(--ink)}
+.rf-docs td.n{text-align:right;font:500 .86rem var(--sans);font-variant-numeric:tabular-nums;width:4rem;color:var(--rubric)}
+.rf-empty{color:var(--mute);font-size:.94rem;font-style:italic}
+mark{background:var(--rubric-bg);color:var(--rubric);padding:0 2px;border-radius:2px}
+@media (max-width:600px){
+  .folio-frame{border-width:1.5px;padding:2px}
+  .folio-frame::before,.folio-frame::after,.folio-corner-tr,.folio-corner-bl{width:7px;height:7px}
+  .folio-frame::before{top:-4px;left:-4px}
+  .folio-frame::after{bottom:-4px;right:-4px}
+  .folio-corner-tr{top:-4px;right:-4px}
+  .folio-corner-bl{bottom:-4px;left:-4px}
+}
+
+/* ---------- Floating Bottom-Right Dock (Tabs Circle + Go-to-Top Circle) ---------- */
+.cursus-fab-dock{
+  position:fixed;
+  right:max(16px,env(safe-area-inset-right,16px));
+  bottom:max(18px,env(safe-area-inset-bottom,18px));
+  z-index:95;
+  display:flex;align-items:center;gap:10px;
+}
+body.in-room > .cursus-fab-dock,
+body.in-room > .cursus-fab-popover{display:none!important}
+.cursus-fab-btn{
+  width:46px;height:46px;border-radius:50%;padding:0;margin:0;
+  display:inline-flex;align-items:center;justify-content:center;
+  cursor:pointer;position:relative;flex:none;
+  transition:transform .22s cubic-bezier(.22,1,.36,1),background-color .22s ease,border-color .22s ease,box-shadow .22s ease,color .22s ease,opacity .22s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.cursus-fab-btn svg{width:20px;height:20px;display:block;pointer-events:none}
+.cursus-fab-menu{
+  background:var(--panel,#fbf7ed);
+  color:var(--rubric,#a11a1e);
+  border:1.5px solid var(--rubric,#a11a1e);
+  box-shadow:inset 0 0 0 3px var(--panel,#fbf7ed),inset 0 0 0 4px var(--rubric-soft,#cb847d),0 6px 18px rgba(34,25,15,.18);
+}
+.cursus-fab-menu:hover{
+  transform:translateY(-2px);
+  background:var(--rubric-bg,#f4e5e0);
+  box-shadow:inset 0 0 0 3px var(--rubric-bg,#f4e5e0),inset 0 0 0 4px var(--rubric,#a11a1e),0 8px 22px rgba(34,25,15,.22);
+}
+.cursus-fab-menu[aria-expanded="true"]{
+  background:var(--rubric,#a11a1e);
+  color:#fbf7ed;
+  box-shadow:inset 0 0 0 3px rgba(251,247,237,.22),0 8px 22px rgba(34,25,15,.26);
+}
+:root[data-theme="dark"] .cursus-fab-menu{
+  background:#1e1812;color:#e05a5d;border-color:#e05a5d;
+  box-shadow:inset 0 0 0 3px #1e1812,inset 0 0 0 4px #7d3436,0 6px 20px rgba(0,0,0,.5);
+}
+:root[data-theme="dark"] .cursus-fab-menu[aria-expanded="true"]{
+  background:#9b1f23;color:#fbf7ed;border-color:#e05a5d;
+  box-shadow:inset 0 0 0 3px rgba(251,247,237,.18),0 8px 24px rgba(0,0,0,.58);
+}
+.cursus-fab-top{
+  background:var(--rubric,#a11a1e);
+  color:#fbf7ed;
+  border:1.5px solid var(--rubric,#a11a1e);
+  box-shadow:inset 0 0 0 3px rgba(251,247,237,.22),0 6px 18px rgba(34,25,15,.22);
+}
+.cursus-fab-top:hover{
+  transform:translateY(-2px);
+  background:var(--rubric-hover,#831417);
+  border-color:var(--rubric-hover,#831417);
+  box-shadow:inset 0 0 0 3px rgba(251,247,237,.28),0 9px 24px rgba(34,25,15,.28);
+}
+:root[data-theme="dark"] .cursus-fab-top{
+  background:#9b1f23;color:#fbf7ed;border-color:#e05a5d;
+  box-shadow:inset 0 0 0 3px rgba(251,247,237,.18),0 6px 20px rgba(0,0,0,.52);
+}
+:root[data-theme="dark"] .cursus-fab-top:hover{
+  background:#b4262b;border-color:#f07174;
+}
+.cursus-fab-btn:active{transform:translateY(0) scale(.96)}
+.cursus-fab-popover{
+  position:fixed;
+  right:max(16px,env(safe-area-inset-right,16px));
+  bottom:calc(max(18px,env(safe-area-inset-bottom,18px)) + 56px);
+  z-index:96;
+  min-width:210px;max-width:min(290px,calc(100vw - 32px));max-height:60vh;overflow-y:auto;
+  background:var(--panel,#fbf7ed);color:var(--ink,#22190f);
+  border:1.5px solid var(--rubric,#a11a1e);border-radius:3px;
+  box-shadow:inset 0 0 0 3px var(--panel,#fbf7ed),inset 0 0 0 4px var(--line,#d9cbae),0 12px 30px rgba(34,25,15,.22);
+  padding:10px 8px 8px;
+  transform-origin:bottom right;
+  opacity:0;transform:translateY(8px) scale(.96);pointer-events:none;
+  transition:opacity .22s cubic-bezier(.22,1,.36,1),transform .22s cubic-bezier(.22,1,.36,1);
+}
+:root[data-theme="dark"] .cursus-fab-popover{
+  background:#1e1812;color:#efe6d5;border-color:#e05a5d;
+  box-shadow:inset 0 0 0 3px #1e1812,inset 0 0 0 4px #3e3226,0 14px 34px rgba(0,0,0,.62);
+}
+.cursus-fab-popover.open{
+  opacity:1;transform:translateY(0) scale(1);pointer-events:auto;
+}
+.cursus-fab-pop-head{
+  font:600 .74rem var(--serif,"EB Garamond",Georgia,serif);
+  letter-spacing:.1em;font-variant:small-caps;text-transform:uppercase;
+  color:var(--rubric,#a11a1e);
+  padding:2px 10px 6px;margin:0 0 4px;
+  border-bottom:1px solid var(--line,#d9cbae);
+}
+.cursus-fab-pop-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.cursus-fab-pop-item{
+  width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:2px;
+  padding:7px 10px;display:flex;align-items:center;gap:8px;
+  font:500 .96rem var(--serif,"EB Garamond",Georgia,serif);
+  color:var(--ink,#22190f);cursor:pointer;
+  transition:background-color .16s ease,color .16s ease,border-color .16s ease;
+}
+.cursus-fab-pop-item:hover{
+  background:var(--rubric-bg,#f4e5e0);color:var(--rubric,#a11a1e);border-color:var(--rubric-soft,#cb847d);
+}
+.cursus-fab-pop-item.active{
+  background:var(--rubric-bg,#f4e5e0);color:var(--rubric,#a11a1e);font-weight:600;
+  border-color:var(--rubric-soft,#cb847d);
+}
+.cursus-fab-pop-dot{
+  width:7px;height:7px;transform:rotate(45deg);flex:none;
+  background:var(--line,#d9cbae);transition:background-color .16s ease;
+}
+.cursus-fab-pop-item.active .cursus-fab-pop-dot,
+.cursus-fab-pop-item:hover .cursus-fab-pop-dot{
+  background:var(--rubric,#a11a1e);
+}
+@media (prefers-reduced-motion: reduce){
+  .cursus-fab-btn,.cursus-fab-popover{transition-duration:.01ms!important}
+}
+
+</style>
+
+<div id="desk">
+  <div class="folio-frame">
+    <span class="folio-corner-tr" aria-hidden="true"></span>
+    <span class="folio-corner-bl" aria-hidden="true"></span>
+    <div class="inner">
+    <header class="desk-head">
+      <div class="desk-head-top">
+        <div>
+          <p class="eyebrow">Cursus Philosophiæ Thomisticæ · ✠ · E. Hugon, O.P.</p>
+          <h1><span class="rubric-init">H</span>ugon’s <i>Cursus</i></h1>
+        </div>
+        <button type="button" class="theme-btn" id="theme-toggle-desk" aria-label="Switch color theme" aria-pressed="false"></button>
+      </div>
+      <p class="lede">Each volume keeps its own tracker, read alongside reservoir engineering. Open one to study; the return bar at the top brings you back here.</p>
+      <div class="ornament-rule" aria-hidden="true">✠</div>
+    </header>
+    <div class="dtabs" role="tablist" aria-label="Dashboard">
+      <button type="button" role="tab" id="t-vols" aria-controls="p-vols" aria-selected="true">Volumes</button>
+      <button type="button" role="tab" id="t-cosmos" aria-selected="false">Cosmos Model</button>
+      <button type="button" role="tab" id="t-ships" aria-selected="false">Ship Preview</button>
+      <button type="button" role="tab" id="t-refs" aria-controls="p-refs" aria-selected="false">Library referencing</button>
+    </div>
+    <div class="dpanel" id="p-vols" role="tabpanel" aria-labelledby="t-vols">
+    <ol class="vols" id="vols"></ol>
+    <p class="foot"><span id="acct">Checking your account connection…</span> The figures on this page come from each tracker’s own summary line.</p>
+    </div>
+    <div class="dpanel" id="p-refs" role="tabpanel" aria-labelledby="t-refs" hidden>
+      <p class="lede">The daily task adds passages from your petroleum library (the reference index on your drive) to five Logic units and five Natural Philosophy modules a day. This tab is built from what is actually stored in the two trackers, so it is always current.</p>
+      <div class="rf-sum" id="rf-sum"></div>
+      <div class="rf-legend"><span><i style="background:var(--oil)"></i>referenced</span><span><i style="background:var(--track)"></i>still to reference</span><span><i style="background:repeating-linear-gradient(135deg,var(--line) 0 3px,transparent 3px 6px);border:1px solid var(--line)"></i>still to map, then reference</span></div>
+      <div>
+        <p class="eyebrow" style="margin-bottom:6px">Log of what was added</p>
+        <div class="rf-ctl">
+          <input type="search" id="rf-q" placeholder="Search the log: an entry, a book, a phrase" aria-label="Search the log">
+          <select id="rf-tr" aria-label="Which tracker"><option value="">Both trackers</option><option value="logic">Logica</option><option value="natural">Philosophia Naturalis</option></select>
+          <select id="rf-open" aria-label="Show references"><option value="">Modules folded</option><option value="1">Modules open</option></select>
+        </div>
+      </div>
+      <div id="rf-log" style="display:grid;gap:.9rem"></div>
+      <div class="rf-card">
+        <h3>Most used documents</h3>
+        <div style="overflow-x:auto"><table class="rf-docs" id="rf-docs"></table></div>
+      </div>
+    </div>
+    </div>
+  </div>
+</div>
+
+<div class="cursus-fab-popover" id="desk-fab-pop" role="menu" aria-label="Dashboard tabs">
+  <div class="cursus-fab-pop-head">✠ Dashboard Tabs</div>
+  <ul class="cursus-fab-pop-list" id="desk-fab-list"></ul>
+</div>
+<div class="cursus-fab-dock" id="desk-fab-dock" aria-label="Quick navigation">
+  <button type="button" class="cursus-fab-btn cursus-fab-menu" id="desk-fab-menu" aria-label="Open tabs menu" aria-expanded="false" aria-controls="desk-fab-pop" title="Tabs menu">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+  </button>
+  <button type="button" class="cursus-fab-btn cursus-fab-top" id="desk-fab-top" aria-label="Go to top" title="Go to top">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+  </button>
+</div>
+
+<div id="room" hidden>
+  <div class="bar">
+    <button class="back" id="back" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>Dashboard</button>
+    <div class="where" id="where"></div>
+    <div class="swap" id="swap"></div>
+    <button type="button" class="theme-btn" id="theme-toggle-room" aria-label="Switch color theme" aria-pressed="false"></button>
+  </div>
+  <div class="stage" id="stage"></div>
+</div>
+
+<script>
+(function(){
+/* The volumes of the Cursus this dashboard knows about, in course order.
+   To bring a new volume online (Metaphysica, next academic year):
+   1. add its tracker page to window.__CURSUS_TPL at the foot of this page (or publish it as "<file>" beside it), starting <head> with the same bridge script logic.html and natural.html carry;
+   2. give it its own account record name (Logica uses "tracker" + "edits", Natural Philosophy "natphil"; Metaphysica is set to "metaphys") and its own localStorage key;
+   3. set ready:true and term below. A tracker can only read and save the records listed in its "docs". */
+var VOLS=[
+  {id:"logic",   la:"Logica",              en:"Logic, the whole volume, with the Skipped-in-class status", file:"logic.html",   term:"This year", ready:true, docs:["tracker","edits","tracker-v1"]},
+  {id:"natural", la:"Philosophia Naturalis",en:"Cosmologia, then Biologia et Psychologia, mapped tract by tract, with recovery stages, Lake, authorities and the dependency map", file:"natural.html", term:"This year", ready:true, docs:["natphil"]},
+  {id:"metaphysics", la:"Metaphysica",     en:"Ontologia and what follows", file:"metaphysics.html", term:"2027–28", ready:false, docs:["metaphys"],
+    plan:"Reserved for next academic year. When it starts, its tracker opens from here the same way, with its own progress kept separately from Logic and Natural Philosophy."}
+];
+var STANDALONE=[
+  {id:"cosmos", la:"Cosmos Model", fullTitle:"Arbor Porphyriana Cosmos", file:"arbor_porphyriana_cosmos.html", ready:true, docs:[]},
+  {id:"ships",  la:"Ship Preview", fullTitle:"Fleet & Station Preview",  file:"arbor_fleet_preview.html",      ready:true, docs:[]}
+];
+var ALL_ROOMS=VOLS.concat(STANDALONE);
+var aliveMap={}, blobUrls={};
+var CK="cursus-dash-v1", cache={};
+try{ cache=JSON.parse(localStorage.getItem(CK)||"{}")||{}; }catch(e){ cache={}; }
+function keep(){ try{ localStorage.setItem(CK,JSON.stringify(cache)); }catch(e){} }
+
+var $=function(s){return document.querySelector(s);};
+var frames={}, current=null;
+
+/* ---------- Light / Dark Mode controller + smooth animation helper + Desk Floating Dock ---------- */
+var THEME_KEY="cursus-theme";
+var currentTheme="light";
+try{
+  var savedTheme=localStorage.getItem(THEME_KEY);
+  currentTheme=(savedTheme==="dark")?"dark":"light";
+}catch(e){ currentTheme="light"; }
+var SUN_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+var MOON_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+function updateThemeButtons(){
+  var isDark=(currentTheme==="dark");
+  var html=(isDark?SUN_SVG:MOON_SVG)+'<span class="tlbl">'+(isDark?"Light Mode":"Dark Mode")+'</span>';
+  ["#theme-toggle-desk","#theme-toggle-room"].forEach(function(sel){
+    var btn=$(sel); if(!btn) return;
+    btn.innerHTML=html;
+    btn.setAttribute("aria-pressed",isDark?"true":"false");
+    btn.title=isDark?"Switch to Parchment Light Mode":"Switch to Manuscript Dark Mode";
+  });
+}
+function broadcastTheme(targetWin){
+  var msg={__cursus:1,op:"theme",theme:currentTheme};
+  if(targetWin){ try{ targetWin.postMessage(msg,"*"); }catch(e){} return; }
+  Object.keys(frames).forEach(function(k){
+    try{ if(frames[k]&&frames[k].contentWindow) frames[k].contentWindow.postMessage(msg,"*"); }catch(e){}
+  });
+}
+function setTheme(mode){
+  currentTheme=(mode==="dark")?"dark":"light";
+  document.documentElement.setAttribute("data-theme",currentTheme);
+  try{ localStorage.setItem(THEME_KEY,currentTheme); }catch(e){}
+  updateThemeButtons();
+  broadcastTheme();
+}
+function toggleTheme(){ setTheme(currentTheme==="dark"?"light":"dark"); }
+setTheme(currentTheme);
+["#theme-toggle-desk","#theme-toggle-room"].forEach(function(sel){
+  var btn=$(sel); if(btn) btn.addEventListener("click",toggleTheme);
+});
+function replayAnim(el,cls){
+  if(!el) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+(function initDeskFab(){
+  var pop=$("#desk-fab-pop"), list=$("#desk-fab-list"), menuBtn=$("#desk-fab-menu"), topBtn=$("#desk-fab-top");
+  if(!pop||!list||!menuBtn||!topBtn) return;
+  var items=[
+    {id:"t-vols",label:"Volumes"},
+    {id:"t-cosmos",label:"Cosmos Model"},
+    {id:"t-ships",label:"Ship Preview"},
+    {id:"t-refs",label:"Library referencing"}
+  ];
+  function closePop(){ pop.classList.remove("open"); menuBtn.setAttribute("aria-expanded","false"); }
+  function renderPop(){
+    list.innerHTML="";
+    items.forEach(function(it){
+      var src=$("#"+it.id);
+      var active=src&&src.getAttribute("aria-selected")==="true";
+      var li=document.createElement("li");
+      var b=document.createElement("button");
+      b.type="button"; b.className="cursus-fab-pop-item"+(active?" active":"");
+      b.innerHTML='<span class="cursus-fab-pop-dot" aria-hidden="true"></span><span>'+it.label+'</span>';
+      b.addEventListener("click",function(){
+        closePop();
+        if(src) src.click();
+        window.scrollTo({top:0,behavior:"smooth"});
+      });
+      li.appendChild(b); list.appendChild(li);
+    });
+  }
+  menuBtn.addEventListener("click",function(e){
+    e.stopPropagation();
+    var opening=!pop.classList.contains("open");
+    if(opening){ renderPop(); pop.classList.add("open"); menuBtn.setAttribute("aria-expanded","true"); }
+    else closePop();
+  });
+  topBtn.addEventListener("click",function(){
+    closePop();
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
+  document.addEventListener("click",function(e){
+    if(pop.classList.contains("open")&&!pop.contains(e.target)&&e.target!==menuBtn) closePop();
+  });
+  document.addEventListener("keydown",function(e){ if(e.key==="Escape") closePop(); });
+})();
+
+
+function card(v,i){
+  var li=document.createElement("li"); li.className="vol"+(v.ready?"":" planned"); li.id="card-"+v.id;
+  var ord=document.createElement("div"); ord.className="ord"; ord.textContent=["I","II","III","IV","V","VI"][i]||String(i+1);
+  var b=document.createElement("div"); b.className="body";
+  var h=document.createElement("h2"); h.textContent=v.la;
+  var t=document.createElement("span"); t.className="term"+(v.ready?" now":""); t.textContent=v.term; h.appendChild(t);
+  var en=document.createElement("p"); en.className="en"; en.textContent=v.en;
+  b.appendChild(h); b.appendChild(en);
+  if(v.ready){
+    var m=document.createElement("div"); m.className="meter"; m.id="m-"+v.id; m.setAttribute("role","img");
+    var st=document.createElement("p"); st.className="stat wait"; st.id="s-"+v.id;
+    var sv=document.createElement("p"); sv.className="sav"; sv.id="v-"+v.id;
+    var row=document.createElement("div"); row.className="row";
+    var go=document.createElement("button"); go.type="button"; go.className="open"; go.textContent="Open "+v.la; go.id="go-"+v.id;
+    go.addEventListener("click",function(){ navigate(v.id); });
+    row.appendChild(go);
+    /* companion pages, such as the 3-D Cosmos map for Logic, open as their own artifacts */
+    (v.links||[]).forEach(function(L){ var a=document.createElement("a"); a.className="open alt"; a.href=L.href; a.target="_blank"; a.rel="noopener"; if(L.title) a.title=L.title;
+      a.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><ellipse cx="8" cy="8" rx="6.5" ry="2.6" transform="rotate(-25 8 8)"/></svg>'; a.appendChild(document.createTextNode(L.t)); row.appendChild(a); });
+    b.appendChild(m); b.appendChild(st); b.appendChild(sv); b.appendChild(row);
+  } else {
+    var p=document.createElement("p"); p.className="plan"; p.textContent=v.plan; b.appendChild(p);
+  }
+  li.appendChild(ord); li.appendChild(b); return li;
+}
+VOLS.forEach(function(v,i){ $("#vols").appendChild(card(v,i)); });
+
+/* summary line from the tracker itself, e.g. "41 of 312 entries reviewed or mastered (12 mastered), …" */
+function paint(id){
+  var c=cache[id], st=$("#s-"+id), m=$("#m-"+id), sv=$("#v-"+id); if(!st) return;
+  if(!c||!c.count){ st.textContent="Progress appears once the tracker has opened."; st.className="stat wait"; m.innerHTML=""; m.setAttribute("aria-label","No progress read yet"); sv.textContent=""; return; }
+  st.textContent=c.count; st.className="stat";
+  var a=/(\d+)\s+of\s+(\d+)/.exec(c.count), d=/\((\d+)\s+mastered\)/.exec(c.count);
+  m.innerHTML="";
+  if(a){ var got=+a[1], tot=+a[2]||1, ma=d?+d[1]:0, rv=Math.max(0,got-ma);
+    [["m-done",ma],["m-rev",rv]].forEach(function(p){ var s=document.createElement("span"); s.className=p[0]; s.style.width=(100*p[1]/tot)+"%"; m.appendChild(s); });
+    m.setAttribute("aria-label",got+" of "+tot+" reviewed or mastered");
+  }
+  sv.textContent=(c.save?c.save+" · ":"")+"checked "+new Date(c.at).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+}
+VOLS.forEach(function(v){ if(v.ready) paint(v.id); });
+
+function read(id){ paint(id); }
+
+/* ---------- account bridge: the trackers ask this page to read and save their records ---------- */
+var capP=null;
+function caps(){
+  if(capP) return capP;
+  capP=(window.claude&&window.claude.use)
+    ? Promise.all([window.claude.use("db"),window.claude.use("user"),window.claude.use("downloads")]).then(function(r){
+        var o={db:r[0],user:r[1],dl:r[2],id:null};
+        return o.user? o.user.id().then(function(id){ o.id=id||null; return o; },function(){ return o; }) : o; },function(){ return {}; })
+    : Promise.resolve({});
+  return capP;
+}
+caps().then(function(c){ var el=$("#acct"); if(!el) return;
+  el.textContent=(c.db&&c.id)?"Connected to your account: progress in every tracker saves there and follows you across devices."
+    :"Not connected to your account in this view: trackers save on this device only. Open the page on claude.ai while signed in to sync."; });
+function volOf(src){ var k; for(k in frames){ if(frames[k].contentWindow===src) return ALL_ROOMS.filter(function(v){return v.id===k;})[0]; } return null; }
+function errOf(e){ return {code:(e&&e.code)||"error",message:String((e&&e.message)||e)}; }
+window.addEventListener("message",function(ev){
+  var m=ev.data; if(!m||m.__cursus!==1||!m.op) return;
+  if(m.op==="scroll"){
+    var rm=$("#room");
+    if(rm&&!rm.hidden){ rm.classList.toggle("bar-hidden",!!m.hidden); }
+    return;
+  }
+  if(m.op==="nav"){
+    navigate(m.id||null);
+    return;
+  }
+  if(m.op==="alive"){
+    var aid=m.id||(volOf(ev.source)&&volOf(ev.source).id);
+    if(aid){ aliveMap[aid]=true; var ld=$("#ld-"+aid); if(ld) ld.remove(); } broadcastTheme(ev.source);
+    return;
+  }
+  var v=volOf(ev.source); if(!v) return;
+  var a=m.args||{};
+  if(m.op==="summary"){ if(a.count){ var c=cache[v.id]; if(!c||c.count!==a.count||c.save!==a.save){ cache[v.id]={count:String(a.count).slice(0,300),save:String(a.save||"").slice(0,120),at:Date.now()}; keep(); } else c.at=Date.now(); paint(v.id); } return; }
+  if(!m.rid) return;
+  function reply(o){ o.__cursus=1; o.rid=m.rid; try{ ev.source.postMessage(o,"*"); }catch(e){} }
+  caps().then(function(c){
+    var ok=function(p,d){ return c.db&&c.id&&p==="data/users/"+c.id&&v.docs.indexOf(d)>=0; };
+    if(m.op==="hello") return {db:!!(c.db&&c.id),user:!!c.id,downloads:!!c.dl};
+    if(m.op==="id") return c.id;
+    if(m.op==="get"){ if(!ok(a.path,a.doc)) throw {code:"invalid_argument",message:"That record is not this tracker's"};
+      return c.db.collection(a.path).doc(a.doc).get().then(function(sn){ return {exists:!!sn.exists,data:sn.exists?sn.data():null}; }); }
+    if(m.op==="set"){ if(!ok(a.path,a.doc)) throw {code:"invalid_argument",message:"That record is not this tracker's"};
+      return c.db.collection(a.path).doc(a.doc).set(a.data).then(function(){ return true; }); }
+    if(m.op==="download"){ if(!c.dl) throw {code:"unavailable",message:"Downloads are not available here"};
+      return c.dl.save({filename:a.filename,data:a.data}); }
+    throw {code:"invalid_argument",message:"Unknown request"};
+  }).then(function(r){ reply({result:r===undefined?null:r}); },function(e){ reply({error:errOf(e)}); });
+});
+
+/* a tracker stays loaded once opened, so returning is instant and nothing waiting to save is cut off */
+function frame(v){
+  if(frames[v.id]) return frames[v.id];
+  var tpl=(window.__CURSUS_TPL||{})[v.id];
+  var l=document.createElement("div"); l.className="loading"; l.id="ld-"+v.id;
+  l.textContent=tpl?("Opening "+(v.fullTitle||v.la)+"…"):("Template missing for "+(v.fullTitle||v.la));
+  var f=document.createElement("iframe");
+  f.title=(v.fullTitle||v.la);
+  $("#stage").appendChild(l);
+  $("#stage").appendChild(f);
+  if(!tpl){ l.classList.add("interactive"); return f; }
+  frames[v.id]=f;
+  var blobUrl=null;
+  try{
+    blobUrl=URL.createObjectURL(new Blob([tpl],{type:"text/html;charset=utf-8"}));
+    blobUrls[v.id]=blobUrl;
+  }catch(e){}
+
+  // Tier 1: Blob URL when page has a non-null origin (handles 2.5 MB+ in Safari/iOS WKWebView without srcdoc limits)
+  var useBlobFirst=!!(blobUrl && blobUrl.indexOf("blob:null")!==0);
+  if(useBlobFirst){
+    f.src=blobUrl;
+  } else {
+    f.srcdoc=tpl;
+  }
+
+  // Tier 2: If no alive ping after 3000ms, fall back to srcdoc (e.g. if CSP blocks blob: frames)
+  setTimeout(function(){
+    if(aliveMap[v.id]) return;
+    if(useBlobFirst){
+      try{ f.removeAttribute("src"); f.srcdoc=tpl; }catch(e){}
+    }
+    // Tier 3: If still no alive ping after another 1200ms, try same-origin document.write
+    setTimeout(function(){
+      if(aliveMap[v.id]) return;
+      try{
+        var d=f.contentDocument||(f.contentWindow&&f.contentWindow.document);
+        if(d){
+          f.removeAttribute("srcdoc");
+          f.removeAttribute("src");
+          d.open(); d.write(tpl); d.close();
+        }
+      }catch(e){}
+      // Final check: remove spinner or show direct open link if host blocks nested iframes
+      setTimeout(function(){
+        var el=$("#ld-"+v.id);
+        if(!el) return;
+        if(aliveMap[v.id]){ el.remove(); return; }
+        el.classList.add("interactive");
+        el.innerHTML='<div><p style="margin:0 0 10px">This app’s preview container blocked loading <b>'+esc(v.fullTitle||v.la)+'</b> inside a nested frame.</p>'+
+          (blobUrl?'<a class="open" style="text-decoration:none;display:inline-block" href="'+blobUrl+'" target="_blank" rel="noopener">Open '+esc(v.fullTitle||v.la)+' directly</a>':'')+
+          '</div>';
+      }, 1000);
+    }, 3000);
+  }, 3000);
+
+  return f;
+}
+
+function swapButtons(){
+  var w=$("#swap"); w.innerHTML="";
+  ALL_ROOMS.forEach(function(v){ if(!v.ready) return; var b=document.createElement("button"); b.type="button"; b.textContent=v.la;
+    if(v.id===current) b.setAttribute("aria-current","page");
+    b.addEventListener("click",function(){ navigate(v.id); }); w.appendChild(b); });
+}
+
+
+/* ---------- library referencing tab: read from the trackers carried in this page ---------- */
+var REF=null;
+function grab(s,marker){
+  var i=s.indexOf(marker); if(i<0) return null; i+=marker.length;
+  var open=s.charAt(i), close=open==="["?"]":"}", depth=0, inStr=false, esc=false;
+  for(var j=i;j<s.length;j++){ var c=s.charAt(j);
+    if(inStr){ if(esc) esc=false; else if(c==="\\") esc=true; else if(c==='"') inStr=false; continue; }
+    if(c==='"') inStr=true; else if(c===open) depth++; else if(c===close){ depth--; if(!depth){ try{ return JSON.parse(s.slice(i,j+1)); }catch(e){ return null; } } } }
+  return null;
+}
+function plain(x){ var d=document.createElement("div"); d.innerHTML=String(x||""); return (d.textContent||"").replace(/\s+/g," ").trim(); }
+function esc(x){ return String(x==null?"":x).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+var MON={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
+function iso(d){ return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
+function noteDay(t){ var m=/^(\d{1,2}) (\w{3}) (\d{4})/.exec(t||""); return m&&MON[m[2]]!=null? iso(new Date(+m[3],MON[m[2]],+m[1])) : null; }
+function dayLabel(d){ var p=d.split("-"); return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"long",year:"numeric"}); }
+function loadRefs(){
+  if(REF) return REF;
+  var T=window.__CURSUS_TPL||{}, R={tr:{}};
+  var lh=T.logic||"", nh=T.natural||"";
+  var lc=/<script[^>]*id="content"[^>]*>([\s\S]*?)<\/script>/.exec(lh), U=[];
+  try{ U=lc? (JSON.parse(lc[1]).U||[]) : []; }catch(e){ U=[]; }
+  var LL=grab(lh,"\nconst LIB=")||{e:{},done:{}}, LV=grab(lh,"\nconst VERSIONS=")||[];
+  var lmods=U.map(function(u){ return {id:u.id, t:plain(u.title), en:plain(u.en), entries:(u.entries||[]).map(function(e,i){ return {k:u.id+"-"+i, t:plain(e.t), s:plain(e.s)}; })}; });
+  R.tr.logic={id:"logic", la:"Logica", mods:lmods, toMap:0, lib:LL, notes:LV};
+  var S=grab(nh,"\nconst SECTIONS=")||[], E=grab(nh,"\nconst ENTRIES=")||[], O=grab(nh,"\nconst OUTLINE=")||[];
+  var NL=grab(nh,"\nconst LIB=")||{e:{},done:{}}, NV=grab(nh,"\nconst VERSIONS=")||[];
+  var bySec={}; E.forEach(function(e){ (bySec[e.sec]=bySec[e.sec]||[]).push({k:e.id, t:e.en||e.la||e.id, s:e.ref||""}); });
+  var nmods=S.map(function(s){ return {id:s.id, t:s.ref, en:s.en||s.la, entries:bySec[s.id]||[]}; });
+  var unm=[]; O.forEach(function(G){ (G.items||[]).forEach(function(it){ unm.push({id:it[0], t:(String(G.g||"").replace(/^Biologia et Psychologia · /,"")+" "+(it[1]||"")).trim(), en:it[3]||it[2]||""}); }); });
+  R.tr.natural={id:"natural", la:"Philosophia Naturalis", mods:nmods, unmapped:unm, toMap:unm.length, lib:NL, notes:NV};
+  ["logic","natural"].forEach(function(k){ var t=R.tr[k], ix={};
+    t.mods.forEach(function(m){ m.refs=[]; m.entries.forEach(function(e){ ix[e.k]={m:m,e:e}; }); });
+    Object.keys(t.lib.e||{}).forEach(function(key){ var h=ix[key]; if(!h) return; (t.lib.e[key]||[]).forEach(function(r){ h.m.refs.push({e:h.e, r:r}); }); });
+    t.done=t.lib.done||{};
+  });
+  REF=R; return R;
+}
+function nextUp(t,n){ var a=t.mods.filter(function(m){ return !t.done[m.id]; }).slice(0,n).map(function(m){ return m.t+(m.en?" — "+m.en:""); });
+  if(a.length<n&&t.unmapped) a=a.concat(t.unmapped.slice(0,n-a.length).map(function(m){ return m.t+" — "+m.en+" (to map)"; })); return a; }
+function sumCard(t){
+  var done=t.mods.filter(function(m){ return t.done[m.id]; }), refs=0, docs={}, days={};
+  done.forEach(function(m){ days[t.done[m.id]]=1; m.refs.forEach(function(x){ refs++; docs[x.r.path||x.r.t]=1; }); });
+  var total=t.mods.length+(t.toMap||0), left=total-done.length, last=Object.keys(days).sort().pop();
+  var pr=function(n){ return (100*n/(total||1)).toFixed(2)+"%"; };
+  var nx=nextUp(t,5);
+  return '<div class="rf-card"><h3>'+esc(t.la)+'</h3>'+
+    '<div class="rf-big">'+done.length+'<small>of '+total+' modules referenced</small></div>'+
+    '<div class="meter" role="img" aria-label="'+done.length+' of '+total+' modules referenced"><span class="m-ref" style="width:'+pr(done.length)+'"></span><span style="width:'+pr(t.mods.length-done.length)+'"></span><span class="m-map" style="width:'+pr(t.toMap||0)+'"></span></div>'+
+    '<p class="rf-meta">'+refs+' reference'+(refs===1?"":"s")+' from '+Object.keys(docs).length+' documents · '+left+' module'+(left===1?"":"s")+' left'+(t.toMap?' (incl. '+t.toMap+' articles still to map)':'')+(left?' · about '+Math.ceil(left/5)+' more daily run'+(Math.ceil(left/5)===1?"":"s"):' · complete')+(last?' · last run '+esc(dayLabel(last)):'')+'</p>'+
+    (nx.length?'<p class="rf-meta" style="margin-top:4px">Next up:</p><ol class="rf-next">'+nx.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join("")+'</ol>':'')+
+    '<div class="row"><button type="button" class="open" data-go="'+t.id+'">Open '+esc(t.la)+'</button></div></div>';
+}
+function hi(text,q){ var s=esc(text); if(!q) return s; var i=s.toLowerCase().indexOf(esc(q).toLowerCase()); return i<0? s : s.slice(0,i)+"<mark>"+s.slice(i,i+esc(q).length)+"</mark>"+s.slice(i+esc(q).length); }
+function renderRefs(){
+  var R=loadRefs(), q=($("#rf-q").value||"").trim().toLowerCase(), only=$("#rf-tr").value, open=$("#rf-open").value==="1"||!!q;
+  $("#rf-sum").innerHTML=sumCard(R.tr.logic)+sumCard(R.tr.natural);
+  var days={};
+  ["logic","natural"].forEach(function(k){ var t=R.tr[k]; t.mods.forEach(function(m){ var d=t.done[m.id]; if(!d) return; (days[d]=days[d]||{logic:[],natural:[]})[k].push(m); }); });
+  var keys=Object.keys(days).sort().reverse(), html="";
+  keys.forEach(function(d){
+    var nm=0, nr=0, cols="";
+    ["logic","natural"].forEach(function(k){ if(only&&only!==k) return; var t=R.tr[k], mods=days[d][k]; if(!mods.length) return;
+      var body="";
+      mods.forEach(function(m){
+        var refs=m.refs.filter(function(x){ if(!q) return true; return [m.t,m.en,x.e.t,x.e.s,x.r.t,x.r.q,x.r.how,x.r.path].join(" ").toLowerCase().indexOf(q)>=0; });
+        if(q&&!refs.length&&(m.t+" "+m.en).toLowerCase().indexOf(q)<0) return;
+        nm++; nr+=refs.length;
+        body+='<details class="rf-mod"'+(open?" open":"")+'><summary><span class="t"><b>'+hi(m.t,q)+'</b><span>'+hi(m.en,q)+'</span></span><span class="rf-n'+(m.refs.length?"":" z")+'">'+m.refs.length+' ref'+(m.refs.length===1?"":"s")+'</span></summary>'+
+          (m.refs.length? refs.map(function(x){ return '<div class="rf-ref"><p class="e">'+hi(x.e.t,q)+(x.e.s?' · '+hi(x.e.s,q):'')+'</p><p class="s">'+hi(x.r.t,q)+(x.r.pg?', '+esc(x.r.pg):'')+'</p>'+(x.r.q?'<blockquote>'+hi(x.r.q,q)+'</blockquote>':'')+'<p>'+hi(x.r.how,q)+'</p><p class="path">'+hi(x.r.path,q)+'</p></div>'; }).join("")
+            : '<p class="rf-none">No passage in the library fitted closely enough, so this module was left without a reference.</p>')+'</details>';
+      });
+      if(body) cols+='<div class="rf-col"><h4>'+esc(t.la)+'</h4>'+body+'</div>';
+    });
+    if(!cols) return;
+    var notes=[]; ["logic","natural"].forEach(function(k){ (R.tr[k].notes||[]).forEach(function(n){ if(n&&noteDay(n[0])===d&&/librar|mapped|referenc/i.test(n[1]||"")) notes.push((k==="logic"?"Logica: ":"Philosophia Naturalis: ")+n[1]); }); });
+    html+='<section class="rf-day"><h3>'+esc(dayLabel(d))+'</h3><p class="rf-meta">'+nm+' module'+(nm===1?"":"s")+' · '+nr+' reference'+(nr===1?"":"s")+(q?' matching':'')+' added</p><div class="rf-cols">'+cols+'</div>'+
+      (notes.length&&!q?'<ul class="rf-notes">'+notes.map(function(n){ return '<li>'+esc(n)+'</li>'; }).join("")+'</ul>':'')+'</section>';
+  });
+  $("#rf-log").innerHTML=html||'<p class="rf-empty">'+(q?"Nothing in the log matches that.":"No references have been added yet.")+'</p>';
+  var dc={};
+  ["logic","natural"].forEach(function(k){ R.tr[k].mods.forEach(function(m){ m.refs.forEach(function(x){ var key=x.r.path||x.r.t; var o=dc[key]=dc[key]||{t:x.r.t,path:x.r.path,n:0,tr:{}}; o.n++; o.tr[R.tr[k].la]=1; }); }); });
+  var top=Object.keys(dc).map(function(k){ return dc[k]; }).sort(function(a,b){ return b.n-a.n||a.t.localeCompare(b.t); }).slice(0,12);
+  $("#rf-docs").innerHTML='<tr><th>Document</th><th>Used in</th><th class="n">Refs</th></tr>'+top.map(function(o){ return '<tr><td>'+esc(o.t)+'<div class="rf-meta" style="font-size:.74rem;overflow-wrap:anywhere">'+esc(o.path||"")+'</div></td><td>'+esc(Object.keys(o.tr).join(", "))+'</td><td class="n">'+o.n+'</td></tr>'; }).join("");
+}
+var rfT=null;
+["rf-q","rf-tr","rf-open"].forEach(function(id){ var el=$("#"+id); el.addEventListener(id==="rf-q"?"input":"change",function(){ clearTimeout(rfT); rfT=setTimeout(renderRefs,150); }); });
+$("#rf-sum").addEventListener("click",function(ev){ var b=ev.target.closest&&ev.target.closest("[data-go]"); if(b) navigate(b.getAttribute("data-go")); });
+var rfDone=false;
+function deskTab(which){
+  var refs=which==="refs";
+  $("#t-vols").setAttribute("aria-selected",refs?"false":"true"); $("#t-refs").setAttribute("aria-selected",refs?"true":"false");
+  $("#p-vols").hidden=refs; $("#p-refs").hidden=!refs; replayAnim(refs?$("#p-refs"):$("#p-vols"),"anim-tab");
+  if(refs&&!rfDone){ rfDone=true; renderRefs(); }
+}
+function navigate(id){
+  show(id||null);
+  try{
+    if(id){
+      if(location.hash!=="#"+id) location.hash=id;
+    } else if(location.hash){
+      try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){ location.hash=""; }
+    }
+  }catch(e){}
+}
+$("#t-vols").addEventListener("click",function(){ navigate(null); });
+$("#t-cosmos").addEventListener("click",function(){ navigate("cosmos"); });
+$("#t-ships").addEventListener("click",function(){ navigate("ships"); });
+$("#t-refs").addEventListener("click",function(){ navigate("refs"); });
+
+function show(id){
+  var v=ALL_ROOMS.filter(function(x){return x.id===id&&x.ready;})[0];
+  if(!v){
+    if(current) read(current);
+    current=null;
+    document.body.classList.remove("in-room");
+    $("#room").classList.remove("bar-hidden");
+    $("#room").hidden=true; $("#room").style.display="none";
+    $("#desk").hidden=false; $("#desk").style.display="";
+    replayAnim($("#desk"),"anim-view");
+    document.title="Hugon’s Cursus Tracker";
+    deskTab(id==="refs"?"refs":"vols");
+    VOLS.forEach(function(x){ if(frames[x.id]) read(x.id); });
+    return;
+  }
+  current=v.id;
+  var wasDesk=!$("#desk").hidden;
+  document.body.classList.add("in-room");
+  $("#room").classList.remove("bar-hidden");
+  $("#room").classList.toggle("room-cosmos",v.id==="cosmos");
+  $("#desk").hidden=true; $("#desk").style.display="none";
+  $("#room").hidden=false; $("#room").style.display="flex";
+  if(wasDesk) replayAnim($("#room"),"anim-view");
+  $("#where").textContent=v.fullTitle||v.la; swapButtons();
+  var f=frame(v);
+  Object.keys(frames).forEach(function(k){
+    var active=(k===v.id);
+    frames[k].hidden=!active;
+    frames[k].style.display=active?"block":"none";
+    if(active) replayAnim(frames[k],"anim-frame");
+    var l=$("#ld-"+k); if(l) l.hidden=!active;
+  });
+  window.scrollTo(0,0);
+  document.title=(v.fullTitle||v.la)+" · Hugon’s Cursus Tracker";
+  try{ if(f&&f.contentWindow) setTimeout(function(){ try{ f.contentWindow.dispatchEvent(new Event("resize")); }catch(e){} }, 80); }catch(e){}
+  setTimeout(function(){ var b=$("#back"); if(b) b.focus({preventScroll:true}); },0);
+}
+$("#back").addEventListener("click",function(){
+  navigate(null);
+  setTimeout(function(){ var g=document.querySelector(".open"); if(g) g.focus({preventScroll:true}); },0);
+});
+window.addEventListener("hashchange",function(){ var h=""; try{ h=location.hash.slice(1); }catch(e){} if(h!==(current||"")) show(h); });
+function boot(){
+  var h=""; try{ h=location.hash.slice(1); }catch(e){}
+  show(h);
+}
+window.__CURSUS_BOOT=boot;
+})();
+</script>
+<script>window.__CURSUS_TPL=window.__CURSUS_TPL||{};</script>
+
+
+
+
+<script src="assets/loader.js"></script>
+</body></html>

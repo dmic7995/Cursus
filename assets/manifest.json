@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "pages": {
+    "natural": "pages/natural.html",
+    "logic": "pages/logic.html",
+    "cosmos": "pages/cosmos.html",
+    "ships": "pages/ships.html"
+  }
+}

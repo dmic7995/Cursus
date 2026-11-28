@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>(function(){function applyT(t){document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");}try{applyT(localStorage.getItem("cursus-theme")==="dark"?"dark":"light");}catch(e){applyT("light");}window.addEventListener("message",function(ev){var m=ev.data;if(m&&m.__cursus===1&&m.op==="theme")applyT(m.theme);});var lastY=0,barHidden=false,ticking=false;window.addEventListener("scroll",function(){if(ticking)return;ticking=true;requestAnimationFrame(function(){ticking=false;var y=window.scrollY||document.documentElement.scrollTop||0;var dy=y-lastY;if(y<40&&barHidden){barHidden=false;try{window.parent.postMessage({__cursus:1,op:"scroll",hidden:false},"*");}catch(e){}}else if(dy>14&&y>72&&!barHidden){barHidden=true;try{window.parent.postMessage({__cursus:1,op:"scroll",hidden:true},"*");}catch(e){}}else if(dy<-10&&barHidden){barHidden=false;try{window.parent.postMessage({__cursus:1,op:"scroll",hidden:false},"*");}catch(e){}}lastY=y;});},{passive:true});})();</script>
+<script>/* early ready ping so the dashboard does not reload a heavy page while it is still building */(function(){try{if(window.parent&&window.parent!==window)window.parent.postMessage({__cursus:1,op:"alive",id:"ships"},"*");}catch(e){}})();</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arbor Porphyriana Cosmos — Compiled 3D Fleet &amp; Station Preview</title>
+  <style>
+    :root {
+      --bg: #050812;
+      --card: rgba(13, 20, 36, 0.84);
+      --border: rgba(140, 175, 235, 0.20);
+      --text: #e9effa;
+      --muted: #93a6c7;
+      --gold: #f3d49b;
+      --cyan: #7cc4ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: radial-gradient(circle at 50% 10%, #0d162c 0%, #050812 72%);
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    canvas#gl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 10;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(14px);
+      background: rgba(6, 10, 20, 0.82);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .title-wrap h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: #f4f7ff;
+    }
+    .title-wrap p {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .tab-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: rgba(124, 196, 255, 0.45); }
+    .tab-btn.is-active {
+      background: rgba(124, 196, 255, 0.16);
+      border-color: rgba(124, 196, 255, 0.55);
+      color: #dff0ff;
+    }
+    main {
+      position: relative;
+      z-index: 2;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 22px 24px 60px;
+    }
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 24px 0 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(140, 175, 235, 0.14);
+    }
+    .section-head h2 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 17px;
+      color: var(--gold);
+      font-weight: 600;
+    }
+    .section-head span {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .card:hover {
+      border-color: rgba(124, 196, 255, 0.48);
+    }
+    .card.is-hidden { display: none; }
+    .viewport {
+      width: 100%;
+      height: 210px;
+      position: relative;
+      cursor: grab;
+      touch-action: none;
+      background: radial-gradient(circle at 50% 50%, rgba(35, 58, 102, 0.22), rgba(5, 8, 18, 0.55));
+    }
+    .viewport:active { cursor: grabbing; }
+    .vp-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(8, 13, 25, 0.78);
+      border: 1px solid rgba(140, 175, 235, 0.26);
+      color: var(--cyan);
+      pointer-events: none;
+      font-variant-numeric: tabular-nums;
+    }
+    .card-body {
+      padding: 11px 13px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: #f3f7ff;
+    }
+    .card-cat {
+      font-size: 9.8px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+    }
+    .card-desc {
+      font-size: 11.6px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+    .scale-bar-wrap {
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 10.5px;
+      color: #b8c7e0;
+      font-variant-numeric: tabular-nums;
+    }
+    .scale-track {
+      flex: 1;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .scale-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #7cc4ff, #f3d49b);
+    }
+  </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<style id="cursus-ships-theme">
+html{scroll-behavior:smooth}
+body{padding-top:50px!important}
+body,header,.card,.ship-card{transition:background-color .28s cubic-bezier(.22,1,.36,1),color .28s cubic-bezier(.22,1,.36,1),border-color .28s cubic-bezier(.22,1,.36,1),transform .24s cubic-bezier(.22,1,.36,1)}
+.card:hover,.ship-card:hover{transform:translateY(-2px)}
+:root[data-theme="dark"]{
+  --bg:#15110d; --panel:#1e1812; --ink:#efe6d5; --line:#3e3226;
+  --rubric:#e05a5d; --rubric-hover:#f07174; --rubric-soft:#7d3436; --rubric-bg:#341a1a;
+  --card:rgba(30, 24, 18, 0.88); --border:rgba(212, 174, 90, 0.28);
+  --text:#efe6d5; --muted:#afa08b; --gold:#d4ae5a; --cyan:#e05a5d;
+  --serif:"EB Garamond",Georgia,serif;
+}
+:root[data-theme="dark"] html,:root[data-theme="dark"] body{background:radial-gradient(circle at 50% 10%, #241c14 0%, #15110d 72%)!important}
+:root[data-theme="dark"] header{background:rgba(21, 17, 13, 0.90)!important;border-bottom:2px solid #7d3436!important}
+:root[data-theme="light"]{
+  --bg:#f7f0de; --panel:#fbf7ed; --ink:#22190f; --line:#d9cbae;
+  --rubric:#a11a1e; --rubric-hover:#831417; --rubric-soft:#cb847d; --rubric-bg:#f4e5e0;
+  --card:rgba(251, 247, 237, 0.94); --border:rgba(161, 26, 30, 0.30);
+  --text:#22190f; --muted:#6b5d4e; --gold:#a11a1e; --cyan:#866a2a;
+  --serif:"EB Garamond",Georgia,serif;
+}
+:root[data-theme="light"] html,:root[data-theme="light"] body{background:#f7f0de!important;color:#22190f!important}
+:root[data-theme="light"] header{background:rgba(251, 247, 237, 0.95)!important;border-bottom:2px solid #a11a1e!important}
+:root[data-theme="light"] .title-wrap h1{font-family:"UnifrakturMaguntia","EB Garamond",Georgia,serif!important;color:#22190f!important}
+:root[data-theme="light"] .card,:root[data-theme="light"] .ship-card{background:#fbf7ed!important;border:1px solid #cb847d!important;box-shadow:0 2px 10px rgba(34,25,15,0.06)!important}
+:root[data-theme="light"] .viewport,:root[data-theme="light"] .ship-viewport,:root[data-theme="light"] .canvas-box{background:radial-gradient(circle at 50% 45%, #231b14 0%, #130e0a 82%)!important;border:1px solid #d9cbae!important}
+:root[data-theme="light"] button:not(.cursus-fab-btn):not(.cursus-fab-pop-item),:root[data-theme="light"] select{background:#fbf7ed!important;color:#22190f!important;border-color:#cb847d!important}
+:root[data-theme="light"] button:not(.cursus-fab-btn):not(.cursus-fab-pop-item).active,:root[data-theme="light"] button:not(.cursus-fab-btn):not(.cursus-fab-pop-item):hover{background:#a11a1e!important;color:#fbf7ed!important;border-color:#a11a1e!important}
+
+/* ---------- Floating Bottom-Right Dock (Tabs Circle + Go-to-Top Circle) ---------- */
+.cursus-fab-dock{
+  position:fixed;
+  right:max(16px,env(safe-area-inset-right,16px));
+  bottom:max(18px,env(safe-area-inset-bottom,18px));
+  z-index:95;
+  display:flex;align-items:center;gap:10px;
+}
+body.in-room > .cursus-fab-dock,
+body.in-room > .cursus-fab-popover{display:none!important}
+.cursus-fab-btn{
+  width:46px;height:46px;border-radius:50%;padding:0;margin:0;
+  display:inline-flex;align-items:center;justify-content:center;
+  cursor:pointer;position:relative;flex:none;
+  transition:transform .22s cubic-bezier(.22,1,.36,1),background-color .22s ease,border-color .22s ease,box-shadow .22s ease,color .22s ease,opacity .22s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.cursus-fab-btn svg{width:20px;height:20px;display:block;pointer-events:none}
+.cursus-fab-menu{
+  background:var(--panel,#fbf7ed);
+  color:var(--rubric,#a11a1e);
+  border:1.5px solid var(--rubric,#a11a1e);
+  box-shadow:inset 0 0 0 3px var(--panel,#fbf7ed),inset 0 0 0 4px var(--rubric-soft,#cb847d),0 6px 18px rgba(34,25,15,.18);
+}
+.cursus-fab-menu:hover{
+  transform:translateY(-2px);
+  background:var(--rubric-bg,#f4e5e0);
+  box-shadow:inset 0 0 0 3px var(--rubric-bg,#f4e5e0),inset 0 0 0 4px var(--rubric,#a11a1e),0 8px 22px rgba(34,25,15,.22);
+}
+.cursus-fab-menu[aria-expanded="true"]{
+  background:var(--rubric,#a11a1e);
+  color:#fbf7ed;
+  box-shadow:inset 0 0 0 3px rgba(251,247,237,.22),0 8px 22px rgba(34,25,15,.26);
+}
+:root[data-theme="dark"] .cursus-fab-menu{
+  background:#1e1812;color:#e05a5d;border-color:#e05a5d;
+  box-shadow:inset 0 0 0 3px #1e1812,inset 0 0 0 4px #7d3436,0 6px 20px rgba(0,0,0,.5);
+}
+:root[data-theme="dark"] .cursus-fab-menu[aria-expanded="true"]{
+  background:#9b1f23;color:#fbf7ed;border-color:#e05a5d;
+  box-shadow:inset 0 0 0 3px rgba(251,247,237,.18),0 8px 24px rgba(0,0,0,.58);
+}
+.cursus-fab-top{
+  background:var(--rubric,#a11a1e);
+  color:#fbf7ed;
+  border:1.5px solid var(--rubric,#a11a1e);
+  box-shadow:inset 0 0 0 3px rgba(251,247,237,.22),0 6px 18px rgba(34,25,15,.22);
+}
+.cursus-fab-top:hover{
+  transform:translateY(-2px);
+  background:var(--rubric-hover,#831417);
+  border-color:var(--rubric-hover,#831417);
+  box-shadow:inset 0 0 0 3px rgba(251,247,237,.28),0 9px 24px rgba(34,25,15,.28);
+}
+:root[data-theme="dark"] .cursus-fab-top{
+  background:#9b1f23;color:#fbf7ed;border-color:#e05a5d;
+  box-shadow:inset 0 0 0 3px rgba(251,247,237,.18),0 6px 20px rgba(0,0,0,.52);
+}
+:root[data-theme="dark"] .cursus-fab-top:hover{
+  background:#b4262b;border-color:#f07174;
+}
+.cursus-fab-btn:active{transform:translateY(0) scale(.96)}
+.cursus-fab-popover{
+  position:fixed;
+  right:max(16px,env(safe-area-inset-right,16px));
+  bottom:calc(max(18px,env(safe-area-inset-bottom,18px)) + 56px);
+  z-index:96;
+  min-width:210px;max-width:min(290px,calc(100vw - 32px));max-height:60vh;overflow-y:auto;
+  background:var(--panel,#fbf7ed);color:var(--ink,#22190f);
+  border:1.5px solid var(--rubric,#a11a1e);border-radius:3px;
+  box-shadow:inset 0 0 0 3px var(--panel,#fbf7ed),inset 0 0 0 4px var(--line,#d9cbae),0 12px 30px rgba(34,25,15,.22);
+  padding:10px 8px 8px;
+  transform-origin:bottom right;
+  opacity:0;transform:translateY(8px) scale(.96);pointer-events:none;
+  transition:opacity .22s cubic-bezier(.22,1,.36,1),transform .22s cubic-bezier(.22,1,.36,1);
+}
+:root[data-theme="dark"] .cursus-fab-popover{
+  background:#1e1812;color:#efe6d5;border-color:#e05a5d;
+  box-shadow:inset 0 0 0 3px #1e1812,inset 0 0 0 4px #3e3226,0 14px 34px rgba(0,0,0,.62);
+}
+.cursus-fab-popover.open{
+  opacity:1;transform:translateY(0) scale(1);pointer-events:auto;
+}
+.cursus-fab-pop-head{
+  font:600 .74rem var(--serif,"EB Garamond",Georgia,serif);
+  letter-spacing:.1em;font-variant:small-caps;text-transform:uppercase;
+  color:var(--rubric,#a11a1e);
+  padding:2px 10px 6px;margin:0 0 4px;
+  border-bottom:1px solid var(--line,#d9cbae);
+}
+.cursus-fab-pop-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.cursus-fab-pop-item{
+  width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:2px;
+  padding:7px 10px;display:flex;align-items:center;gap:8px;
+  font:500 .96rem var(--serif,"EB Garamond",Georgia,serif);
+  color:var(--ink,#22190f);cursor:pointer;
+  transition:background-color .16s ease,color .16s ease,border-color .16s ease;
+}
+.cursus-fab-pop-item:hover{
+  background:var(--rubric-bg,#f4e5e0);color:var(--rubric,#a11a1e);border-color:var(--rubric-soft,#cb847d);
+}
+.cursus-fab-pop-item.active{
+  background:var(--rubric-bg,#f4e5e0);color:var(--rubric,#a11a1e);font-weight:600;
+  border-color:var(--rubric-soft,#cb847d);
+}
+.cursus-fab-pop-dot{
+  width:7px;height:7px;transform:rotate(45deg);flex:none;
+  background:var(--line,#d9cbae);transition:background-color .16s ease;
+}
+.cursus-fab-pop-item.active .cursus-fab-pop-dot,
+.cursus-fab-pop-item:hover .cursus-fab-pop-dot{
+  background:var(--rubric,#a11a1e);
+}
+@media (prefers-reduced-motion: reduce){
+  .cursus-fab-btn,.cursus-fab-popover{transition-duration:.01ms!important}
+}
+
+</style>
+</head>
+<body>
+  <canvas id="gl-canvas"></canvas>
+  <header>
+    <div class="title-wrap">
+      <h1>Arbor Porphyriana Cosmos — Compiled 3D Fleet &amp; Station Preview</h1>
+      <p>All 27 live Three.js models (8 Stations, Carriers &amp; Gates, 11 Interplanetary Spacecraft, 8 NASA-Scaled Satellites) · Drag any card to orbit, scroll to zoom</p>
+    </div>
+    <div class="controls-bar">
+      <button type="button" class="tab-btn is-active" data-filter="all">All (27)</button>
+      <button type="button" class="tab-btn" data-filter="station">Stations, Carriers &amp; Gates (8)</button>
+      <button type="button" class="tab-btn" data-filter="ship">Spacecraft (11)</button>
+      <button type="button" class="tab-btn" data-filter="satellite">Satellites (8)</button>
+      <button type="button" class="tab-btn is-active" id="btn-turntable">Turntable: ON</button>
+    </div>
+  </header>
+
+  <main id="showcase-main"></main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    const canvas = document.getElementById('gl-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    renderer.setPixelRatio(IS_IOS ? Math.min(window.devicePixelRatio || 1, 2.0) : Math.min(Math.max(window.devicePixelRatio || 1, 2.5), 3.5));
+    const MAX_TEX = IS_IOS ? 1024 : Math.min(2048, renderer.capabilities.maxTextureSize || 2048);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.68;
+    // Studio equirectangular reflection map so high-metalness hulls, brass ribs & Kapton gold foil gleam brightly
+    const studioEnvTex = (() => {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const x = c.getContext('2d');
+      const g = x.createLinearGradient(0, 0, 0, 256);
+      g.addColorStop(0.0, '#4b72b8');
+      g.addColorStop(0.42, '#20345c');
+      g.addColorStop(0.58, '#3c5688');
+      g.addColorStop(1.0, '#141e36');
+      x.fillStyle = g; x.fillRect(0, 0, 512, 256);
+      const s1 = x.createRadialGradient(350, 74, 8, 350, 74, 120);
+      s1.addColorStop(0, 'rgba(255,248,225,1.0)'); s1.addColorStop(0.4, 'rgba(243,212,155,0.65)'); s1.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = s1; x.fillRect(0, 0, 512, 256);
+      const s2 = x.createRadialGradient(130, 140, 8, 130, 140, 130);
+      s2.addColorStop(0, 'rgba(160,220,255,0.92)'); s2.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = s2; x.fillRect(0, 0, 512, 256);
+      const t = new THREE.CanvasTexture(c);
+      t.mapping = THREE.EquirectangularReflectionMapping;
+      t.encoding = THREE.sRGBEncoding;
+      try {
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        pmrem.compileEquirectangularShader();
+        const env = pmrem.fromEquirectangular(t).texture;
+        pmrem.dispose();
+        return env;
+      } catch (e) { return t; }
+    })();
+
+    const animatedParts = [];
+    function spin(mesh, axis, speed) { animatedParts.push({ mesh, axis, speed }); }
+    function hiResTex(c) {
+      const t = new THREE.CanvasTexture(c);
+      t.encoding = THREE.sRGBEncoding;
+      t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      return t;
+    }
+    const glowTex = (() => {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const x = c.getContext('2d');
+      const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.28, 'rgba(255,255,255,0.55)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    })();
+    function glowSprite(col, size, opacity = 0.85) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex, color: col, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending
+      }));
+      sp.scale.set(size, size, 1);
+      return sp;
+    }
+
+    // Exact builders extracted from arbor_porphyriana_cosmos.html
+    const HULL_TEX = (() => {
+      const S = IS_IOS ? 512 : Math.min(2048, MAX_TEX), c = document.createElement('canvas'); c.width = c.height = S;
+      const x = c.getContext('2d');
+      x.fillStyle = '#9eaac0'; x.fillRect(0, 0, S, S);
+      // Multi-scale titanium armor plating & micro-seams
+      for (let y = 0; y < S; y += 32) {
+        for (let xx = 0; xx < S; xx += 64) {
+          const v = ((xx * 13 + y * 7) % 19) / 19;
+          x.fillStyle = v > 0.5 ? `rgba(255,255,255,${(v - 0.5) * 0.16})` : `rgba(12,18,28,${(0.5 - v) * 0.24})`;
+          x.fillRect(xx, y, 64, 32);
+        }
+      }
+      x.strokeStyle = 'rgba(12,18,28,0.48)'; x.lineWidth = 2;
+      for (let y = 0; y < S; y += 32) { x.beginPath(); x.moveTo(0, y); x.lineTo(S, y); x.stroke(); }
+      for (let xx = 0; xx < S; xx += 64) { x.beginPath(); x.moveTo(xx, 0); x.lineTo(xx, S); x.stroke(); }
+      // Micro-greeble radiator louvers & Kapton gold service hatches
+      for (let y = 8; y < S; y += 64) {
+        for (let xx = 12; xx < S; xx += 128) {
+          x.fillStyle = 'rgba(10,14,22,0.55)'; x.fillRect(xx, y, 22, 8);
+          x.fillStyle = 'rgba(218,178,96,0.42)'; x.fillRect(xx + 42, y + 2, 14, 10);
+          x.fillStyle = 'rgba(215,232,255,0.22)'; x.fillRect(xx, y - 2, 22, 1.5);
+        }
+      }
+      // Crisp bevel highlights & rivet dots
+      x.fillStyle = 'rgba(235,244,255,0.22)';
+      for (let y = 4; y < S; y += 32) for (let xx = 6; xx < S; xx += 64) { x.fillRect(xx, y, 3, 3); x.fillRect(xx + 52, y, 3, 3); }
+      return hiResTex(c);
+    })();
+    const SOLAR_TEX = (() => {
+      const S = IS_IOS ? 512 : Math.min(2048, MAX_TEX), c = document.createElement('canvas'); c.width = c.height = S;
+      const x = c.getContext('2d');
+      x.fillStyle = '#0f2752'; x.fillRect(0, 0, S, S);
+      x.strokeStyle = 'rgba(130,195,255,0.32)'; x.lineWidth = 1.5;
+      for (let i = 16; i < S; i += 32) {
+        x.beginPath(); x.moveTo(i, 0); x.lineTo(i, S); x.stroke();
+        x.beginPath(); x.moveTo(0, i); x.lineTo(S, i); x.stroke();
+      }
+      x.strokeStyle = 'rgba(218,184,116,0.45)'; x.lineWidth = 3;
+      for (let i = 128; i < S; i += 128) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, S); x.stroke(); }
+      return hiResTex(c);
+    })();
+    const WIN_TEX = (() => {
+      const c = document.createElement('canvas'); c.width = IS_IOS ? 512 : 2048; c.height = IS_IOS ? 128 : 512; const _wsc = IS_IOS ? 0.5 : 2;
+      const x = c.getContext('2d');
+      x.scale(_wsc, _wsc); x.fillStyle = '#141a24'; x.fillRect(0, 0, 512, 128);
+      for (let row = 0; row < 2; row++) {
+        for (let i = 12; i < 500; i += 22) {
+          if ((i + row * 17) % 5 === 0) continue; // dark unlit cabins for realistic architectural rhythm
+          x.fillStyle = ((i + row) % 3 === 0) ? '#ffe4a8' : '#b8e8ff';
+          x.fillRect(i, 22 + row * 52, 12, 28);
+        }
+      }
+      return hiResTex(c);
+    })();
+
+    const SHIP_HULL   = new THREE.MeshStandardMaterial({ color: 0xcbd7e8, map: HULL_TEX, bumpMap: HULL_TEX, bumpScale: 0.012, metalness: 0.52, roughness: 0.32, emissive: 0x162033, emissiveIntensity: 0.35 });
+    const SHIP_DARK   = new THREE.MeshStandardMaterial({ color: 0x4b5870, map: HULL_TEX, metalness: 0.45, roughness: 0.44, emissive: 0x0e1524, emissiveIntensity: 0.28 });
+    const SHIP_TRIM   = new THREE.MeshStandardMaterial({ color: 0xebd08c, metalness: 0.62, roughness: 0.24, emissive: 0x3b2c10, emissiveIntensity: 0.32 });
+    const SHIP_GOTHIC = new THREE.MeshStandardMaterial({ color: 0x3a465e, map: HULL_TEX, bumpMap: HULL_TEX, bumpScale: 0.012, metalness: 0.50, roughness: 0.36, emissive: 0x121929, emissiveIntensity: 0.30 });
+    const SHIP_FOIL   = new THREE.MeshStandardMaterial({ color: 0xf4c868, map: HULL_TEX, metalness: 0.68, roughness: 0.22, emissive: 0x4a340e, emissiveIntensity: 0.36 });
+    const SHIP_SHIELD = new THREE.MeshStandardMaterial({ color: 0x9aa8bd, metalness: 0.88, roughness: 0.18, side: THREE.DoubleSide });
+    const SHIP_GLASS = new THREE.MeshPhysicalMaterial({ color: 0x162b46, emissive: 0x1f5c99, emissiveIntensity: 0.45, metalness: 0.2, roughness: 0.1, clearcoat: 1.0 });
+    const SHIP_WIN   = new THREE.MeshStandardMaterial({ color: 0x263042, emissive: 0xffe0a0, emissiveMap: WIN_TEX, emissiveIntensity: 1.35, roughness: 0.35 });
+    const PANEL      = new THREE.MeshStandardMaterial({ color: 0x1e437d, map: SOLAR_TEX, emissive: 0x0f2d5e, emissiveIntensity: 0.65, metalness: 0.45, roughness: 0.26 });
+    const NAV_PORT   = new THREE.MeshBasicMaterial({ color: 0xff4658 });
+    const NAV_STBD   = new THREE.MeshBasicMaterial({ color: 0x38f28c });
+    const boxM = (w, h, l, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, l), m);
+    const cylZ = (r1, r2, l, m, seg = 32) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, l, seg), m); c.rotation.x = Math.PI / 2; return c; };
+
+    function addThruster(parent, x, y, z, r, plumeCol, plumeLen = 0.085) {
+      const nozzle = cylZ(r * 0.72, r * 1.05, r * 1.9, SHIP_DARK, 12);
+      nozzle.position.set(x, y, z);
+      parent.add(nozzle);
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(r * 1.02, r * 0.16, 6, 16), SHIP_TRIM);
+      collar.position.set(x, y, z - r * 0.88);
+      parent.add(collar);
+      // Outer plasma exhaust cone + hot inner core
+      const outer = new THREE.Mesh(
+        new THREE.ConeGeometry(r * 0.92, plumeLen, 10, 1, true),
+        new THREE.MeshBasicMaterial({ color: plumeCol, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+      );
+      outer.rotation.x = -Math.PI / 2;
+      outer.position.set(x, y, z - r * 0.95 - plumeLen * 0.48);
+      outer.name = 'plume';
+      const core = new THREE.Mesh(
+        new THREE.ConeGeometry(r * 0.45, plumeLen * 0.65, 8, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+      );
+      core.rotation.x = -Math.PI / 2;
+      core.position.set(x, y, z - r * 0.95 - plumeLen * 0.32);
+      core.name = 'plume';
+      const glow = glowSprite(plumeCol, r * 5.2, 0.88);
+      glow.position.set(x, y, z - r * 1.25);
+      parent.add(outer, core, glow);
+    }
+
+    function addIonWake(parent, zStart, wakeLen, r, plumeCol) {
+      const wake = new THREE.Mesh(
+        new THREE.ConeGeometry(r * 0.72, wakeLen, 12, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: plumeCol || 0x7cc4ff, transparent: true, opacity: 0.34,
+          blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+        })
+      );
+      wake.rotation.x = -Math.PI / 2;
+      wake.position.set(0, 0, zStart - wakeLen * 0.5);
+      wake.name = "plume";
+      parent.add(wake);
+    }
+
+    function addNavLights(parent, xSpan, y, z) {
+      const pL = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 6, 6), NAV_PORT); pL.position.set(-xSpan, y, z);
+      const pR = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 6, 6), NAV_STBD); pR.position.set( xSpan, y, z);
+      parent.add(pL, pR);
+    }
+
+    // ---------- 6 distinct sci-fi orbital station archetypes (unified in obsidian-titanium, brass & Kapton gold) ----------
+    function stationKindForNode(id) {
+      if (id.startsWith('tr-')) return 'citadel';
+      if (id === 'p-peter' || id === 'p-paul' || id === 'p-john') return 'outpost';
+      if (id.startsWith('p-')) return 'starport';
+      if (id.startsWith('d-')) return 'spire';
+      if (id === 'w-phil' || id === 'w-concept' || id === 'w-logic') return 'oneill';
+      return 'ringyard';
+    }
+
+    function stationModel(accent, kind = 'starport') {
+      const g = new THREE.Group(), acc = new THREE.MeshBasicMaterial({ color: accent });
+
+      if (kind === 'citadel') {
+        // CELESTIAL WARD-CITADEL: 3 sweeping ward petals + central crystal spire + tilted meridian ring
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.036, 0.24, 12), SHIP_GOTHIC); g.add(hub);
+        const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.036, 1), acc); core.position.y = 0.03; g.add(core);
+        const spire = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.11, 6), SHIP_TRIM); spire.position.y = 0.16; g.add(spire);
+        const petals = new THREE.Group();
+        for (let i = 0; i < 3; i++) {
+          const a = (i / 3) * Math.PI * 2;
+          const armG = new THREE.Group(); armG.rotation.y = a;
+          const petal = boxM(0.022, 0.14, 0.042, SHIP_HULL); petal.position.set(0.095, 0.04, 0); petal.rotation.z = -0.38;
+          const win   = boxM(0.008, 0.11, 0.032, SHIP_WIN);  win.position.set(0.084, 0.04, 0);   win.rotation.z = -0.38;
+          const rib   = boxM(0.026, 0.012, 0.046, SHIP_TRIM); rib.position.set(0.112, 0.095, 0);
+          const strut = boxM(0.085, 0.010, 0.014, SHIP_DARK); strut.position.set(0.045, -0.025, 0);
+          armG.add(petal, win, rib, strut); petals.add(armG);
+        }
+        g.add(petals); spin(petals, 'y', 0.0032);
+        const halo = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.006, 8, 40), SHIP_TRIM); halo.rotation.x = Math.PI / 2 - 0.28; g.add(halo);
+        const beacon = glowSprite(accent, 0.18, 0.95); beacon.position.y = 0.22; g.add(beacon); g.userData.beacon = beacon;
+
+      } else if (kind === 'oneill') {
+        // O'NEILL HABITAT CYLINDER: rotating lit drum + 3 solar mirror fins + static docking collar
+        const drum = new THREE.Group();
+        const cyl = cylZ(0.046, 0.046, 0.26, SHIP_GOTHIC, 16); drum.add(cyl);
+        const winBand = cylZ(0.048, 0.048, 0.17, SHIP_WIN, 16); drum.add(winBand);
+        [-0.10, 0, 0.10].forEach(z => {
+          const r = new THREE.Mesh(new THREE.TorusGeometry(0.050, 0.006, 8, 28), SHIP_TRIM); r.position.z = z; drum.add(r);
+        });
+        g.add(drum); spin(drum, 'z', 0.0045);
+        // Non-rotating forward docking hub & 3 angled photovoltaic collector mirrors
+        const dock = cylZ(0.030, 0.042, 0.055, SHIP_FOIL, 12); dock.position.z = 0.155; g.add(dock);
+        for (let i = 0; i < 3; i++) {
+          const a = (i / 3) * Math.PI * 2;
+          const finG = new THREE.Group(); finG.rotation.z = a;
+          const mirror = boxM(0.004, 0.13, 0.20, PANEL); mirror.position.set(0, 0.115, -0.02); mirror.rotation.x = 0.18;
+          const strut  = boxM(0.008, 0.065, 0.012, SHIP_TRIM); strut.position.set(0, 0.065, 0.06);
+          finG.add(mirror, strut); g.add(finG);
+        }
+        const beacon = glowSprite(accent, 0.15, 0.92); beacon.position.z = 0.195; g.add(beacon); g.userData.beacon = beacon;
+
+      } else if (kind === 'spire') {
+        // FLOATING OBSERVATORY SPIRE: tapered inverted brass-obsidian spire + wide observation saucer + 4 sensor masts
+        const lower = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.20, 12), SHIP_GOTHIC); lower.rotation.x = Math.PI; lower.position.y = -0.08; g.add(lower);
+        const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.075, 0.032, 20), SHIP_HULL); saucer.position.y = 0.028; g.add(saucer);
+        const winRim = new THREE.Mesh(new THREE.TorusGeometry(0.112, 0.006, 6, 32), SHIP_WIN); winRim.rotation.x = Math.PI / 2; winRim.position.y = 0.032; g.add(winRim);
+        const dome   = new THREE.Mesh(new THREE.SphereGeometry(0.048, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), SHIP_TRIM); dome.position.y = 0.042; g.add(dome);
+        const ring   = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.005, 8, 36), acc); ring.rotation.x = Math.PI / 2; ring.position.y = 0.026; g.add(ring);
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * Math.PI * 2;
+          const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.004, 0.075, 6), SHIP_TRIM);
+          mast.position.set(Math.cos(a) * 0.072, 0.078, Math.sin(a) * 0.072); g.add(mast);
+        }
+        const coreGlow = glowSprite(accent, 0.12, 0.85); coreGlow.position.y = -0.185; g.add(coreGlow);
+        const beacon = glowSprite(accent, 0.14, 0.92); beacon.position.y = 0.105; g.add(beacon); g.userData.beacon = beacon;
+
+      } else if (kind === 'ringyard') {
+        // ORBITAL DRYDOCK RINGYARD: octagonal brass shipyard frame + glowing fabrication bay + twin solar wings
+        const frame = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.016, 6, 8), SHIP_GOTHIC); frame.rotation.x = Math.PI / 2; g.add(frame);
+        const trim  = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.005, 6, 8), SHIP_TRIM); trim.rotation.x = Math.PI / 2; trim.position.y = 0.015; g.add(trim);
+        const bay   = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.045, 8), new THREE.MeshBasicMaterial({ color: 0x5cc4ff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+        g.add(bay);
+        const gantry = new THREE.Group();
+        [0, Math.PI / 2].forEach(a => { const s = boxM(0.23, 0.009, 0.012, SHIP_HULL); s.rotation.y = a; gantry.add(s); });
+        g.add(gantry); spin(gantry, 'y', 0.003);
+        [-1, 1].forEach(sd => {
+          const tower = boxM(0.026, 0.088, 0.026, SHIP_HULL); tower.position.set(sd * 0.118, 0.022, 0); g.add(tower);
+          const win   = boxM(0.028, 0.014, 0.028, SHIP_WIN);  win.position.set(sd * 0.118, 0.046, 0); g.add(win);
+          const wing  = boxM(0.11, 0.003, 0.068, PANEL);      wing.position.set(sd * 0.195, 0.012, 0); g.add(wing);
+        });
+        const beacon = glowSprite(accent, 0.14, 0.92); beacon.position.y = 0.095; g.add(beacon); g.userData.beacon = beacon;
+
+      } else if (kind === 'outpost') {
+        // FRONTIER MODULAR OUTPOST (ISS / Deep-Space Science Hub): cross-truss habitat pods, Kapton gold core & gridded solar arrays
+        const truss = boxM(0.24, 0.009, 0.009, SHIP_TRIM); g.add(truss);
+        const spine = boxM(0.012, 0.012, 0.16, SHIP_HULL); g.add(spine);
+        const node  = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 10), SHIP_FOIL); g.add(node);
+        [-0.048, 0.048].forEach(z => {
+          const mod = cylZ(0.018, 0.018, 0.052, SHIP_HULL, 10); mod.position.z = z; g.add(mod);
+          const w   = cylZ(0.019, 0.019, 0.014, SHIP_WIN, 10);  w.position.z = z; g.add(w);
+        });
+        [-1, 1].forEach(sd => {
+          const p1 = boxM(0.082, 0.003, 0.036, PANEL); p1.position.set(sd * 0.105, 0,  0.026);
+          const p2 = boxM(0.082, 0.003, 0.036, PANEL); p2.position.set(sd * 0.105, 0, -0.026);
+          g.add(p1, p2);
+        });
+        const beacon = glowSprite(accent, 0.11, 0.9); beacon.position.y = 0.045; g.add(beacon); g.userData.beacon = beacon;
+
+      } else {
+        // GRAND ROTATING STARPORT: twin counter-rotating habitat wheels + 3 sweeping brass pylons
+        const core = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, 0.24, 14), SHIP_HULL); g.add(core);
+        const obs  = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.040, 0.036, 16), SHIP_WIN); obs.position.y = 0.048; g.add(obs);
+        const dockCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.032, 0.026, 12), SHIP_FOIL); dockCollar.position.y = -0.078; g.add(dockCollar);
+        // 3 sweeping curved outer docking pylons
+        for (let i = 0; i < 3; i++) {
+          const a = (i / 3) * Math.PI * 2;
+          const pyG = new THREE.Group(); pyG.rotation.y = a;
+          const py1 = boxM(0.012, 0.16, 0.022, SHIP_TRIM); py1.position.set(0.118, 0.01, 0); py1.rotation.z = 0.18;
+          const py2 = boxM(0.012, 0.11, 0.022, SHIP_GOTHIC); py2.position.set(0.118, -0.065, 0); py2.rotation.z = -0.22;
+          pyG.add(py1, py2); g.add(pyG);
+        }
+        const wheel = new THREE.Group();
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.015, 10, 40), SHIP_DARK); ring.rotation.x = Math.PI / 2;
+        const trimRing = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.0045, 6, 40), acc); trimRing.rotation.x = Math.PI / 2; trimRing.position.y = 0.014;
+        const winRing  = new THREE.Mesh(new THREE.TorusGeometry(0.104, 0.0045, 6, 36), SHIP_WIN); winRing.rotation.x = Math.PI / 2;
+        wheel.add(ring, trimRing, winRing);
+        [0, Math.PI / 2].forEach(a => { const s = boxM(0.23, 0.008, 0.009, SHIP_HULL); s.rotation.y = a; wheel.add(s); });
+        g.add(wheel); spin(wheel, 'y', 0.0038);
+
+        const ring2 = new THREE.Group();
+        const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.074, 0.009, 8, 28), SHIP_HULL); r2.rotation.x = Math.PI / 2;
+        ring2.add(r2); ring2.position.y = -0.056; g.add(ring2); spin(ring2, 'y', -0.0052);
+        const beacon = glowSprite(accent, 0.15, 0.92); beacon.position.y = 0.155; g.add(beacon); g.userData.beacon = beacon;
+      }
+
+      // High-detail external docking piers, lit hangar bays, radiator arrays & telemetry masts
+      if (kind === 'starport' || kind === 'ringyard' || kind === 'citadel') {
+        for (let d = 0; d < 6; d++) {
+          const da = (d / 6) * Math.PI * 2;
+          const arm = new THREE.Group(); arm.rotation.y = da;
+          const pier = boxM(0.072, 0.007, 0.014, SHIP_TRIM); pier.position.set(0.148, -0.012, 0);
+          const clamp = boxM(0.012, 0.018, 0.022, SHIP_DARK); clamp.position.set(0.180, -0.012, 0);
+          const bay = boxM(0.016, 0.009, 0.012, SHIP_WIN); bay.position.set(0.132, -0.012, 0);
+          const berth = glowSprite(0xffd27a, 0.036, 0.88); berth.position.set(0.188, -0.012, 0);
+          arm.add(pier, clamp, bay, berth); g.add(arm);
+        }
+        // Illuminated observation cupola dome + rotating deep-space telemetry dish
+        const cupola = new THREE.Mesh(new THREE.SphereGeometry(0.024, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), SHIP_GLASS);
+        cupola.position.y = 0.118; g.add(cupola);
+        const dishHub = new THREE.Group(); dishHub.position.set(0, -0.115, 0);
+        const dish = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.014, 24, 1, true), SHIP_FOIL);
+        dish.rotation.x = Math.PI; dishHub.add(dish);
+        const feed = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 0.024, 8), SHIP_TRIM);
+        feed.position.y = -0.012; dishHub.add(feed);
+        g.add(dishHub); spin(dishHub, 'y', 0.012);
+        // Dorsal & ventral radiator fin arrays + miniature docked shuttle craft at 2 piers
+        for (let r = 0; r < 4; r++) {
+          const ra = (r / 4) * Math.PI * 2 + Math.PI / 4;
+          const rg = new THREE.Group(); rg.rotation.y = ra;
+          const fin = boxM(0.044, 0.0025, 0.026, PANEL); fin.position.set(0.062, 0.095, 0);
+          const truss = boxM(0.044, 0.004, 0.004, SHIP_TRIM); truss.position.set(0.062, 0.095, 0);
+          rg.add(fin, truss); g.add(rg);
+        }
+        [0, Math.PI].forEach(da => {
+          const dg = new THREE.Group(); dg.rotation.y = da;
+          const shuttle = boxM(0.016, 0.007, 0.028, SHIP_HULL); shuttle.position.set(0.184, -0.002, 0);
+          const sGlow = glowSprite(0x7cc4ff, 0.022, 0.85); sGlow.position.set(0.184, -0.002, -0.016);
+          dg.add(shuttle, sGlow); g.add(dg);
+        });
+      } else {
+        // High-res docking collar & dual radiator fins on Spires, O'Neill Cylinders & Outposts
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.0045, 16, 48), SHIP_TRIM);
+        collar.rotation.x = Math.PI / 2; collar.position.y = -0.055; g.add(collar);
+        [-1, 1].forEach(sd => {
+          const rad = boxM(0.048, 0.002, 0.022, PANEL); rad.position.set(sd * 0.056, -0.055, 0); g.add(rad);
+        });
+      }
+
+      g.traverse(obj => { if (obj.isMesh && !obj.material.transparent) { obj.castShadow = true; obj.receiveShadow = true; } });
+      return g;
+    }
+
+    // ---------- High-Detail Inter-Subsystem Hyperjump Relay Portal ----------
+    function hyperjumpGateModel(accent) {
+      const g = new THREE.Group(), acc = new THREE.MeshBasicMaterial({ color: accent || 0x5ee7ff });
+      const outer = new THREE.Group();
+      const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.017, 24, 64), SHIP_HULL);
+      const ringArm = new THREE.Mesh(new THREE.TorusGeometry(0.268, 0.007, 16, 64), SHIP_DARK);
+      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.215, 0.0085, 16, 56), SHIP_TRIM);
+      const coreRing = new THREE.Mesh(new THREE.TorusGeometry(0.182, 0.005, 14, 56), acc);
+      outer.add(ring1, ringArm, ring2, coreRing);
+
+      // 6 radial field-stabilizer pylons with glowing plasma coils, radiator vanes & solar wings
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const pG = new THREE.Group(); pG.rotation.z = a;
+        const pylon = boxM(0.024, 0.105, 0.056, SHIP_DARK); pylon.position.set(0, 0.255, 0);
+        const rib = boxM(0.030, 0.018, 0.068, SHIP_TRIM); rib.position.set(0, 0.295, 0);
+        const coil = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.044, 16), acc);
+        coil.position.set(0, 0.218, 0);
+        const win = boxM(0.014, 0.022, 0.058, SHIP_WIN); win.position.set(0, 0.268, 0);
+        const wing = boxM(0.115, 0.003, 0.030, PANEL); wing.position.set(0, 0.285, -0.046);
+        const nav = glowSprite(0x5ee7ff, 0.058, 0.92); nav.position.set(0, 0.318, 0);
+        pG.add(pylon, rib, coil, win, wing, nav);
+        outer.add(pG);
+      }
+      g.add(outer);
+      spin(outer, 'z', 0.0042);
+
+      // Counter-rotating inner brass astrolabe accelerator ring + twin docking piers
+      const inner = new THREE.Group();
+      const accel = new THREE.Mesh(new THREE.TorusGeometry(0.196, 0.0045, 14, 56), SHIP_TRIM);
+      inner.add(accel);
+      [-1, 1].forEach(sd => {
+        const pier = boxM(0.064, 0.014, 0.024, SHIP_HULL); pier.position.set(sd * 0.295, 0, 0.028);
+        const berth = glowSprite(0xffd27a, 0.044, 0.90); berth.position.set(sd * 0.325, 0, 0.028);
+        inner.add(pier, berth);
+      });
+      g.add(inner);
+      spin(inner, 'z', -0.0058);
+
+      // 12 interlocking chevron armor plates mounted around the accelerator torus
+      for (let c = 0; c < 12; c++) {
+        const ca = (c / 12) * Math.PI * 2;
+        const cg = new THREE.Group(); cg.rotation.z = ca;
+        const plate = boxM(0.036, 0.024, 0.044, SHIP_GOTHIC); plate.position.set(0, 0.252, 0);
+        const strip = boxM(0.028, 0.005, 0.046, acc); strip.position.set(0, 0.236, 0);
+        cg.add(plate, strip); outer.add(cg);
+      }
+      // Swirling Cherenkov jump-aperture vortex disc + containment halo
+      const halo = new THREE.Mesh(
+        new THREE.TorusGeometry(0.168, 0.013, 18, 56),
+        new THREE.MeshBasicMaterial({ color: 0x6ae8ff, transparent: true, opacity: 0.38, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      const vortex = new THREE.Mesh(
+        new THREE.CircleGeometry(0.168, 48),
+        new THREE.MeshBasicMaterial({
+          color: 0x4ad8ff, transparent: true, opacity: 0.22,
+          blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+        })
+      );
+      const innerSwirl = new THREE.Mesh(
+        new THREE.TorusGeometry(0.105, 0.006, 12, 48),
+        new THREE.MeshBasicMaterial({ color: 0xdcf6ff, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      spin(innerSwirl, 'z', -0.018);
+      const aperture = glowSprite(0x6ae8ff, 0.44, 0.64);
+      aperture.name = 'jumpAperture';
+      g.add(halo, vortex, innerSwirl, aperture);
+      return g;
+    }
+
+    // ---------- 10x-Built Locomoting Fleet Carrier & Ship Ferry Station ----------
+    function carrierFerryModel(accent) {
+      const g = new THREE.Group(), acc = new THREE.MeshBasicMaterial({ color: accent || 0x7cc4ff });
+      const hero = new THREE.Group();
+
+      // Twin-catamaran armored flight hulls framing a central through-deck landing bay
+      [-1, 1].forEach(sd => {
+        const hull = boxM(0.46, 0.28, 3.10, SHIP_GOTHIC);
+        hull.position.set(sd * 0.54, 0, 0);
+        const armorCap = boxM(0.42, 0.08, 2.75, SHIP_HULL);
+        armorCap.position.set(sd * 0.54, 0.16, 0.05);
+        const keel = boxM(0.32, 0.09, 2.50, SHIP_DARK);
+        keel.position.set(sd * 0.54, -0.17, -0.05);
+        const prow = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.58, 6), SHIP_HULL);
+        prow.rotation.x = Math.PI / 2; prow.scale.set(1.0, 0.65, 1.0);
+        prow.position.set(sd * 0.54, 0, 1.82);
+        const winBand = boxM(0.48, 0.05, 1.85, SHIP_WIN);
+        winBand.position.set(sd * 0.54, 0.06, 0.10);
+        // 3 external docking berths per flank with miniature docked shuttle craft
+        for (let b = -1; b <= 1; b++) {
+          const pier = boxM(0.28, 0.05, 0.16, SHIP_TRIM);
+          pier.position.set(sd * 0.88, -0.02, b * 0.72);
+          const docked = boxM(0.14, 0.07, 0.28, SHIP_HULL);
+          docked.position.set(sd * 1.04, 0.02, b * 0.72);
+          const dBeacon = glowSprite(0xffd27a, 0.18, 0.88);
+          dBeacon.position.set(sd * 1.06, 0.06, b * 0.72);
+          hero.add(pier, docked, dBeacon);
+        }
+        // Articulated solar-radiator wings
+        const rad = boxM(0.55, 0.025, 0.72, PANEL);
+        rad.position.set(sd * 0.98, 0.16, -0.82);
+        rad.rotation.z = sd * 0.22;
+        hero.add(hull, armorCap, keel, prow, winBand, rad);
+      });
+
+      // Central recessed through-deck landing bay, brass gantry arches & runway approach lights
+      const deckFloor = boxM(0.68, 0.06, 2.85, SHIP_DARK);
+      deckFloor.position.set(0, -0.11, 0);
+      const runway = boxM(0.22, 0.065, 2.65, SHIP_WIN);
+      runway.position.set(0, -0.10, 0);
+      hero.add(deckFloor, runway);
+      for (let a = -2; a <= 2; a++) {
+        const arch = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.032, 10, 28, Math.PI), SHIP_TRIM);
+        arch.position.set(0, 0.10, a * 0.52);
+        hero.add(arch);
+      }
+      // Illuminated hangar guide beacons at bow & stern flight-deck mouths
+      [-1.38, 1.38].forEach(zEnd => {
+        const strobe = glowSprite(accent || 0x5ee7ff, 0.34, 0.82);
+        strobe.position.set(0, 0.02, zEnd);
+        hero.add(strobe);
+      });
+
+      // Asymmetric starboard command island + glass cupola + rotating deep-space radar dish
+      const island = boxM(0.32, 0.44, 0.86, SHIP_HULL);
+      island.position.set(0.58, 0.38, -0.25);
+      const bridgeWin = boxM(0.34, 0.09, 0.58, SHIP_WIN);
+      bridgeWin.position.set(0.58, 0.48, -0.18);
+      const cupola = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), SHIP_GLASS);
+      cupola.position.set(0.58, 0.60, -0.22);
+      const dishHub = new THREE.Group(); dishHub.position.set(0.58, 0.74, -0.42);
+      const dish = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.06, 20, 1, true), SHIP_FOIL);
+      dish.rotation.x = Math.PI / 2; dishHub.add(dish);
+      spin(dishHub, 'y', 0.015);
+      hero.add(island, bridgeWin, cupola, dishHub);
+
+      // Quad capital plasma thrusters at stern
+      [-0.64, -0.44, 0.44, 0.64].forEach(tx => {
+        addThruster(hero, tx, -0.02, -1.58, 0.10, accent || 0x7cc4ff, 0.62);
+      });
+      addNavLights(hero, 1.15, 0.12, 1.25);
+
+      // Scale down cleanly from 10x hero build space to canonical 1x hull space
+      hero.scale.setScalar(0.1);
+      g.add(hero);
+      g.traverse(obj => { if (obj.isMesh && obj.material && !obj.material.transparent) { obj.castShadow = true; obj.receiveShadow = true; } });
+      return g;
+    }
+
+    // ---------- 11 original, harmoniously unified Scholastic-Celestial vessel classes ----------
+    // Unified obsidian-titanium, antique-brass ribbing, Kapton gold foil & harmonic ion architecture (no franchise copies)
+    const shipTemplates = {};
+    function shipModel(type, accent) {
+      const key = type + accent; if (shipTemplates[key]) return shipTemplates[key].clone();
+      const g = new THREE.Group(), acc = new THREE.MeshBasicMaterial({ color: accent });
+
+      if (type === 'archon') {
+        // CAPITAL RING-CATHEDRAL ARK: obsidian keel, dual tilted brass astrolabe gyro-rings, glowing cloister core & observatory spire
+        g.add(boxM(0.088, 0.044, 0.44, SHIP_GOTHIC));
+        const prow = new THREE.Mesh(new THREE.ConeGeometry(0.056, 0.11, 6), SHIP_HULL);
+        prow.rotation.x = Math.PI / 2; prow.scale.set(1.0, 0.72, 1.0); prow.position.z = 0.27; g.add(prow);
+        const crest = boxM(0.010, 0.048, 0.34, SHIP_TRIM); crest.position.set(0, 0.036, 0.01); g.add(crest);
+        // Luminous central cloister chamber encircled by dual canted astrolabe rings
+        const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.042, 1), new THREE.MeshBasicMaterial({ color: accent }));
+        core.position.set(0, 0.008, -0.01); g.add(core);
+        const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.008, 10, 36), SHIP_TRIM); r1.rotation.y = 0.25; r1.position.z = -0.01; g.add(r1);
+        const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.096, 0.006, 8, 32), acc); r2.rotation.x = Math.PI / 2; r2.rotation.y = -0.35; r2.position.z = -0.01; g.add(r2);
+        // Recessed hangar flanks & observatory spire aft
+        [-1, 1].forEach(sd => {
+          const flank = boxM(0.038, 0.030, 0.26, SHIP_HULL); flank.position.set(sd * 0.062, -0.002, -0.02); g.add(flank);
+          const bay   = boxM(0.012, 0.012, 0.20, SHIP_WIN);  bay.position.set(sd * 0.082, -0.002, -0.02); g.add(bay);
+        });
+        const spire = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.082, 6), SHIP_TRIM); spire.position.set(0, 0.072, -0.12); g.add(spire);
+        [-0.048, -0.016, 0.016, 0.048].forEach(x => addThruster(g, x, -0.004, -0.23, 0.015, 0x9fd8ff, 0.12));
+        addIonWake(g, -0.25, 0.28, 0.046, accent);
+        addNavLights(g, 0.118, 0.012, 0.08);
+
+      } else if (type === 'bastion') {
+        // ARMORED ASTROLABE DREADNOUGHT: faceted hex-prow hull, gilded gothic dorsal ribs, flank viewport pods & sensor halo
+        g.add(boxM(0.076, 0.052, 0.39, SHIP_GOTHIC));
+        const prow = new THREE.Mesh(new THREE.ConeGeometry(0.058, 0.12, 6), SHIP_HULL);
+        prow.rotation.x = Math.PI / 2; prow.scale.set(0.92, 0.80, 1.0); prow.position.z = 0.25; g.add(prow);
+        for (let rz = -0.12; rz <= 0.12; rz += 0.06) {
+          const rib = boxM(0.084, 0.014, 0.012, SHIP_TRIM); rib.position.set(0, 0.030, rz); g.add(rib);
+        }
+        const bridge = boxM(0.044, 0.046, 0.095, SHIP_HULL); bridge.position.set(0, 0.052, -0.075); g.add(bridge);
+        const bWin   = boxM(0.046, 0.012, 0.065, SHIP_WIN);  bWin.position.set(0, 0.058, -0.065); g.add(bWin);
+        const halo   = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.004, 8, 24), SHIP_TRIM); halo.rotation.x = Math.PI / 2; halo.position.set(0, 0.086, -0.075); g.add(halo);
+        [-1, 1].forEach(sd => {
+          const pod = boxM(0.040, 0.028, 0.20, SHIP_HULL); pod.position.set(sd * 0.056, -0.004, -0.02); g.add(pod);
+          const line = boxM(0.005, 0.007, 0.17, acc); line.position.set(sd * 0.078, 0.002, -0.02); g.add(line);
+        });
+        [-0.040, 0, 0.040].forEach(x => addThruster(g, x, -0.004, -0.208, 0.017, 0xffb36b, 0.11));
+        addIonWake(g, -0.23, 0.24, 0.038, 0xffb36b);
+        addNavLights(g, 0.080, 0.010, 0.08);
+
+      } else if (type === 'galleon') {
+        // MODULAR BULK HAULER: twin spaceframe spines, 6 octagonal Kapton-gold cargo drums in brass cradles, ventral cooling sails
+        [-1, 1].forEach(sd => {
+          const spine = boxM(0.014, 0.018, 0.40, SHIP_DARK); spine.position.set(sd * 0.024, 0, 0); g.add(spine);
+        });
+        const cupola = new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 10), SHIP_HULL);
+        cupola.scale.set(1.15, 0.78, 1.35); cupola.position.set(0, 0.010, 0.22); g.add(cupola);
+        const cWin = boxM(0.048, 0.010, 0.012, SHIP_WIN); cWin.position.set(0, 0.016, 0.252); g.add(cWin);
+        for (let i = 0; i < 3; i++) {
+          const z = 0.11 - i * 0.095;
+          [-1, 1].forEach(sd => {
+            const drum = cylZ(0.028, 0.028, 0.076, (i === 1) ? SHIP_FOIL : SHIP_GOTHIC, 8);
+            drum.position.set(sd * 0.046, 0, z); g.add(drum);
+            const cradle = new THREE.Mesh(new THREE.TorusGeometry(0.030, 0.004, 6, 16), SHIP_TRIM);
+            cradle.position.set(sd * 0.046, 0, z); g.add(cradle);
+          });
+        }
+        const aft = boxM(0.068, 0.048, 0.072, SHIP_HULL); aft.position.set(0, 0.032, -0.175); g.add(aft);
+        const aWin = boxM(0.060, 0.012, 0.008, SHIP_WIN); aWin.position.set(0, 0.042, -0.138); g.add(aWin);
+        [-1, 1].forEach(sd => {
+          const sail = boxM(0.068, 0.004, 0.095, PANEL); sail.position.set(sd * 0.078, -0.020, -0.15); sail.rotation.z = sd * 0.35; g.add(sail);
+          addThruster(g, sd * 0.036,  0.008, -0.222, 0.016, 0x7fc8ff, 0.105);
+          addThruster(g, sd * 0.036, -0.014, -0.222, 0.016, 0x7fc8ff, 0.105);
+        });
+        addIonWake(g, -0.24, 0.22, 0.036, 0x7fc8ff);
+        addNavLights(g, 0.080, 0.018, 0.20);
+
+      } else if (type === 'astrolabe') {
+        // DEEP-SPACE HARMONIC SURVEY CRUISER: elongated brass-rimmed lens hull, luminous crystal optical core & twin ion outriggers
+        const lens = new THREE.Mesh(new THREE.SphereGeometry(0.072, 20, 14), SHIP_HULL);
+        lens.scale.set(1.25, 0.28, 1.95); lens.position.set(0, 0.006, 0.03); g.add(lens);
+        const brassRim = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.005, 8, 32), SHIP_TRIM);
+        brassRim.rotation.x = Math.PI / 2; brassRim.scale.set(1.02, 1.55, 1.0); brassRim.position.set(0, 0.006, 0.03); g.add(brassRim);
+        const optic = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 8), new THREE.MeshBasicMaterial({ color: 0x6ce0ff }));
+        optic.position.set(0, 0.024, 0.065); g.add(optic);
+        const oGlow = glowSprite(0x6ce0ff, 0.085, 0.82); oGlow.position.set(0, 0.028, 0.065); g.add(oGlow);
+        [-1, 1].forEach(sd => {
+          const spar = boxM(0.086, 0.006, 0.034, SHIP_DARK); spar.position.set(sd * 0.072, 0, -0.055); spar.rotation.y = -sd * 0.35; g.add(spar);
+          const outrigger = cylZ(0.013, 0.011, 0.19, SHIP_GOTHIC, 10); outrigger.position.set(sd * 0.112, 0.008, -0.085); g.add(outrigger);
+          const rail = boxM(0.004, 0.007, 0.15, acc); rail.position.set(sd * 0.124, 0.008, -0.085); g.add(rail);
+          addThruster(g, sd * 0.112, 0.008, -0.185, 0.012, 0x70d8ff, 0.095);
+        });
+        addIonWake(g, -0.20, 0.21, 0.030, 0x70d8ff);
+        addNavLights(g, 0.125, 0.010, -0.02);
+
+      } else if (type === 'lancer') {
+        // TWIN-KEEL ESCORT FRIGATE: sleek double-keel blade, sapphire bridge visor, mid-ship brass gyro-collar & radiator vanes
+        [-1, 1].forEach(sd => {
+          const keel = cylZ(0.015, 0.019, 0.30, SHIP_HULL, 10); keel.position.set(sd * 0.044, 0, 0); g.add(keel);
+          const prow = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.065, 8), SHIP_DARK); prow.rotation.x = Math.PI / 2; prow.position.set(sd * 0.044, 0, 0.182); g.add(prow);
+          const vane = boxM(0.044, 0.004, 0.11, PANEL); vane.position.set(sd * 0.078, 0, -0.04); g.add(vane);
+          addThruster(g, sd * 0.044, 0, -0.160, 0.015, 0x8fd0ff, 0.10);
+        });
+        const hull = boxM(0.078, 0.026, 0.18, SHIP_GOTHIC); hull.position.set(0, 0.006, 0.01); g.add(hull);
+        const visor = new THREE.Mesh(new THREE.SphereGeometry(0.022, 14, 10), SHIP_GLASS);
+        visor.scale.set(1.15, 0.55, 1.45); visor.position.set(0, 0.024, 0.062); g.add(visor);
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.0045, 8, 24), SHIP_TRIM); collar.position.z = -0.04; g.add(collar);
+        const stripe = boxM(0.008, 0.005, 0.18, acc); stripe.position.set(0, 0.022, -0.01); g.add(stripe);
+        addIonWake(g, -0.18, 0.19, 0.024, 0x8fd0ff);
+        addNavLights(g, 0.098, 0.004, -0.04);
+
+      } else if (type === 'vesper') {
+        // HARMONIC RING-DRIVE CUTTER: gilded teardrop-diamond hull, swept crescent wings & canted harmonic halo ring
+        const body = new THREE.Mesh(new THREE.ConeGeometry(0.046, 0.30, 8), SHIP_FOIL);
+        body.rotation.x = Math.PI / 2; body.scale.set(1.05, 0.45, 1.0); body.position.z = 0.03; g.add(body);
+        const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.020, 12, 8), SHIP_GLASS);
+        canopy.scale.set(0.82, 0.52, 2.0); canopy.position.set(0, 0.018, 0.045); g.add(canopy);
+        const fin = boxM(0.006, 0.042, 0.095, SHIP_TRIM); fin.position.set(0, 0.026, -0.06); g.add(fin);
+        [-1, 1].forEach(sd => {
+          const wing = boxM(0.145, 0.006, 0.068, SHIP_GOTHIC); wing.position.set(sd * 0.075, -0.002, -0.052); wing.rotation.y = -sd * 0.52; g.add(wing);
+          const edge = boxM(0.140, 0.004, 0.008, acc); edge.position.set(sd * 0.078, 0.002, -0.022); edge.rotation.y = -sd * 0.52; g.add(edge);
+        });
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.007, 10, 28), acc); ring.position.z = -0.135; g.add(ring);
+        const ringB = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.004, 6, 28), SHIP_TRIM); ringB.position.z = -0.135; g.add(ringB);
+        addThruster(g, 0, 0, -0.135, 0.017, accent, 0.12);
+        addIonWake(g, -0.16, 0.21, 0.026, accent);
+        addNavLights(g, 0.138, 0.004, -0.085);
+
+      } else if (type === 'caravel') {
+        // MID-BULK INTERPLANETARY CLIPPER: curved armored hull, twin dorsal thermal sails, lantern-bridge & amber plasma core
+        const hull = new THREE.Mesh(new THREE.SphereGeometry(0.048, 16, 12), SHIP_HULL);
+        hull.scale.set(0.90, 0.62, 2.05); g.add(hull);
+        const bridge = boxM(0.036, 0.016, 0.032, SHIP_WIN); bridge.position.set(0, 0.024, 0.078); g.add(bridge);
+        const spine = boxM(0.012, 0.010, 0.17, SHIP_TRIM); spine.position.set(0, 0.030, -0.005); g.add(spine);
+        [-1, 1].forEach(sd => {
+          const sail = boxM(0.088, 0.004, 0.055, PANEL); sail.position.set(sd * 0.068, 0.018, -0.015); sail.rotation.z = sd * 0.32; g.add(sail);
+          const pod  = cylZ(0.014, 0.016, 0.085, SHIP_DARK, 10); pod.position.set(sd * 0.062, -0.006, -0.025); g.add(pod);
+          addThruster(g, sd * 0.062, -0.006, -0.072, 0.012, 0xffb84d, 0.085);
+        });
+        const core = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffb84d }));
+        core.position.set(0, 0, -0.102); g.add(core);
+        addIonWake(g, -0.12, 0.20, 0.026, 0xffb84d);
+        addNavLights(g, 0.105, 0.028, -0.015);
+
+      } else if (type === 'skiff') {
+        // ORBITAL UTILITY TUG: brass-caged octagonal chassis, twin gold-foil propellant spheres & magnetic grapple prongs
+        g.add(boxM(0.068, 0.050, 0.12, SHIP_HULL));
+        const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 10), SHIP_GLASS);
+        cockpit.scale.set(1.1, 0.8, 1.0); cockpit.position.set(0, 0.032, 0.032); g.add(cockpit);
+        const cage = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.004, 6, 16, Math.PI), SHIP_TRIM); cage.position.set(0, 0.024, 0.02); g.add(cage);
+        [-1, 1].forEach(sd => {
+          const tank = new THREE.Mesh(new THREE.SphereGeometry(0.028, 14, 10), SHIP_FOIL); tank.position.set(sd * 0.042, 0.016, -0.018); g.add(tank);
+          const arm  = boxM(0.010, 0.010, 0.095, SHIP_DARK); arm.position.set(sd * 0.032, -0.004, 0.10); arm.rotation.y = -sd * 0.22; g.add(arm);
+          const claw = boxM(0.024, 0.010, 0.010, acc); claw.position.set(sd * 0.018, -0.004, 0.148); g.add(claw);
+        });
+        addThruster(g, 0, -0.002, -0.082, 0.028, 0x7fc8ff, 0.115);
+        addIonWake(g, -0.10, 0.16, 0.022, 0x7fc8ff);
+        addNavLights(g, 0.068, 0.022, 0.04);
+
+      } else if (type === 'mote') {
+        // MOTE MESSENGER DART: faceted needle hull with 120-degree tri-fin radial stabilizers & streaking ion wake
+        const body = new THREE.Mesh(new THREE.ConeGeometry(0.040, 0.27, 6), SHIP_HULL);
+        body.rotation.x = Math.PI / 2; body.position.z = 0.025; g.add(body);
+        const visor = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), SHIP_GLASS);
+        visor.scale.set(0.85, 0.55, 1.9); visor.position.set(0, 0.018, 0.04); g.add(visor);
+        for (let f = 0; f < 3; f++) {
+          const fa = (f / 3) * Math.PI * 2 + Math.PI / 6;
+          const finG = new THREE.Group(); finG.rotation.z = fa;
+          const fin = boxM(0.085, 0.004, 0.068, SHIP_GOTHIC); fin.position.set(0.046, 0, -0.062); fin.rotation.y = -0.45;
+          const tip = boxM(0.082, 0.004, 0.007, acc); tip.position.set(0.048, 0, -0.032); tip.rotation.y = -0.45;
+          finG.add(fin, tip); g.add(finG);
+        }
+        addThruster(g, 0, 0, -0.115, 0.016, 0xffa852, 0.11);
+        addIonWake(g, -0.135, 0.22, 0.018, 0xffa852);
+        addNavLights(g, 0.082, 0.008, -0.065);
+      } else if (type === 'ion_cruiser') {
+        // Dawn / Psyche inspired solar-electric ion cruiser: wide twin solar wings + Hall-effect xenon thruster
+        const bus = boxM(0.036, 0.026, 0.072, SHIP_HULL); g.add(bus);
+        const dish = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.010, 14, 1, true), SHIP_FOIL);
+        dish.rotation.x = Math.PI / 2; dish.position.set(0, 0.018, 0.022); g.add(dish);
+        [-1, 1].forEach(sd => {
+          const wing = boxM(0.145, 0.0025, 0.034, PANEL); wing.position.set(sd * 0.095, 0, -0.005);
+          const spar = boxM(0.145, 0.004, 0.004, SHIP_TRIM); spar.position.set(sd * 0.095, 0, -0.005);
+          g.add(wing, spar);
+        });
+        addThruster(g, 0, 0, -0.042, 0.014, 0x5ee7ff, 0.13);
+        addIonWake(g, -0.060, 0.24, 0.015, 0x5ee7ff);
+        addNavLights(g, 0.165, 0.004, -0.005);
+      } else if (type === 'lander_ferry') {
+        // Orion / Artemis inspired crew & cargo transfer ferry: conical capsule + service module + X-wing arrays
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.026, 12), SHIP_HULL);
+        cap.rotation.x = Math.PI / 2; cap.position.set(0, 0, 0.032); g.add(cap);
+        const sm = cylZ(0.022, 0.022, 0.040, SHIP_DARK, 12); sm.position.set(0, 0, 0.0); g.add(sm);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.023, 0.0025, 6, 14), SHIP_TRIM);
+        ring.position.set(0, 0, 0.018); g.add(ring);
+        for (let w = 0; w < 4; w++) {
+          const wa = (w * Math.PI) / 2 + Math.PI / 4;
+          const wg = new THREE.Group(); wg.rotation.z = wa;
+          const blade = boxM(0.068, 0.002, 0.016, PANEL); blade.position.set(0.056, 0, -0.006);
+          wg.add(blade); g.add(wg);
+        }
+        addThruster(g, 0, 0, -0.024, 0.013, 0x9fd8ff, 0.09);
+        addIonWake(g, -0.038, 0.16, 0.012, 0x9fd8ff);
+        addNavLights(g, 0.088, 0.004, -0.006);
+      }
+
+      // High-detail superstructure pass: dorsal/ventral keel ribs, command bridge tower, radiator fins & sensor dome
+      if (type !== 'mote' && type !== 'skiff') {
+        const sc = (type === 'archon' || type === 'bastion' || type === 'galleon') ? 1.0 : 0.58;
+        const bridgeTower = boxM(0.022 * sc, 0.020 * sc, 0.036 * sc, SHIP_DARK);
+        bridgeTower.position.set(0, 0.024 * sc, 0.025 * sc);
+        const bridgeWin = boxM(0.023 * sc, 0.007 * sc, 0.024 * sc, SHIP_WIN);
+        bridgeWin.position.set(0, 0.028 * sc, 0.028 * sc);
+        const dorsalSpine = boxM(0.008 * sc, 0.008 * sc, 0.11 * sc, SHIP_TRIM);
+        dorsalSpine.position.set(0, 0.018 * sc, -0.015 * sc);
+        const sensorDome = new THREE.Mesh(new THREE.SphereGeometry(0.009 * sc, 20, 14), SHIP_FOIL);
+        sensorDome.position.set(0, -0.018 * sc, 0.020 * sc);
+        const prowAntenna = cylZ(0.0012 * sc, 0.0022 * sc, 0.055 * sc, SHIP_TRIM, 10);
+        prowAntenna.position.set(0, 0.008 * sc, 0.092 * sc);
+        [-1, 1].forEach(sd => {
+          const sponson = boxM(0.012 * sc, 0.012 * sc, 0.068 * sc, SHIP_GOTHIC);
+          sponson.position.set(sd * 0.032 * sc, -0.004 * sc, -0.012 * sc);
+          const hangarStrip = boxM(0.003 * sc, 0.004 * sc, 0.034 * sc, SHIP_WIN);
+          hangarStrip.position.set(sd * 0.039 * sc, -0.004 * sc, -0.012 * sc);
+          g.add(sponson, hangarStrip);
+        });
+        g.add(bridgeTower, bridgeWin, dorsalSpine, sensorDome, prowAntenna);
+      }
+
+      // 10x-SCALE HERO ARCHITECTURAL DETAIL PASS: built at 10x scale for razor-sharp clearances, then scaled down 0.1x
+      const hero = new THREE.Group();
+      const hs = (type === 'archon' || type === 'bastion' || type === 'galleon') ? 1.0 : (type === 'mote' || type === 'skiff' ? 0.36 : 0.66);
+      // Terraced multi-deck command citadel + illuminated viewport gallery
+      const deck1 = boxM(0.28 * hs, 0.14 * hs, 0.56 * hs, SHIP_HULL); deck1.position.set(0, 0.24 * hs, 0.18 * hs);
+      const deck2 = boxM(0.18 * hs, 0.12 * hs, 0.34 * hs, SHIP_DARK); deck2.position.set(0, 0.36 * hs, 0.24 * hs);
+      const gallery = boxM(0.20 * hs, 0.045 * hs, 0.26 * hs, SHIP_WIN); gallery.position.set(0, 0.37 * hs, 0.26 * hs);
+      const cupola = new THREE.Mesh(new THREE.SphereGeometry(0.075 * hs, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), SHIP_GLASS);
+      cupola.position.set(0, 0.42 * hs, 0.24 * hs);
+      hero.add(deck1, deck2, gallery, cupola);
+
+      // Segmented dorsal & ventral hull armor strakes with antique-brass rib collars
+      for (let r = -2; r <= 2; r++) {
+        const rib = new THREE.Mesh(new THREE.TorusGeometry(0.24 * hs, 0.018 * hs, 10, 28), SHIP_TRIM);
+        rib.scale.set(1.15, 0.62, 1.0);
+        rib.position.set(0, 0.02 * hs, r * 0.32 * hs);
+        hero.add(rib);
+      }
+
+      // Dual-side recessed hangar bays, articulated radiator louver fins & twin outboard engine nacelles
+      [-1, 1].forEach(sd => {
+        const pod = cylZ(0.068 * hs, 0.082 * hs, 0.92 * hs, SHIP_GOTHIC, 24);
+        pod.position.set(sd * 0.36 * hs, -0.02 * hs, -0.22 * hs);
+        const podRing = new THREE.Mesh(new THREE.TorusGeometry(0.086 * hs, 0.014 * hs, 10, 24), SHIP_TRIM);
+        podRing.position.set(sd * 0.36 * hs, -0.02 * hs, -0.64 * hs);
+        const nacelleGlow = new THREE.Mesh(
+          new THREE.TorusGeometry(0.064 * hs, 0.012 * hs, 10, 20),
+          new THREE.MeshBasicMaterial({ color: accent || 0x7cc4ff, transparent: true, opacity: 0.78 })
+        );
+        nacelleGlow.position.set(sd * 0.36 * hs, -0.02 * hs, -0.69 * hs);
+        const strut = boxM(0.26 * hs, 0.045 * hs, 0.30 * hs, SHIP_DARK);
+        strut.position.set(sd * 0.22 * hs, -0.02 * hs, -0.18 * hs);
+        const radFin = boxM(0.32 * hs, 0.014 * hs, 0.22 * hs, PANEL);
+        radFin.position.set(sd * 0.48 * hs, 0.08 * hs, -0.32 * hs);
+        radFin.rotation.z = sd * 0.28;
+        const hangarFrame = boxM(0.04 * hs, 0.08 * hs, 0.36 * hs, SHIP_DARK);
+        hangarFrame.position.set(sd * 0.27 * hs, -0.06 * hs, 0.14 * hs);
+        const hangarLit = boxM(0.02 * hs, 0.04 * hs, 0.28 * hs, SHIP_WIN);
+        hangarLit.position.set(sd * 0.29 * hs, -0.06 * hs, 0.14 * hs);
+        hero.add(pod, podRing, nacelleGlow, strut, radFin, hangarFrame, hangarLit);
+      });
+
+      // Forward telescopic sensor mast + parabolic comms dish
+      const mast = cylZ(0.008 * hs, 0.014 * hs, 0.44 * hs, SHIP_TRIM, 12);
+      mast.position.set(0, 0.16 * hs, 0.68 * hs);
+      const dish = new THREE.Mesh(new THREE.ConeGeometry(0.075 * hs, 0.035 * hs, 20, 1, true), SHIP_FOIL);
+      dish.rotation.x = Math.PI / 2; dish.position.set(0, 0.46 * hs, 0.32 * hs);
+      hero.add(mast, dish);
+
+      // Precision scale-down from 10x build space to canonical 1x hull space
+      hero.scale.setScalar(0.1);
+      g.add(hero);
+
+      shipTemplates[key] = g; return g.clone();
+    }
+
+    const satTemplates = {};
+    function satelliteModel(kind, accent) {
+      const key = kind + accent; if (satTemplates[key]) return satTemplates[key].clone();
+      const g = new THREE.Group(), acc = new THREE.MeshBasicMaterial({ color: accent });
+      if (kind === 'telescope') {
+        // James Webb / Hubble inspired: golden hexagonal primary mirror + layered silver kite sunshield + optical boom
+        const mirror = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.008, 6), SHIP_FOIL);
+        mirror.rotation.x = Math.PI / 2; mirror.position.set(0, 0.016, 0.006); g.add(mirror);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.003, 6, 6), SHIP_DARK); rim.position.set(0, 0.016, 0.010); g.add(rim);
+        const sec = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), SHIP_DARK); sec.position.set(0, 0.016, 0.044); g.add(sec);
+        const strut = cylZ(0.0018, 0.0018, 0.038, SHIP_TRIM, 5); strut.position.set(0, 0.016, 0.025); g.add(strut);
+        // 3-layer kite sunshield
+        for (let i = 0; i < 3; i++) {
+          const sh = new THREE.Mesh(new THREE.ConeGeometry(0.064 - i * 0.004, 0.002, 4), SHIP_SHIELD);
+          sh.scale.set(0.75, 1, 1.35); sh.position.set(0, -0.012 - i * 0.006, 0); g.add(sh);
+        }
+        const glint = glowSprite(0x9fd8ff, 0.045, 0.85); glint.position.set(0, 0.016, 0.046); g.add(glint);
+      } else if (kind === 'relay') {
+        // Voyager / Deep-Space Comm Relay: white-brass parabolic dish + magnetometer boom + twin solar wings
+        const bus = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.022, 10), SHIP_FOIL); g.add(bus);
+        const dish = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.016, 16, 1, true), SHIP_HULL);
+        dish.rotation.x = Math.PI / 2; dish.position.set(0, 0, 0.018); g.add(dish);
+        const feed = cylZ(0.002, 0.002, 0.026, SHIP_TRIM, 6); feed.position.set(0, 0, 0.028); g.add(feed);
+        const magBoom = cylZ(0.0018, 0.0025, 0.095, SHIP_DARK, 6); magBoom.position.set(0, -0.008, -0.052); g.add(magBoom);
+        [-1, 1].forEach(sd => {
+          const wing = boxM(0.072, 0.002, 0.022, PANEL); wing.position.set(sd * 0.052, 0, -0.004); g.add(wing);
+        });
+        const tx = glowSprite(accent, 0.05, 0.9); tx.position.set(0, 0, 0.042); g.add(tx);
+      } else if (kind === 'probe') {
+        // Juno inspired: golden octagonal hub + 3 wide symmetrical solar-wing pinwheel blades
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.016, 8), SHIP_FOIL); g.add(hub);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.008, 8), SHIP_DARK); cap.position.y = 0.012; g.add(cap);
+        for (let b = 0; b < 3; b++) {
+          const ba = (b / 3) * Math.PI * 2;
+          const arm = new THREE.Group(); arm.rotation.y = ba;
+          const blade = boxM(0.088, 0.0025, 0.020, PANEL); blade.position.set(0.058, 0, 0);
+          const trim  = boxM(0.088, 0.003, 0.003, SHIP_TRIM); trim.position.set(0.058, 0, 0);
+          arm.add(blade, trim); g.add(arm);
+        }
+        const strobe = glowSprite(0xffe09a, 0.042, 0.88); strobe.position.y = 0.020; g.add(strobe);
+      } else if (kind === 'beacon') {
+        // Orbital navigation buoy: obsidian-brass spire + glowing harmonic ring
+        const spire = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.075, 6), SHIP_GOTHIC); g.add(spire);
+        const base  = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.038, 6), SHIP_FOIL); base.rotation.x = Math.PI; base.position.y = -0.052; g.add(base);
+        const ring  = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.003, 6, 20), acc); ring.rotation.x = Math.PI / 2; g.add(ring);
+        const light = glowSprite(accent, 0.055, 0.95); light.position.y = 0.042; g.add(light);
+      } else if (kind === 'cassini') {
+        // Cassini-Huygens inspired: golden octagonal bus + high-gain dish + RTG booms + magnetometer mast
+        const bus = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.026, 8), SHIP_FOIL); g.add(bus);
+        const dish = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.013, 16, 1, true), SHIP_HULL);
+        dish.rotation.x = Math.PI / 2; dish.position.set(0, 0.016, 0.010); g.add(dish);
+        const huygens = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.010, 12), SHIP_TRIM);
+        huygens.rotation.z = Math.PI / 2; huygens.position.set(0.020, 0, 0); g.add(huygens);
+        const mag = cylZ(0.0014, 0.0018, 0.090, SHIP_DARK, 5); mag.position.set(-0.012, 0, -0.052); g.add(mag);
+        const rtg = glowSprite(0xffb86b, 0.036, 0.82); rtg.position.set(0, -0.018, -0.010); g.add(rtg);
+      } else if (kind === 'roman') {
+        // Nancy Grace Roman Space Telescope inspired: wide-field cylindrical barrel + angled solar sunshield
+        const barrel = cylZ(0.018, 0.018, 0.056, SHIP_HULL, 12); g.add(barrel);
+        const aperture = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.005, 12), SHIP_FOIL);
+        aperture.rotation.x = Math.PI / 2; aperture.position.set(0, 0, 0.028); g.add(aperture);
+        const shield = boxM(0.070, 0.0025, 0.044, PANEL); shield.position.set(0, -0.022, 0); g.add(shield);
+        const glint = glowSprite(0x9fd8ff, 0.042, 0.86); glint.position.set(0, 0, 0.034); g.add(glint);
+      } else if (kind === 'helios') {
+        // Parker Solar Probe / Helios inspired: hexagonal carbon heat shield + swept solar arrays + FIELDS booms
+        const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.005, 6), SHIP_DARK);
+        shield.rotation.x = Math.PI / 2; shield.position.set(0, 0, 0.024); g.add(shield);
+        const bus = cylZ(0.012, 0.014, 0.036, SHIP_FOIL, 8); bus.position.set(0, 0, 0.002); g.add(bus);
+        [-1, 1].forEach(sd => {
+          const w = boxM(0.046, 0.002, 0.016, PANEL); w.position.set(sd * 0.032, 0, -0.012);
+          w.rotation.y = sd * -0.35; g.add(w);
+        });
+        const corona = glowSprite(0xffd27a, 0.048, 0.90); corona.position.set(0, 0, 0.030); g.add(corona);
+      } else if (kind === 'kepler_craft') {
+        // Kepler / Euclid photometer surveyor: angled Schmidt barrel + cruciform solar array
+        const barrel = cylZ(0.016, 0.020, 0.050, SHIP_DARK, 10); g.add(barrel);
+        const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.016, 0.014, 10, 1, true), SHIP_TRIM);
+        hood.rotation.x = Math.PI / 2; hood.position.set(0, 0, 0.030); g.add(hood);
+        const wing = boxM(0.082, 0.002, 0.024, PANEL); wing.position.set(0, -0.018, -0.005); g.add(wing);
+        const ping = glowSprite(accent, 0.040, 0.85); ping.position.set(0, 0, 0.034); g.add(ping);
+      }
+      satTemplates[key] = g; return g.clone();
+    }
+
+
+    const ITEMS = [
+      // 8 Large-Scale Docking, Carrier Ferry & Hyperjump Stations
+      { cat: 'station', kind: 'carrier', name: 'Sovereign Fleet Carrier Ferry', badge: 'Locomoting Station · 10× Built', scalePct: 100, accent: 0x7cc4ff,
+        desc: 'Twin-catamaran locomoting carrier-station ferrying between multi-directional term hubs with through-deck landing bay, 6 berthed shuttles, and command island.' },
+      { cat: 'station', kind: 'hyperjump', name: 'Hyperjump Relay Station', badge: 'Inter-Subsystem Gate', scalePct: 100, accent: 0x5ee7ff,
+        desc: 'Large-scale inter-subsystem jump gate with counter-rotating brass containment ring, Cherenkov aperture, and 3 stabilizer pylons.' },
+      { cat: 'station', kind: 'citadel', name: 'Citadel Bastion', badge: '0.18×√R · Transcendentals', scalePct: 100, accent: 0xdcefff,
+        desc: 'Spired ring-citadel with dual counter-rotating astrolabe rings and vertical observation tower (Transcendentals).' },
+      { cat: 'station', kind: 'starport', name: 'Grand Rotating Starport', badge: '0.18×√R · Trunk', scalePct: 92, accent: 0x7cc4ff,
+        desc: 'Twin counter-rotating habitat wheels and three sweeping brass docking pylons (Porphyrian Trunk).' },
+      { cat: 'station', kind: 'oneill', name: "O'Neill Cylinder Habitat", badge: '0.18×√R · Key Wings', scalePct: 84, accent: 0xf3d49b,
+        desc: 'Rotating cylindrical habitat drum with illuminated window bands and twin solar-array wings.' },
+      { cat: 'station', kind: 'spire', name: 'Observatory Spire', badge: '0.18×√R · Differences', scalePct: 74, accent: 0x9fd8ff,
+        desc: 'Multi-tiered sensor spire with brass communications dishes and polar beacon (Specific Differences).' },
+      { cat: 'station', kind: 'ringyard', name: 'Orbital Ringyard', badge: '0.18×√R · Outer Wings', scalePct: 80, accent: 0xa7e8c4,
+        desc: 'Modular octagonal drydock ring with twin gantry spars for deep-space fleet servicing.' },
+      { cat: 'station', kind: 'outpost', name: 'Frontier Outpost', badge: '0.18×√R · Roots', scalePct: 62, accent: 0xe6b89c,
+        desc: 'Compact command hub with radial solar paddles stationed over Individual root worlds.' },
+
+      // 11 Interplanetary Spacecraft Classes
+      { cat: 'ship', kind: 'archon', name: 'Archon Ark', badge: 'Scale 0.140× · Capital', scalePct: 100, accent: 0x7cc4ff,
+        desc: 'Capital ring-cathedral ark with obsidian keel, dual tilted brass astrolabe gyro-rings, and cloister core.' },
+      { cat: 'ship', kind: 'bastion', name: 'Bastion Monitor', badge: 'Scale 0.125× · Heavy', scalePct: 89, accent: 0xf3d49b,
+        desc: 'Heavy armored planetary defense monitor with layered hull plating and dual main thrusters.' },
+      { cat: 'ship', kind: 'galleon', name: 'Galleon Cruiser', badge: 'Scale 0.098× · Cruiser', scalePct: 70, accent: 0x9fd8ff,
+        desc: 'Long-range Scholastic cruiser with gilded spine ribbing and twin lateral solar-sail stabilizers.' },
+      { cat: 'ship', kind: 'astrolabe', name: 'Astrolabe Explorer', badge: 'Scale 0.082× · Survey', scalePct: 59, accent: 0xa7e8c4,
+        desc: 'Deep-space relativistic survey vessel featuring a rotating brass equatorial ring.' },
+      { cat: 'ship', kind: 'ion_cruiser', name: 'Ion Cruiser (Dawn/Psyche)', badge: 'Scale 0.072× · Hall-Ion', scalePct: 51, accent: 0x5ee7ff,
+        desc: 'Wide-span twin solar-electric array cruiser propelled by a luminous xenon Hall-effect thruster.' },
+      { cat: 'ship', kind: 'lancer', name: 'Lancer Frigate', badge: 'Scale 0.064× · Escort', scalePct: 46, accent: 0x7cc4ff,
+        desc: 'Sleek forward-swept escort frigate optimized for vis-viva interplanetary transfer lanes.' },
+      { cat: 'ship', kind: 'vesper', name: 'Vesper Corvette', badge: 'Scale 0.054× · Patrol', scalePct: 39, accent: 0xf3d49b,
+        desc: 'Nimble twin-nacelle orbital patrol corvette guarding planetary Hill spheres.' },
+      { cat: 'ship', kind: 'caravel', name: 'Caravel Freighter', badge: 'Scale 0.046× · Cargo', scalePct: 33, accent: 0xd8b46e,
+        desc: 'Modular bulk cargo carrier transporting logical axioms across Hohmann transfer arcs.' },
+      { cat: 'ship', kind: 'lander_ferry', name: 'Lander Ferry (Orion)', badge: 'Scale 0.042× · Crew', scalePct: 30, accent: 0x9fd8ff,
+        desc: 'Conical crew/cargo transfer capsule with cylindrical service module and cruciform X-wing solar arrays.' },
+      { cat: 'ship', kind: 'skiff', name: 'Skiff Shuttle', badge: 'Scale 0.032× · Shuttle', scalePct: 23, accent: 0xa7e8c4,
+        desc: 'Short-range orbital transfer shuttle ferrying crews between stations and planetary moons.' },
+      { cat: 'ship', kind: 'mote', name: 'Mote Messenger Dart', badge: 'Scale 0.023× · Courier', scalePct: 16, accent: 0xffa852,
+        desc: 'Faceted needle-hull courier dart with 120° tri-fin stabilizers and high-impulse ion wake.' },
+
+      // 8 Scaled Orbital Satellite & Observatory Classes
+      { cat: 'satellite', kind: 'telescope', name: 'Webb-Class Telescope', badge: 'L2 Halo · 3:2 Res', scalePct: 95, accent: 0x9fd8ff,
+        desc: 'Golden hexagonal primary mirror with 3-layer Kapton kite sunshield in outer halo orbit.' },
+      { cat: 'satellite', kind: 'roman', name: 'Roman Wide-Field Telescope', badge: 'L2 Halo · 3:2 Res', scalePct: 86, accent: 0x7cc4ff,
+        desc: 'Cylindrical wide-field infrared barrel with angled solar-panel sunshield.' },
+      { cat: 'satellite', kind: 'helios', name: 'Helios / Parker Probe', badge: 'Periapsis · 3:2 Res', scalePct: 80, accent: 0xffd27a,
+        desc: 'Hexagonal carbon-composite thermal shield and swept solar wings for deep gravitational well passes.' },
+      { cat: 'satellite', kind: 'kepler_craft', name: 'Kepler Photometer', badge: 'MEO · 3:2 Res', scalePct: 76, accent: 0xa7e8c4,
+        desc: 'Angled Schmidt optical barrel with wide solar array for exoplanetary transit photometry.' },
+      { cat: 'satellite', kind: 'cassini', name: 'Cassini-Huygens Orbiter', badge: 'MEO · 3:2 Res', scalePct: 88, accent: 0xffb86b,
+        desc: 'Golden octagonal bus with high-gain dish, attached conical probe, and magnetometer mast.' },
+      { cat: 'satellite', kind: 'relay', name: 'Voyager Comm Relay', badge: 'MEO/GSO · 3:2 Res', scalePct: 84, accent: 0x7cc4ff,
+        desc: 'Parabolic deep-space antenna dish, magnetometer boom, and twin solar wings.' },
+      { cat: 'satellite', kind: 'probe', name: 'Juno Tri-Blade Probe', badge: 'LPO Polar · 1:1 Lock', scalePct: 92, accent: 0xffe09a,
+        desc: 'Octagonal foil hub with three symmetrical pinwheel solar blades in tight polar orbit.' },
+      { cat: 'satellite', kind: 'beacon', name: 'Nav Beacon Buoy', badge: 'LPO · 1:1 Lock', scalePct: 55, accent: 0xf3d49b,
+        desc: 'Compact brass octahedral transponder buoy marking Roche-safe orbital corridors.' }
+    ];
+
+    const SECTIONS = [
+      { cat: 'station', title: 'Large-Scale Docking, Carrier Ferry & Hyperjump Stations (8)', sub: 'Positioned outside planetary Roche Limits (d > 2.44 Rₚ) at Keplerian orbital speeds ω = √(μ/r³)' },
+      { cat: 'ship', title: 'Interplanetary Spacecraft Fleet (11)', sub: 'Scaled 0.023× to 0.140× along vis-viva transfer trajectories' },
+      { cat: 'satellite', title: 'Orbital Satellites & Deep-Space Observatories (8)', sub: 'Keplerian elliptical orbits with 1:1 tidal locking (LPO) & 3:2 spin-orbit resonance (MEO/L2)' }
+    ];
+
+    const mainEl = document.getElementById('showcase-main');
+    const scenes = [];
+
+    SECTIONS.forEach(sec => {
+      const head = document.createElement('div');
+      head.className = 'section-head';
+      head.dataset.secCat = sec.cat;
+      head.innerHTML = `<h2>${sec.title}</h2><span>${sec.sub}</span>`;
+      mainEl.appendChild(head);
+
+      const grid = document.createElement('div');
+      grid.className = 'grid';
+      grid.dataset.gridCat = sec.cat;
+      mainEl.appendChild(grid);
+
+      ITEMS.filter(it => it.cat === sec.cat).forEach(it => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.dataset.cat = it.cat;
+        card.innerHTML = `
+          <div class="viewport">
+            <span class="vp-badge">${it.badge}</span>
+          </div>
+          <div class="card-body">
+            <div class="card-title-row">
+              <span class="card-title">${it.name}</span>
+              <span class="card-cat">${it.cat}</span>
+            </div>
+            <p class="card-desc">${it.desc}</p>
+            <div class="scale-bar-wrap">
+              <span>Scale</span>
+              <div class="scale-track"><div class="scale-fill" style="width:${it.scalePct}%"></div></div>
+            </div>
+          </div>`;
+        grid.appendChild(card);
+
+        const vp = card.querySelector('.viewport');
+        const sc = new THREE.Scene();
+        sc.environment = studioEnvTex;
+        sc.add(new THREE.HemisphereLight(0xdcebff, 0x2a3b5c, 1.85));
+        const keyL = new THREE.DirectionalLight(0xfff4de, 2.85); keyL.position.set(3.2, 4.2, 3.5); sc.add(keyL);
+        const fillL = new THREE.DirectionalLight(0x88ccff, 1.95); fillL.position.set(-3.5, 1.5, 2.8); sc.add(fillL);
+        const rimL = new THREE.DirectionalLight(0xf3d49b, 1.65); rimL.position.set(-2.5, -1.8, -3.5); sc.add(rimL);
+
+        let mesh;
+        if (it.cat === 'station') mesh = (it.kind === 'hyperjump') ? hyperjumpGateModel(it.accent) : (it.kind === 'carrier' ? carrierFerryModel(it.accent) : stationModel(it.accent, it.kind));
+        else if (it.cat === 'ship') mesh = shipModel(it.kind, it.accent);
+        else mesh = satelliteModel(it.kind, it.accent);
+
+        // Auto-normalize framing to bounding sphere so every craft fills its preview cleanly
+        const box = new THREE.Box3().setFromObject(mesh);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        mesh.position.sub(center);
+        const pivot = new THREE.Group();
+        pivot.add(mesh);
+        sc.add(pivot);
+
+        const maxDim = Math.max(0.05, size.length());
+        const cam = new THREE.PerspectiveCamera(36, 1, 0.01, 50);
+        const entry = {
+          vp, sc, cam, pivot,
+          yaw: 0.65, pitch: 0.34,
+          dist: maxDim * 1.48,
+          minDist: maxDim * 0.65,
+          maxDist: maxDim * 3.5,
+          dragging: false, lx: 0, ly: 0
+        };
+        scenes.push(entry);
+
+        vp.addEventListener('pointerdown', e => {
+          entry.dragging = true; entry.lx = e.clientX; entry.ly = e.clientY;
+          vp.setPointerCapture(e.pointerId);
+        });
+        vp.addEventListener('pointermove', e => {
+          if (!entry.dragging) return;
+          entry.yaw -= (e.clientX - entry.lx) * 0.012;
+          entry.pitch = Math.max(-1.25, Math.min(1.25, entry.pitch + (e.clientY - entry.ly) * 0.012));
+          entry.lx = e.clientX; entry.ly = e.clientY;
+        });
+        vp.addEventListener('pointerup', e => { entry.dragging = false; });
+        vp.addEventListener('pointercancel', () => { entry.dragging = false; });
+        vp.addEventListener('wheel', e => {
+          e.preventDefault();
+          entry.dist = Math.max(entry.minDist, Math.min(entry.maxDist, entry.dist * (1 + e.deltaY * 0.0012)));
+        }, { passive: false });
+      });
+    });
+
+    let turntable = true;
+    document.getElementById('btn-turntable').addEventListener('click', e => {
+      turntable = !turntable;
+      e.target.classList.toggle('is-active', turntable);
+      e.target.textContent = `Turntable: ${turntable ? 'ON' : 'OFF'}`;
+    });
+
+    document.querySelectorAll('[data-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-filter]').forEach(b => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        const f = btn.dataset.filter;
+        document.querySelectorAll('.card').forEach(c => c.classList.toggle('is-hidden', f !== 'all' && c.dataset.cat !== f));
+        document.querySelectorAll('[data-sec-cat]').forEach(h => h.style.display = (f === 'all' || h.dataset.secCat === f) ? 'flex' : 'none');
+        document.querySelectorAll('[data-grid-cat]').forEach(g => g.style.display = (f === 'all' || g.dataset.gridCat === f) ? 'grid' : 'none');
+      });
+    });
+
+    function resize() {
+      const w = window.innerWidth, h = window.innerHeight;
+      if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) {
+        renderer.setSize(w, h, false);
+      }
+    }
+
+    function tick() {
+      requestAnimationFrame(tick);
+      resize();
+      animatedParts.forEach(p => { p.mesh.rotation[p.axis] += p.speed; });
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      renderer.setScissorTest(false);
+      renderer.clear();
+      renderer.setScissorTest(true);
+
+      for (let i = 0; i < scenes.length; i++) {
+        const s = scenes[i];
+        const rect = s.vp.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0 || rect.bottom < 0 || rect.top > h || rect.right < 0 || rect.left > w) continue;
+        if (turntable && !s.dragging) s.yaw += 0.008;
+        const cp = Math.cos(s.pitch), sp = Math.sin(s.pitch);
+        s.cam.position.set(
+          Math.sin(s.yaw) * cp * s.dist,
+          sp * s.dist,
+          Math.cos(s.yaw) * cp * s.dist
+        );
+        s.cam.lookAt(0, 0, 0);
+        s.cam.aspect = rect.width / rect.height;
+        s.cam.updateProjectionMatrix();
+
+        const hdrEl = document.querySelector('header');
+        const hdrBot = hdrEl ? hdrEl.getBoundingClientRect().bottom : 0;
+        const visTop = Math.max(rect.top, hdrBot);
+        const visBot = Math.min(rect.bottom, h);
+        if (visBot <= visTop) continue;
+        const left = rect.left;
+        const bottom = h - rect.bottom;
+        renderer.setViewport(left, bottom, rect.width, rect.height);
+        renderer.setScissor(left, h - visBot, rect.width, visBot - visTop);
+        renderer.render(s.sc, s.cam);
+      }
+    }
+    tick();
+  </script>
+<script>(function(){try{if(window.parent&&window.parent!==window)window.parent.postMessage({__cursus:1,op:"alive",id:"ships"},"*");}catch(e){}})();</script>
+<script>(function(){
+  function mount(){
+    if(document.getElementById("cursus-fab-dock")) return;
+    var pop=document.createElement("div");
+    pop.className="cursus-fab-popover"; pop.id="cursus-fab-pop"; pop.setAttribute("role","menu"); pop.setAttribute("aria-label","Cursus Navigation");
+    pop.innerHTML='<div class="cursus-fab-pop-head">✠ Cursus Rooms</div><ul class="cursus-fab-pop-list" id="cursus-fab-list"></ul>';
+    var dock=document.createElement("div");
+    dock.className="cursus-fab-dock"; dock.id="cursus-fab-dock"; dock.setAttribute("aria-label","Quick navigation");
+    dock.innerHTML='<button type="button" class="cursus-fab-btn cursus-fab-menu" id="cursus-fab-menu" aria-label="Open navigation menu" aria-expanded="false" aria-controls="cursus-fab-pop" title="Rooms menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg></button><button type="button" class="cursus-fab-btn cursus-fab-top" id="cursus-fab-top" aria-label="Go to top" title="Go to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button>';
+    document.body.appendChild(pop);
+    document.body.appendChild(dock);
+    var list=document.getElementById("cursus-fab-list"), menuBtn=document.getElementById("cursus-fab-menu"), topBtn=document.getElementById("cursus-fab-top");
+    var rooms=[
+      {id:"",label:"Dashboard"},
+      {id:"logic",label:"Logica"},
+      {id:"natural",label:"Philosophia Naturalis"},
+      {id:"cosmos",label:"Cosmos Model"},
+      {id:"ships",label:"Ship Preview"}
+    ];
+    function closePop(){ pop.classList.remove("open"); menuBtn.setAttribute("aria-expanded","false"); }
+    function renderPop(){
+      list.innerHTML="";
+      rooms.forEach(function(r){
+        var li=document.createElement("li");
+        var b=document.createElement("button");
+        var active=(r.id==="ships");
+        b.type="button"; b.className="cursus-fab-pop-item"+(active?" active":"");
+        b.innerHTML='<span class="cursus-fab-pop-dot" aria-hidden="true"></span><span>'+r.label+'</span>';
+        b.addEventListener("click",function(){
+          closePop();
+          try{ window.parent.postMessage({__cursus:1,op:"nav",id:r.id},"*"); }catch(e){}
+        });
+        li.appendChild(b); list.appendChild(li);
+      });
+    }
+    menuBtn.addEventListener("click",function(e){
+      e.stopPropagation();
+      var opening=!pop.classList.contains("open");
+      if(opening){ renderPop(); pop.classList.add("open"); menuBtn.setAttribute("aria-expanded","true"); }
+      else closePop();
+    });
+    topBtn.addEventListener("click",function(){
+      closePop();
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+    document.addEventListener("click",function(e){
+      if(pop.classList.contains("open")&&!pop.contains(e.target)&&e.target!==menuBtn) closePop();
+    });
+    document.addEventListener("keydown",function(e){ if(e.key==="Escape") closePop(); });
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",mount);
+  else mount();
+})();</script>
+</body>
+</html>
