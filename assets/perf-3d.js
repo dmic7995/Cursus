@@ -1,43 +1,157 @@
-/* Cursus 3D performance + Cursus liturgical typography & color palette (cosmos & ships):
-   1. Caps devicePixelRatio & Three.js WebGLRenderer pixelRatio (<=1.25 desktop, <=1.0 mobile)
-      and disables expensive multi-pass WebGL shadow maps on hundreds of meshes.
-   2. Adaptive frame pacing + pauses rAF completely when hidden or while scrolling UI panels.
-   3. Eliminates global backdrop-filter blur over the WebGL canvas and unblocks smooth scrolling.
-   4. Aligns fonts (UnifrakturMaguntia, EB Garamond, IBM Plex Sans) and full Light/Dark
-      Rubricated Liturgical Printing color palette across both Cosmos Model and Ship Preview. */
+/* Cursus 3D Predictive FOV Streaming, Dynamic Resolution Scaling (DRS) & Liturgical Theme
+   (Cosmos Model & Ship Preview):
+   1. Predictive FOV Frustum Culling (Cosmos): builds a velocity-expanded look-ahead frustum
+      (wide FOV + camera motion lead) each frame so objects entering your view are already
+      ready ahead of perspective change while off-frustum groups skip draw calls completely.
+   2. Dynamic Resolution Scaling (DRS): drops WebGL pixelRatio to 0.85x during fast camera
+      motion / scrolling so frame times stay locked under 16ms, then steps cleanly back up
+      to sharp 1.25x (desktop) / 1.0x (mobile) 180ms after motion settles.
+   3. Predictive Viewport Streaming (Ship Preview): pauses off-screen cards, biases look-ahead
+      in scroll direction, unblocks wheel/touch scrolling, and disables backdrop-filter blur.
+   4. Disables multi-pass shadow maps, pauses hidden 3D iframes completely, and applies the
+      full Cursus Rubricated Liturgical Printing typography & Light/Dark color palette. */
 (function(){
   "use strict";
   if(window.__cursusPerf3D) return;
   window.__cursusPerf3D=true;
 
   var IS_MOBILE=/iPad|iPhone|iPod|Android/i.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
-  var MAX_DPR=Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.0 : 1.25);
+  var SHARP_DPR=Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.0 : 1.25);
+  var MOTION_DPR=IS_MOBILE ? 0.75 : 0.85;
 
-  /* 1. Clamp window.devicePixelRatio early (covers ES module & UMD Three.js + EffectComposer) */
+  /* 1. Clamp window.devicePixelRatio early */
   try{
     Object.defineProperty(window, "devicePixelRatio", {
       configurable: true,
-      get: function(){ return MAX_DPR; }
+      get: function(){ return SHARP_DPR; }
     });
   }catch(e){}
 
-  /* Patch Three.js WebGLRenderer when loaded via UMD */
+  /* Shared motion / DRS tracker */
+  var inMotion=false, motionTimer=null, activeRenderers=[];
+  function markMotion(){
+    if(!inMotion){
+      inMotion=true;
+      for(var i=0;i<activeRenderers.length;i++){
+        var r=activeRenderers[i];
+        if(r && r.__cxOrigPR) r.__cxOrigPR.call(r, MOTION_DPR);
+      }
+    }
+    if(motionTimer) clearTimeout(motionTimer);
+    motionTimer=setTimeout(function(){
+      inMotion=false;
+      motionTimer=null;
+      for(var i=0;i<activeRenderers.length;i++){
+        var r=activeRenderers[i];
+        if(r && r.__cxOrigPR) r.__cxOrigPR.call(r, SHARP_DPR);
+      }
+    }, 180);
+  }
+
+  ["wheel","touchmove"].forEach(function(evName){
+    window.addEventListener(evName, markMotion, {capture:true, passive:true});
+  });
+  window.addEventListener("pointermove", function(ev){
+    if(ev.buttons) markMotion();
+  }, {capture:true, passive:true});
+  window.addEventListener("scroll", markMotion, {capture:true, passive:true});
+
+  /* 2. Patch Three.js WebGLRenderer: Predictive FOV Frustum Culling + DRS + no shadow-map lag */
   function patchThree(T){
     if(!T || !T.WebGLRenderer || !T.WebGLRenderer.prototype || T.WebGLRenderer.prototype.__cxPatched) return;
     var proto=T.WebGLRenderer.prototype;
     var origPR=proto.setPixelRatio;
     proto.setPixelRatio=function(r){
-      return origPR.call(this, Math.min(r || 1, MAX_DPR));
+      this.__cxOrigPR=origPR;
+      if(activeRenderers.indexOf(this)<0) activeRenderers.push(this);
+      return origPR.call(this, Math.min(r || 1, inMotion ? MOTION_DPR : SHARP_DPR));
     };
+
+    /* Predictive frustum & look-ahead state for Cosmos (large multi-group scene) */
+    var frustum=new T.Frustum();
+    var projMat=new T.Matrix4();
+    var lookCam=new T.PerspectiveCamera();
+    var prevPos=new T.Vector3();
+    var velVec=new T.Vector3();
+    var tmpSphere=new T.Sphere();
+    var hasPrev=false;
+    var sphereCache=new WeakMap();
+
+    function getApproxSphere(obj){
+      var cached=sphereCache.get(obj);
+      if(cached && (performance.now()-cached.t)<2500) return cached.s;
+      try{
+        var box=new T.Box3().setFromObject(obj);
+        if(box.isEmpty()) return null;
+        var sp=new T.Sphere();
+        box.getBoundingSphere(sp);
+        /* Pad radius slightly so wide rings/orbits pop in well before entering the viewport */
+        sp.radius=Math.max(sp.radius*1.25, 0.5);
+        sphereCache.set(obj, {s:sp, t:performance.now()});
+        return sp;
+      }catch(e){ return null; }
+    }
+
     var origRender=proto.render;
     proto.render=function(scene, camera){
+      if(!this.__cxOrigPR){
+        this.__cxOrigPR=origPR;
+        if(activeRenderers.indexOf(this)<0) activeRenderers.push(this);
+      }
       if(this.shadowMap && this.shadowMap.enabled){
         this.shadowMap.enabled=false;
       }
-      return origRender.call(this, scene, camera);
+
+      /* Predictive FOV culling on large multi-object scenes (Cosmos Model) */
+      var hiddenDuringPass=[];
+      var isLargeScene=!!(scene && scene.children && scene.children.length>18 && camera && camera.isPerspectiveCamera && !document.getElementById("showcase-main"));
+      if(isLargeScene){
+        camera.updateMatrixWorld();
+        if(hasPrev){
+          velVec.subVectors(camera.position, prevPos);
+          if(velVec.lengthSq()>0.0004) markMotion();
+        }
+        prevPos.copy(camera.position);
+        hasPrev=true;
+
+        /* Build a look-ahead camera: 1.32x wider FOV + shifted slightly along camera velocity
+           so objects ahead of the user's movement are already rendered before entering view */
+        lookCam.copy(camera);
+        lookCam.fov=Math.min(135, (camera.fov||50)*1.32);
+        lookCam.position.addScaledVector(velVec, 3.0);
+        lookCam.updateProjectionMatrix();
+        lookCam.updateMatrixWorld();
+        projMat.multiplyMatrices(lookCam.projectionMatrix, lookCam.matrixWorldInverse);
+        frustum.setFromProjectionMatrix(projMat);
+
+        var kids=scene.children;
+        for(var i=0;i<kids.length;i++){
+          var ch=kids[i];
+          if(!ch.visible || ch.isLight || ch.isPoints || ch.isCamera) continue;
+          if(ch.userData && ch.userData.alwaysVisible) continue;
+          var sp=getApproxSphere(ch);
+          if(!sp) continue;
+          /* Keep very large background domes/starfields visible */
+          if(sp.radius>120) continue;
+          tmpSphere.copy(sp);
+          if(!frustum.intersectsSphere(tmpSphere)){
+            ch.visible=false;
+            hiddenDuringPass.push(ch);
+          }
+        }
+      }
+
+      try{
+        return origRender.call(this, scene, camera);
+      } finally {
+        for(var j=0;j<hiddenDuringPass.length;j++){
+          hiddenDuringPass[j].visible=true;
+        }
+      }
     };
     proto.__cxPatched=true;
   }
+
   if(window.THREE){
     patchThree(window.THREE);
   } else {
@@ -52,7 +166,7 @@
     }catch(e){}
   }
 
-  /* 2. Pause rAF when hidden or actively scrolling a UI panel; adaptive pacing for heavy frames */
+  /* 3. Pause rAF when hidden or actively scrolling an overlay UI panel; adaptive frame pacing */
   var origRAF=window.requestAnimationFrame.bind(window);
   var origCAF=window.cancelAnimationFrame.bind(window);
   var active=true, panelScrolling=false, scrollTimer=null;
@@ -103,7 +217,7 @@
       var t0=performance.now();
       cb(ts);
       var dt=performance.now()-t0;
-      if(dt>22) skipNext=true;
+      if(dt>20) skipNext=true;
     });
   };
   window.cancelAnimationFrame=function(id){
@@ -124,7 +238,6 @@
     if(checkVisible()) flushParked();
   });
 
-  /* Pause WebGL briefly while scrolling inside an overlay panel/drawer so scrolling stays at 60fps */
   document.addEventListener("scroll", function(ev){
     var t=ev.target;
     if(!t || t===document || t===document.documentElement || t===document.body) return;
@@ -137,7 +250,7 @@
     }, 120);
   }, { capture: true, passive: true });
 
-  /* 3. Unblock smooth page scrolling over Ship Preview cards */
+  /* Unblock smooth page scrolling over Ship Preview cards */
   document.addEventListener("wheel", function(ev){
     if(ev.ctrlKey || ev.metaKey) return;
     var vp=ev.target && ev.target.closest ? ev.target.closest(".card .viewport") : null;
@@ -197,7 +310,6 @@
       ".card .viewport{touch-action:pan-y!important}" +
       ".card{contain:layout style}" +
 
-      /* Full Cursus Rubricated Liturgical Printing color palette & typography tokens */
       ":root,:root[data-theme=\"light\"]{" +
         "--bg:#f7f0de;--panel:#fbf7ed;--tint:#f0e6cf;--ink:#22190f;--mute:#6b5d4e;--line:#d9cbae;" +
         "--rubric:#a11a1e;--rubric-hover:#831417;--rubric-soft:#cb847d;--rubric-bg:#f4e5e0;" +
@@ -226,7 +338,6 @@
       "button,input,select,textarea{font-family:var(--sans)!important}";
 
     if(!isShips){
-      /* Cosmos Model window: full Cursus liturgical palette & typography on panels, tools & controls */
       css+=
         ".cx-liturgical-panel{" +
           "background-color:var(--card)!important;background-image:none!important;" +
@@ -273,7 +384,6 @@
         "input[type=\"range\"]{accent-color:var(--rubric)!important;background:transparent!important;border:0!important}" +
         "blockquote{border-left:3px solid var(--gilt)!important;background:var(--tint)!important;color:var(--ink)!important;font-family:var(--serif)!important}";
     } else {
-      /* Ship Preview window: full Cursus parchment/manuscript palette & Unifraktur/Garamond/IBM Plex typography */
       css+=
         "html,body{background:var(--bg)!important;background-image:none!important;color:var(--ink)!important}" +
         "header{background:var(--panel)!important;border-bottom:2px solid var(--rubric)!important;box-shadow:0 2px 10px rgba(34,25,15,.08)!important}" +

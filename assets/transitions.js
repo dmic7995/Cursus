@@ -1,13 +1,15 @@
-/* Cursus view transitions: adds a smooth fade-out -> fade-in whenever a button
-   or tab control switches views, both in the dashboard shell (index.html) and
-   inside embedded tracker pages (Logica, Philosophia Naturalis, etc.).
-   Respects prefers-reduced-motion and cancels cleanly on rapid taps. */
+/* Cursus view transitions (macOS Safari + iPad Safari + Chrome/Firefox):
+   Uses a GPU-composited full-viewport cross-fade veil (#cx-veil) in the
+   dashboard shell so macOS Safari WebKit/WebGL iframes fade out and in just as
+   smoothly as on iPad Safari (where animating opacity directly on blob/WebGL
+   iframes can otherwise snap). Also handles smooth fade-out -> fade-in for
+   in-tracker tab/view switches. Respects prefers-reduced-motion. */
 (function(){
   "use strict";
   if(window.__cursusTransitions) return;
   window.__cursusTransitions=true;
 
-  var OUT_MS=230, TAB_OUT_MS=200, IN_MS=300, timer=null, replaying=false;
+  var OUT_MS=210, IN_MS=280, TAB_OUT_MS=190, timer=null, replaying=false;
 
   function reduced(){
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -18,35 +20,91 @@
     var s=document.createElement("style");
     s.id="cursus-trans-css";
     s.textContent=
-      "@keyframes cxViewOut{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(6px)}}" +
-      "@keyframes cxViewIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}" +
-      "@keyframes cxFrameOut{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(.994)}}" +
-      ".cx-fade-out{animation:cxViewOut "+TAB_OUT_MS+"ms cubic-bezier(.4,0,.2,1) both!important;pointer-events:none!important}" +
-      ".cx-view-out{animation:cxViewOut "+OUT_MS+"ms cubic-bezier(.4,0,.2,1) both!important;pointer-events:none!important}" +
-      ".cx-frame-out{animation:cxFrameOut "+OUT_MS+"ms cubic-bezier(.4,0,.2,1) both!important;pointer-events:none!important}" +
-      ".cx-fade-in{animation:cxViewIn "+IN_MS+"ms cubic-bezier(.22,1,.36,1) both!important}" +
-      "@media (prefers-reduced-motion: reduce){.cx-fade-out,.cx-view-out,.cx-frame-out,.cx-fade-in{animation:none!important}}";
+      /* GPU-composited cross-fade veil for macOS Safari iframe/WebGL smoothness */
+      "#cx-veil{" +
+        "position:fixed;inset:0;z-index:2147482000;pointer-events:none;" +
+        "background:var(--bg,#f7f0de);opacity:0;" +
+        "will-change:opacity;transform:translate3d(0,0,0);-webkit-transform:translate3d(0,0,0);" +
+        "transition:opacity "+OUT_MS+"ms cubic-bezier(.4,0,.2,1);" +
+      "}" +
+      "#cx-veil.cx-veil-in{opacity:1;transition:opacity "+OUT_MS+"ms cubic-bezier(.4,0,.2,1)}" +
+      "#cx-veil.cx-veil-out{opacity:0;transition:opacity "+IN_MS+"ms cubic-bezier(.22,1,.36,1)}" +
+      /* In-tracker & panel fade transitions (GPU-promoted for macOS Safari) */
+      "@keyframes cxViewOut{from{opacity:1;transform:translate3d(0,0,0)}to{opacity:0;transform:translate3d(0,6px,0)}}" +
+      "@keyframes cxViewIn{from{opacity:0;transform:translate3d(0,6px,0)}to{opacity:1;transform:translate3d(0,0,0)}}" +
+      ".cx-fade-out{will-change:opacity,transform;animation:cxViewOut "+TAB_OUT_MS+"ms cubic-bezier(.4,0,.2,1) both!important;pointer-events:none!important}" +
+      ".cx-fade-in{will-change:opacity,transform;animation:cxViewIn "+IN_MS+"ms cubic-bezier(.22,1,.36,1) both!important}" +
+      "@media (prefers-reduced-motion: reduce){#cx-veil,.cx-fade-out,.cx-fade-in{animation:none!important;transition:none!important}}";
     (document.head||document.documentElement).appendChild(s);
+  }
+
+  function getVeil(){
+    var v=document.getElementById("cx-veil");
+    if(!v && document.body){
+      v=document.createElement("div");
+      v.id="cx-veil";
+      v.setAttribute("aria-hidden","true");
+      document.body.appendChild(v);
+    }
+    return v;
   }
 
   function clearClasses(el){
     if(!el) return;
-    el.classList.remove("cx-fade-out","cx-view-out","cx-frame-out","cx-fade-in");
+    el.classList.remove("cx-fade-out","cx-fade-in");
   }
 
   function clearAllPending(){
     if(timer){ clearTimeout(timer); timer=null; }
-    document.querySelectorAll(".cx-fade-out,.cx-view-out,.cx-frame-out").forEach(clearClasses);
+    document.querySelectorAll(".cx-fade-out").forEach(clearClasses);
   }
 
   function fadeIn(el){
     if(!el || reduced()) return;
     clearClasses(el);
-    void el.offsetWidth;
-    el.classList.add("cx-fade-in");
+    /* Two-frame handoff ensures macOS Safari never skips the initial opacity:0 state */
+    el.style.opacity="0";
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        el.style.opacity="";
+        el.classList.add("cx-fade-in");
+      });
+    });
   }
 
-  function fadeSwap(outEl, outCls, dur, action, afterFn){
+  function veilSwap(action){
+    if(reduced()){
+      replaying=true;
+      try{ action(); } finally { replaying=false; }
+      return;
+    }
+    var veil=getVeil();
+    if(!veil){
+      replaying=true;
+      try{ action(); } finally { replaying=false; }
+      return;
+    }
+    if(timer){ clearTimeout(timer); timer=null; }
+    veil.classList.remove("cx-veil-out");
+    void veil.offsetWidth;
+    veil.classList.add("cx-veil-in");
+
+    timer=setTimeout(function(){
+      timer=null;
+      replaying=true;
+      try{ action(); } finally { replaying=false; }
+      /* Wait two animation frames so macOS Safari paints the newly unhidden view/iframe
+         underneath before lifting the veil */
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){
+          veil.classList.remove("cx-veil-in");
+          veil.classList.add("cx-veil-out");
+        });
+      });
+    }, OUT_MS);
+  }
+
+  function fadeSwap(outEl, dur, action, afterFn){
     if(reduced() || !outEl){
       replaying=true;
       try{ action(); } finally { replaying=false; }
@@ -56,10 +114,10 @@
     clearAllPending();
     outEl.classList.remove("cx-fade-in","anim-view","anim-frame","anim-tab");
     void outEl.offsetWidth;
-    outEl.classList.add(outCls);
+    outEl.classList.add("cx-fade-out");
     timer=setTimeout(function(){
       timer=null;
-      outEl.classList.remove(outCls);
+      outEl.classList.remove("cx-fade-out");
       replaying=true;
       try{ action(); } finally { replaying=false; }
       if(afterFn) afterFn();
@@ -71,7 +129,7 @@
   }
 
   /* ---------- Dashboard shell (index.html) ---------- */
-  function shellTarget(btn){
+  function shellAction(btn){
     var desk=document.getElementById("desk");
     var room=document.getElementById("room");
     if(!desk || !room) return null;
@@ -81,20 +139,19 @@
       if(btn.id==="t-vols" || btn.id==="t-refs"){
         if(btn.getAttribute("aria-selected")==="true") return null;
         var panel=document.querySelector(".dpanel:not([hidden])");
-        return panel ? {el:panel, cls:"cx-fade-out", dur:TAB_OUT_MS} : null;
+        return panel ? {mode:"panel", el:panel} : null;
       }
       if(btn.id==="t-cosmos" || btn.id==="t-ships" || btn.classList.contains("open") || btn.hasAttribute("data-go")){
-        return {el:desk, cls:"cx-view-out", dur:OUT_MS};
+        return {mode:"veil"};
       }
       return null;
     }
 
     if(btn.id==="back"){
-      return {el:room, cls:"cx-view-out", dur:OUT_MS};
+      return {mode:"veil"};
     }
     if(btn.closest && btn.closest("#swap") && btn.getAttribute("aria-current")!=="page"){
-      var fr=document.querySelector("#stage iframe:not([hidden])");
-      return {el:fr||room, cls:fr?"cx-frame-out":"cx-view-out", dur:OUT_MS};
+      return {mode:"veil"};
     }
     return null;
   }
@@ -128,11 +185,17 @@
     if(!btn) return;
 
     if(isShell()){
-      var st=shellTarget(btn);
+      var st=shellAction(btn);
       if(!st) return;
       ev.preventDefault();
       ev.stopImmediatePropagation();
-      fadeSwap(st.el, st.cls, st.dur, function(){ btn.click(); });
+      if(st.mode==="veil"){
+        veilSwap(function(){ btn.click(); });
+      } else {
+        fadeSwap(st.el, TAB_OUT_MS, function(){ btn.click(); }, function(){
+          fadeIn(document.querySelector(".dpanel:not([hidden])"));
+        });
+      }
       return;
     }
 
@@ -141,7 +204,7 @@
     if(!cur) return;
     ev.preventDefault();
     ev.stopImmediatePropagation();
-    fadeSwap(cur, "cx-fade-out", TAB_OUT_MS, function(){ btn.click(); }, function(){
+    fadeSwap(cur, TAB_OUT_MS, function(){ btn.click(); }, function(){
       fadeIn(activeView());
     });
   }, true);
@@ -153,7 +216,7 @@
     var cur=activeView();
     if(!cur) return;
     ev.stopImmediatePropagation();
-    fadeSwap(cur, "cx-fade-out", TAB_OUT_MS, function(){
+    fadeSwap(cur, TAB_OUT_MS, function(){
       t.dispatchEvent(new Event("change",{bubbles:true}));
     }, function(){
       fadeIn(activeView());
@@ -182,6 +245,7 @@
     syncFramesActive();
   }
 
-  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", function(){ addCSS(); watchShellFrames(); });
-  else { addCSS(); watchShellFrames(); }
+  function boot(){ addCSS(); watchShellFrames(); }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
 })();
