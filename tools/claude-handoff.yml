@@ -1,0 +1,90 @@
+# Move this file to `.github/workflows/claude-handoff.yml` to activate automatic
+# Claude Code runs whenever an unchecked task is pushed under "## Pending for Claude"
+# in HANDOFF.md (or when run manually via workflow_dispatch).
+#
+# One-time setup in GitHub:
+#   1. Install the Claude GitHub App on dmic7995/Cursus (or run `/install-github-app` in Claude Code).
+#   2. Add ONE of these repository secrets (Settings -> Secrets and variables -> Actions):
+#      - CLAUDE_CODE_OAUTH_TOKEN  (recommended: uses your Claude Pro/Max plan; run `claude setup-token`)
+#      - ANTHROPIC_API_KEY        (Anthropic Console API billing)
+name: Claude Handoff
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "HANDOFF.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+
+concurrency:
+  group: claude-handoff
+  cancel-in-progress: false
+
+jobs:
+  handoff:
+    if: github.actor != 'claude' && github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Check for pending Claude tasks and credentials
+        id: gate
+        env:
+          HAS_OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+          HAS_API: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+        run: |
+          python3 - << 'PY'
+          import os, re
+          text = open("HANDOFF.md", encoding="utf-8").read()
+          m = re.search(r"## Pending for Claude\s*(.*?)(?:\n## |\Z)", text, re.S)
+          body = m.group(1) if m else ""
+          body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
+          has_tasks = bool(re.search(r"^\s*-\s*\[\s\]\s+", body, re.M))
+          has_oauth = os.environ.get("HAS_OAUTH") == "true"
+          has_api = os.environ.get("HAS_API") == "true"
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"has_tasks={'true' if has_tasks else 'false'}\n")
+              out.write(f"mode={'oauth' if has_oauth else ('api' if has_api else 'none')}\n")
+          if not has_tasks:
+              print("No unchecked tasks under '## Pending for Claude'; skipping.")
+          elif not (has_oauth or has_api):
+              print("No CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY secret set; skipping automated run.")
+          else:
+              print("Pending Claude task(s) detected; launching Claude Code.")
+          PY
+
+      - name: Run Claude Code (OAuth subscription token)
+        if: steps.gate.outputs.has_tasks == 'true' && steps.gate.outputs.mode == 'oauth'
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            Read CONTEXT.md and HANDOFF.md in this repository.
+            Complete every unchecked `- [ ]` task listed under `## Pending for Claude` in HANDOFF.md,
+            following all architecture and escaping rules in CONTEXT.md.
+            After making edits, run `python3 -I tools/build_single.py` and `python3 -I tools/verify_cursus.py`
+            (must print ALL CHECKS PASSED).
+            Finally, check off the completed task(s) as `- [x]`, move them under `## Completed` in HANDOFF.md
+            with today's date, and commit your changes.
+
+      - name: Run Claude Code (Anthropic API key)
+        if: steps.gate.outputs.has_tasks == 'true' && steps.gate.outputs.mode == 'api'
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Read CONTEXT.md and HANDOFF.md in this repository.
+            Complete every unchecked `- [ ]` task listed under `## Pending for Claude` in HANDOFF.md,
+            following all architecture and escaping rules in CONTEXT.md.
+            After making edits, run `python3 -I tools/build_single.py` and `python3 -I tools/verify_cursus.py`
+            (must print ALL CHECKS PASSED).
+            Finally, check off the completed task(s) as `- [x]`, move them under `## Completed` in HANDOFF.md
+            with today's date, and commit your changes.
