@@ -7,7 +7,7 @@
   if(window.__cursusTransitions) return;
   window.__cursusTransitions=true;
 
-  var OUT_MS=140, TAB_OUT_MS=130, timer=null, replaying=false;
+  var OUT_MS=230, TAB_OUT_MS=200, IN_MS=300, timer=null, replaying=false;
 
   function reduced(){
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -21,10 +21,10 @@
       "@keyframes cxViewOut{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(6px)}}" +
       "@keyframes cxViewIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}" +
       "@keyframes cxFrameOut{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(.994)}}" +
-      ".cx-fade-out{animation:cxViewOut "+TAB_OUT_MS+"ms cubic-bezier(.4,0,1,1) both!important;pointer-events:none!important}" +
-      ".cx-view-out{animation:cxViewOut "+OUT_MS+"ms cubic-bezier(.4,0,1,1) both!important;pointer-events:none!important}" +
-      ".cx-frame-out{animation:cxFrameOut "+OUT_MS+"ms cubic-bezier(.4,0,1,1) both!important;pointer-events:none!important}" +
-      ".cx-fade-in{animation:cxViewIn .24s cubic-bezier(.22,1,.36,1) both!important}" +
+      ".cx-fade-out{animation:cxViewOut "+TAB_OUT_MS+"ms cubic-bezier(.4,0,.2,1) both!important;pointer-events:none!important}" +
+      ".cx-view-out{animation:cxViewOut "+OUT_MS+"ms cubic-bezier(.4,0,.2,1) both!important;pointer-events:none!important}" +
+      ".cx-frame-out{animation:cxFrameOut "+OUT_MS+"ms cubic-bezier(.4,0,.2,1) both!important;pointer-events:none!important}" +
+      ".cx-fade-in{animation:cxViewIn "+IN_MS+"ms cubic-bezier(.22,1,.36,1) both!important}" +
       "@media (prefers-reduced-motion: reduce){.cx-fade-out,.cx-view-out,.cx-frame-out,.cx-fade-in{animation:none!important}}";
     (document.head||document.documentElement).appendChild(s);
   }
