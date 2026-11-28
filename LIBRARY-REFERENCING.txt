@@ -1,0 +1,379 @@
+CURSUS LIBRARY REFERENCING SYSTEM: HOW IT WORKS
+================================================
+Written 27 Nov 2026 from the sources that run it: the scheduled task's own
+instructions, the project doc "claude/cursus-daily-library-kit.md" (Philosophy
+project on claude.ai), Daniel's two Cursus skills on claude.ai, the dashboard
+code, and the data now in this repo. Nothing here is from memory.
+
+Contents
+  1. What it does
+  2. The parts
+  3. Where the references live (data format)
+  4. The daily run, step by step
+  5. Online mode (second version of the task)
+  6. Mapping new Natural Philosophy articles
+  7. Verification rules and scores
+  8. Budget rules
+  9. How the references are shown
+ 10. The Claude skills that support it ("augments")
+ 11. History and current status
+ 12. Running it against this repo
+ 13. Gaps in this record
+
+
+1. WHAT IT DOES
+---------------
+Each Logic unit and Natural Philosophy module of the Cursus trackers already
+pairs Hugon's point with a petroleum-engineering analogy. The library
+referencing system adds passages from Daniel's own petroleum library (his B.S.
+course lectures, handbooks, textbooks, theses, SPE papers) that deepen each
+analogy. A reference is an exact quotation with title, page and file path, plus
+two or three sentences ("how") on what the passage adds to the analogy for
+Hugon's point. A scheduled task did this five modules per tracker per day.
+
+
+2. THE PARTS
+------------
+a) The library index (on Daniel's Mac, read-only)
+   Petroleum Stuff/_Claude Reference Index/petro_index.sqlite
+   SQLite with an FTS5 full-text index: about 3,900 text documents, about
+   160,000 pages. Tables used: pages(doc_id, page, body) with FTS match and rank,
+   and docs(id, title, path). Reached only through device_bash on the Mac
+   (mounted at $HOME/mnt/Petroleum Stuff). Opened read-only (?mode=ro).
+   Nothing in those folders is ever written, moved or deleted. The second
+   version of the task also had the B.S. Petroleum Engineering folder
+   (2013-2018) connected; about a third of the references come from it.
+
+b) The scheduled task "Cursus: 5 Logic + 5 Natural Philosophy modules a day"
+   Daily at 8:49 AM America/New_York. Its instructions point to the kit (c)
+   and set the hard rules (budget, read-only library, verification scores,
+   publish to the same dashboard URL, never write to Daniel's account data).
+
+c) The kit: project doc "claude/cursus-daily-library-kit.md"
+   The working procedure (steps 1-11 below) plus the full source of four
+   scripts the run writes out each time:
+     cursus.py  (in the run's workspace) unpack / next / addlib / addmap /
+                mklib / note / pack / status for the dashboard page
+     vmap.py    checks a day's newly mapped Natural Philosophy articles
+     test.py    Playwright smoke test of both trackers
+     lib.py     (on the Mac, $HOME/libtool/lib.py) search / ctx / check / meta
+                against petro_index.sqlite
+
+d) The dashboard artifact on claude.ai
+   https://claude.ai/artifact/LQabaiwF3evFactnNLnYf6 (title "Hugon's Cursus
+   Tracker"). The task reads it, edits only the two LIB lines (and, on mapping
+   days, the Natural Philosophy data), and republishes it to the same URL.
+
+e) The two Claude skills (section 10).
+
+
+3. WHERE THE REFERENCES LIVE (DATA FORMAT)
+------------------------------------------
+Each tracker has one line of its own:
+    const LIB={"e":{...},"done":{...}};
+In this repo those values are the files:
+    data/logica/lib.json    (Logic)
+    data/natural/lib.json   (Natural Philosophy)
+    pages/logic.html and pages/natural.html hold the placeholders that load them.
+
+"e" maps an entry key to a list of references:
+    Logic keys:              "<unit id>-<entry index>", e.g. "pro1-1", "lm8-0"
+    Natural Philosophy keys: the entry id, e.g. "t2q1a4-3", "p2q1a1-1"
+One reference:
+    {"t": title, "pg": "PDF p. 740" | "slide 3" | "page 12",
+     "path": file path inside the library, "q": exact quotation,
+     "how": the bridge (2-3 sentences), "doc": library doc id, "p": page number}
+    "pg" comes from the file type: pptx gives "slide N", pdf gives "PDF p. N",
+    anything else gives "page N". "t" is the library title with underscores
+    turned into spaces and " - " into an en dash.
+    An online reference (section 5) has a title starting "Online – " (en dash),
+    "pg": "online", its URL as the path, and "doc": "0", "p": "0".
+
+"done" maps a module id (a Logic unit id, or a Natural Philosophy section id
+such as "S27") to the date (YYYY-MM-DD) it was treated. A module counts as
+done even if some of its entries got no reference. Gaps are intentional:
+an entry is skipped rather than given a weak match.
+
+Daniel's progress (statuses, dates) is NOT here. It lives in his claude.ai
+account records ("tracker", "edits", "natphil"); the task never touches them.
+
+
+4. THE DAILY RUN, STEP BY STEP (kit steps 1-11)
+-----------------------------------------------
+ 1. Tools. Load device_bash, get_device_info and the artifact data tool. If the
+    Mac does not answer (asleep, app closed), stop and say so in one line
+    (first version), or switch to online mode (second version, section 5).
+ 2. Kit. Write cursus.py, vmap.py and test.py to /home/claude/kit, and lib.py
+    to $HOME/libtool/lib.py on the Mac. Install rapidfuzz if missing.
+ 3. Read the live page. Read the dashboard artifact to a saved file, then:
+      python3 cursus.py unpack <saved page> /home/claude/w
+          splits the page into base.html, logic.html, natural.html, tail.html
+          (the two trackers are decoded from their window.__CURSUS_TPL strings;
+           a "<\!--" escape is undone first)
+      python3 cursus.py status /home/claude/w
+          modules done / left per tracker, articles still to map
+      python3 cursus.py next /home/claude/w 5 > next.txt
+          the next 5 modules per tracker with no entry in LIB.done, with each
+          entry's key, Hugon's point (H:) and current petroleum analogy (P:);
+          if fewer than 5 mapped Natural Philosophy modules are left, it lists
+          the next unmapped OUTLINE articles to map this run and the next free
+          section id
+ 4. Search. For each entry write 1-2 precise FTS5 queries from its analogy and
+    Hugon's point: phrases in quotes joined with AND, for example
+      "mobility ratio" AND "displacing fluid"
+    Put them in one JSON file {key: [query, ...]} on the Mac and run
+      python3 $HOME/libtool/lib.py search 2 300 < q.json
+    lib.py returns up to 2 hits per query from distinct documents, each as
+      [doc|page] title :: 300-character snippet around the first matched term
+    It skips titles or paths matching solution, hmwk, homework, exam, test,
+    quiz, manual or syllabus, and skips a second copy of the same title.
+    Batches of about 40 entries per device_bash call.
+    Use "lib.py ctx 2 <width>" only when a sentence is cut off.
+ 5. Choose. Per entry, the hit that best deepens the analogy: prefer textbooks,
+    handbooks, his own course lectures and theses over slides of tables; avoid
+    index pages, reference lists and duplicate copies. The quotation q must be
+    a contiguous run of the snippet text exactly as printed (it may start or
+    stop mid-sentence; drop text where columns are interleaved). Write "how":
+    two or three plain sentences, in Daniel's terms, on what the passage adds
+    to the tracker's analogy for Hugon's point, and where it stops if that
+    matters. No claims beyond the passage. At most one reference per entry
+    (two only when the second adds something different).
+ 6. Verify. lib.py check < picks.json  (list of {k, d, p, q}). Every score
+    must be 100; 95 or more is accepted only for a word broken by hyphenation.
+    Shorten or replace any quotation below that. Then
+      lib.py meta <<< '[doc ids]' > meta.json   ({id: [title, path]})
+    and copy meta.json into the workspace.
+ 7. Library file. Write picks.json:
+      {"date": "YYYY-MM-DD",
+       "refs": [{"tr": "logic"|"nat", "k", "d", "p", "q", "how"}],
+       "done": {"logic": [5 unit ids], "nat": [5 section ids]}}
+    then
+      python3 cursus.py mklib picks.json meta.json lib.json
+          builds {"logic"|"nat": {"e": {key: [ref]}, "done": {module: date}}}
+      python3 cursus.py addlib /home/claude/w lib.json
+          merges into each tracker's LIB line; a reference already present
+          (same doc, page and quotation) is not added twice
+ 8. Mapping day (only when "next" lists unmapped articles): section 6, then
+    give the new entries references as in steps 4-7 and list their new
+    section ids under "nat" in done.
+ 9. Notes. Add a line to each tracker's "What changed" list:
+      python3 cursus.py note /home/claude/w logic "D Mon YYYY" "Library references: <unit titles>."
+    and the same for nat (adding the mapped articles if any).
+10. Test and publish.
+      python3 /home/claude/kit/test.py /home/claude/w
+          loads both trackers in Chromium at 390x844 and 1440x900; reports page
+          errors, sideways overflow and the LIB counts; must report 0 problems
+      python3 cursus.py pack /home/claude/w /home/claude/out.html
+          re-encodes the trackers into window.__CURSUS_TPL strings
+          (escaping </ as <\/ and <!-- as <\!--)
+    Publish out.html to the dashboard URL with the label
+    "Library refs: <first>-<last>". Never create a new artifact; never pass
+    capabilities.
+11. Report to Daniel in 2-3 sentences: Logic units and Natural Philosophy
+    modules covered, references added, articles mapped, anything skipped, and
+    modules remaining. When everything is covered and mapped, say so and that
+    the task can be turned off.
+
+
+5. ONLINE MODE (SECOND VERSION OF THE TASK, FROM 29 OCT 2026)
+-------------------------------------------------------------
+The second version of the task's instructions add:
+ - If the Mac cannot be reached, no folder is connected, or the index is not
+   found: do not stop and do not ask for folder access; switch to online mode
+   and give the reason in the final message. Mapping needs no Mac and runs
+   in either mode.
+ - Online references come from open sources only. A page's text is saved with
+   a script webtext.py; every online quotation must score 100 with vmap.py
+   against that saved text, and is cited as an "Online – " reference with its
+   URL. Skip any site that refuses or challenges; never use pirated textbooks,
+   mirrors, caches or archives.
+ - The list of Daniel's books is in the project doc
+   "claude/petroleum-library-catalog.md".
+ - Logic is complete (74 of 74): skip it unless units appear unreferenced.
+   When all mapped Natural Philosophy modules are referenced, map the next
+   unmapped articles (first OUTLINE rows, up to 5 per run) and reference them
+   in the same run.
+ 11 of the Logic references in this repo are online ones.
+
+
+6. MAPPING NEW NATURAL PHILOSOPHY ARTICLES (Biologia et Psychologia)
+--------------------------------------------------------------------
+ - Sources: Hugon vol. III in two independent OCR texts from archive.org
+   (psych.txt and psych2.txt). Petroleum quotations for the analogy (pd) come
+   from the Project's own files: Lake's Enhanced Oil Recovery (lake), Dai et
+   al., Principles of Enhanced Oil Recovery (dai), and on demand the other
+   project papers (jena, guibert, tang, bernabe, spe197, vongonten, qt1, qt2).
+ - Articles are located with grep for ARTICULUS / QUAESTIO / TRACTATUS (the
+   kit lists approximate line numbers) and read one at a time.
+ - A day's work is one file new.json: {sections, entries, auth, who, mig}.
+   Section ids continue from the "next free section id"; entry ids look like
+   p2q1a1-1 (Tract II gives p2, Tract III gives p3); 4-7 entries per article
+   covering every numbered point in Hugon's order.
+ - Every entry has: id, sec, ref, pg, kind (def|div|con|arg|obj|err|hist|nota),
+   la, en, q (Hugon's Latin, contiguous in the OCR, preferably the thesis),
+   tr, ex (every numbered point, with proofs, objections and replies, naming
+   the authors Hugon names), pe, pd (exact sentence from a petroleum source),
+   ps (its key), pl (location as printed, e.g. "Sec. 11.2.1"), br (how the
+   engineering idea pictures Hugon's point), lim (where the analogy stops),
+   d (2-3 earlier entry ids it rests on).
+ - python3 vmap.py /home/claude/w new.json must show 0 problems (Latin
+   against both OCRs, petroleum quotation against its source text, ids,
+   kinds, prerequisites, authorities), then
+   python3 cursus.py addmap /home/claude/w new.json
+   appends the sections and entries, removes the mapped rows from OUTLINE,
+   records them in MIG so any status Daniel gave the outline row carries over,
+   and updates VERIFY and the "Biologia et Psychologia (N entries so far)" line.
+ - The new entries then get library references as in steps 4-7.
+
+
+7. VERIFICATION RULES AND SCORES
+--------------------------------
+ Library quotation (lib.py check): both the page text and the quotation are
+   lowercased with everything but letters and digits removed; 100 means the
+   quotation appears verbatim. Otherwise the longest common run is located and
+   scored with difflib. Required: 100 (95 only for a hyphenation break).
+ Online quotation (vmap.py against the saved page text): 100.
+ Latin and petroleum quotations in new mapped articles (vmap.py): 90 or more,
+   rapidfuzz partial_ratio on normalized text (for Latin: accents dropped,
+   ae/oe expanded, j read as i and v as u, hyphenated line breaks joined).
+ General: never invent citations, page numbers, URLs or section labels; skip
+   an entry rather than force a weak reference; Catholic sources only from
+   before 1955.
+
+
+8. BUDGET RULES
+---------------
+ - At most 5 Logic units and 5 Natural Philosophy modules per run (Daniel's
+   cap, set to limit token use).
+ - 1-2 library searches per entry, 2 hits per query, 300-character snippets,
+   about 40 entries per device_bash call; read only snippets.
+ - Never print the page's code or data lines; never Read the whole 3-4 MB
+   page; no screenshots; no narration.
+
+
+9. HOW THE REFERENCES ARE SHOWN
+-------------------------------
+ In each tracker, under each entry, a heading "From your petroleum library"
+ lists its references: title and page, the quotation as a block quote, the
+ "how" paragraph, and the file path in small type.
+
+ The dashboard's "Library referencing" tab (index.html, functions loadRefs,
+ nextUp, sumCard) reads the two embedded tracker pages directly:
+ - Logic: the units in the content block (U); entry keys "<unit>-<index>".
+ - Natural Philosophy: SECTIONS, ENTRIES grouped by section, and OUTLINE (the
+   articles still to map).
+ - It attaches each LIB.e reference to its module and, per tracker, shows:
+   modules referenced out of (mapped modules + articles still to map), the
+   percentage, the number of references and distinct documents in done
+   modules, the date of the latest run, and the next 5 modules up (unmapped
+   articles marked "(to map)"), plus a searchable, filterable day-by-day list
+   of what was added.
+
+
+10. THE CLAUDE SKILLS THAT SUPPORT IT ("AUGMENTS")
+--------------------------------------------------
+ Two of Daniel's own skills on claude.ai shape this system. A skill is a set of
+ instructions Claude loads when a request matches its description. These two
+ are not called by the daily task by name, but they set the structure the
+ task's scripts depend on, and govern any manual edit.
+
+ a) study-tracker-builder
+    When: Daniel asks for a new reading or study tracker (a book, a Cursus
+    treatise, Church history, Scripture) or wants a tracker restructured or
+    embedded in the Cursus dashboard.
+    What it fixes, so the library task can work on any tracker:
+    - list existing artifacts first, to avoid duplicates; ask once only if the
+      source, its division or the dashboard placement is unclear; Catholic
+      sources only from before 1955;
+    - one self-contained HTML page; content in a single
+      <script id="content" type="application/json"> block of units
+      {id, title, en, mapped, entries:[...]} with short ids that never change;
+    - a "const LIB={"e":{},"done":{}};" line on its own line, so the kit
+      scripts and the surgical-edit skill can update it without touching
+      anything else;
+    - progress kept in the artifact's persistent data, not in the page;
+      localStorage only for view preferences, wrapped in try/catch;
+    - a Latin heading plus English gloss per entry where the source is Latin;
+    - embedding as window.__CURSUS_TPL["<key>"] on its own line, like logic
+      and natural; retire a standalone copy only after confirming the
+      dashboard holds everything, and tell Daniel first;
+    - update claude/cursus-daily-library-kit.md if the daily task should
+      cover the new tracker;
+    - every quotation verbatim and checked; never invent pages or citations.
+
+ b) artifact-surgical-edit
+    When: changing part of a large existing artifact (dashboards, trackers,
+    long pages) so only the target section is rewritten.
+    Mechanics:
+    - never Read, print or resend the whole page; everything outside the
+      target stays byte-for-byte identical; never touch account progress
+      unless Daniel asks;
+    - fetch to disk (edit/live.html, note the version id); map the page with
+      grep -n -o, wc -c and short python snippets (at most ~400 characters per
+      hit);
+    - a small patch.py that finds the target by an exact anchor, decodes an
+      embedded template (json, then re-encode with ensure_ascii=False and </
+      escaped as <\/), applies the change from a small JSON input, writes
+      out.html; reuse cursus.py when the target is a Cursus LIB line;
+    - verify before publishing: same line count, every line outside the target
+      identical, nothing lost from the target, JSON still parses, scripts pass
+      node --check; print one short verdict such as
+      {"ok": true, "changed_lines": [412]};
+    - publish small: edit_version with exact old/new text when the old text is
+      under ~64 KB, otherwise publish_files with base_version; on a version
+      conflict re-fetch and rerun the same patch, never hand-merge;
+    - label what changed, e.g. "Library refs 2026-11-12".
+
+ (Daniel's third Cursus skill, cursus-morning-brief, builds the morning brief
+ and reads stats from the trackers; it does not add references.)
+
+
+11. HISTORY AND CURRENT STATUS
+------------------------------
+ 22 Oct 2026  "Hugon tracker: map 5 articles" (05:36 daily) mapped five
+              Natural Philosophy articles a day on the old standalone tracker,
+              with the older kit claude/hugon-tracker-daily-mapping.md
+              (rp.py, vcheck.py, merge.py). Replaced on 23 Oct.
+ 23 Oct 2026  "Cursus: 5 Logic + 5 Natural Philosophy modules a day" (08:49
+              daily), library only, on the combined dashboard. First
+              references (Prolegomena and Apparatus, sections I-VII).
+ 29 Oct 2026  Replaced by the second version with online mode and mapping.
+              Last run 21 Nov 2026; currently turned off.
+ Status in this repo (27 Nov 2026):
+   Logic:              74 of 74 units referenced; 186 references on 182
+                       entries from 52 documents (11 online); runs on 14 days,
+                       23 Oct to 19 Nov.
+   Natural Philosophy: 47 of 47 mapped sections referenced; 130 references on
+                       129 entries from 32 documents; runs on 9 days, 23 Oct
+                       to 9 Nov. 32 articles of Biologia et Psychologia remain
+                       to be mapped (and then referenced).
+
+
+12. RUNNING IT AGAINST THIS REPO
+--------------------------------
+ The scheduled task edits the claude.ai dashboard, not this repo. To bring its
+ work here, or to do the same work on the repo directly:
+ - references go into data/logica/lib.json or data/natural/lib.json (same
+   {"e", "done"} format; keep each file under 500 KB);
+ - newly mapped articles go into data/natural/sections.json,
+   data/natural/entries/part-NN.json (start a new part when one nears 400 KB),
+   data/natural/authorities.json, and OUTLINE / WHO / MIG / VERIFY / VERSIONS
+   in pages/natural.html;
+ - "What changed" notes are the VERSIONS lists in pages/logic.html and
+   pages/natural.html;
+ - then python3 -I tools/build_single.py and python3 -I tools/verify_cursus.py
+   (must print ALL CHECKS PASSED), and commit. See CONTEXT.md.
+ cursus.py was written for the one-file page. Pointed at
+ Hugon_s_Cursus_Tracker.html it should unpack the two trackers (not tested
+ here; the backup also carries the progress seed and sync additions), but it
+ cannot pack back into the modules: copy the changed LIB values into the
+ lib.json files instead.
+
+
+13. GAPS IN THIS RECORD
+-----------------------
+ The online-mode procedure, webtext.py and the catalog doc
+ "claude/petroleum-library-catalog.md" named by the second version of the task
+ are not in the Philosophy project's docs as of 27 Nov 2026 (that project holds
+ the 23 Oct kit), and were not found elsewhere. Section 5 is therefore
+ written from the task's own instructions only.

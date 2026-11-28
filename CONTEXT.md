@@ -2,7 +2,8 @@
 
 Live site: https://dmic7995.github.io/Cursus/ (GitHub Pages serves `index.html` from `main`, root).
 
-The tracker used to be one 4.4 MB file. It is now split so every file stays under 500 KB and can be read and written through the GitHub API (1 MB limit). At run time, `assets/loader.js` rebuilds each page into the exact text the single file carried, adds the progress snapshot, then starts the dashboard. Without its additions (progress, sync), the build equals the live claude.ai dashboard byte for byte (checked against its export of 27 Nov 2026). `Hugon_s_Cursus_Tracker.html` is the same site as one file, rebuilt from the modules by `tools/build_single.py`.
+The tracker used to be one 4.4 MB file. It is now split so every file stays under 500 KB and can be read and written through the GitHub API (1 MB limit). At run time, `assets/loader.js` rebuilds each page into the exact text the single file carried, adds the progress snapshot, then starts the dashboard. Without its additions (progress, sync), the build equals the live claude.ai dashboard byte for byte (checked against its export of 27 Nov 2026). `Hugon_s_Cursus_Tracker.html` is the same site as one file, rebuilt from the modules by `LIBRARY-REFERENCING.txt            How the library referencing system and its Claude skills work (the LIB data, the daily task, verification)
+tools/build_single.py`.
 
 ## Folder structure
 
