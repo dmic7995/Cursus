@@ -3,15 +3,26 @@
 You are operating locally on Daniel's Mac inside `dmic7995/Cursus` (`main`).
 Your backbone specification is `LIBRARY-REFERENCING.txt`, and your architecture rules are in `CONTEXT.md`. Read both before making structural changes.
 
+## Local Mac Paths (Read-Only Sources)
+
+- **Mac Petroleum Library (`$CURSUS_LIBRARY_DIR`):**
+  `/Volumes/DANIEL'S HD/untitled folder/untitled folder 2/untitled folder/Desktop Files/Important Stuff/Petroleum Stuff`
+  (Index file: `_Claude Reference Index/petro_index.sqlite`)
+- **Cursus Source Files Folder (`$CURSUS_SOURCES_DIR`):**
+  `/Users/danielmichael/Desktop/Seminary ‘26-‘27/Cursus`
+  *(Note the curly single quotes `‘` in `Seminary ‘26-‘27`.)*
+  Contains the Hugon Vol. III archive.org OCR texts (`psych.txt`, `psych2.txt`), petroleum source texts (`lake`, `dai`, and supporting papers), and any other Cursus reference files. Inspect this folder (recursively if needed) before mapping new articles.
+
 ## Hard Guardrails
 
-1. **Read-only Mac library:** NEVER write, move, rename, or delete anything inside `$CURSUS_LIBRARY_DIR` (`Petroleum Stuff`). Access `petro_index.sqlite` **only** through `tools/library_mapper/mac_lib.py` (which enforces `?mode=ro`).
+1. **Read-only sources:** NEVER write, move, rename, or delete anything inside `$CURSUS_LIBRARY_DIR` (`Petroleum Stuff`) or `$CURSUS_SOURCES_DIR` (`/Users/danielmichael/Desktop/Seminary ‘26-‘27/Cursus`). Access `petro_index.sqlite` **only** through `tools/library_mapper/mac_lib.py` (which enforces `?mode=ro`).
 2. **Budget cap:** Map and reference **at most 5 Natural Philosophy articles/modules per run** (Logic is already 74/74 complete; skip Logic unless unreferenced units appear).
 3. **Protected files:** Never manually edit `Hugon_s_Cursus_Tracker.html` (rebuilt by `tools/build_single.py` and GitHub Actions), never re-run `tools/split_cursus.py`, and never modify `data/progress/` or commit tokens/keys.
 4. **Source & verification standards (`LIBRARY-REFERENCING.txt` §6–§7):**
    - Catholic sources **before 1955 only**. Never invent citations, page numbers, URLs, or section labels.
    - Skip an entry rather than forcing a weak library match.
    - Library quotations (`q`) must be exact contiguous substrings from the Mac library snippet and score **100** on `mac_lib.py check` (95+ accepted only for a word broken by hyphenation).
+   - New Natural Philosophy Latin (`q`) and petroleum (`pd`) quotations must score **90 or more** on `repo_map.py validate` against the files in `/Users/danielmichael/Desktop/Seminary ‘26-‘27/Cursus`.
    - Keep every JSON file under 500 KB (`repo_map.py addmap` auto-splits `data/natural/entries/part-NN.json` near 400 KB).
    - Never leave unescaped `</script>` tags inside JSON/HTML data.
 
@@ -34,7 +45,7 @@ When Daniel asks to run the next batch of Cursus modules (default: 5):
    - If nothing remains to map or reference, tell Daniel the Cursus is complete and stop.
 
 2. **Map new *Biologia et Psychologia* articles (when `articles_to_map` is non-empty):**
-   - Check if `psych.txt` / `psych2.txt` (Hugon Vol. III OCR) are available locally (e.g., `$CURSUS_OCR_DIR`) and read only the relevant article excerpts.
+   - Locate `psych.txt` / `psych2.txt` and petroleum source texts (`lake`, `dai`, etc.) inside `/Users/danielmichael/Desktop/Seminary ‘26-‘27/Cursus` (read-only). Use `grep -n` for `ARTICULUS` / `QUAESTIO` / `TRACTATUS` and read only the relevant article excerpts one at a time.
    - Write `/tmp/cursus_new.json` with keys `{sections, entries, auth, who, mig}`:
      - One new section per article starting at `next_free_section_id` (`S47`, `S48`, ...).
      - 4–7 entries per article in Hugon's order (`p2qXaY-N` for Tract II, `p3qXaY-N` for Tract III).
@@ -42,9 +53,11 @@ When Daniel asks to run the next batch of Cursus modules (default: 5):
      - Map each completed `OUTLINE` item ID (e.g., `"v3-2-1-1"`) in `mig` to its new entry IDs so `addmap` removes it from `OUTLINE` and preserves progress.
    - Validate (must report `0` problems):
      ```bash
-     ~/cursus-venv/bin/python tools/library_mapper/repo_map.py validate /tmp/cursus_new.json
+     ~/cursus-venv/bin/python tools/library_mapper/repo_map.py validate /tmp/cursus_new.json \
+       --ocr-dir "/Users/danielmichael/Desktop/Seminary ‘26-‘27/Cursus" \
+       --petro-dir "/Users/danielmichael/Desktop/Seminary ‘26-‘27/Cursus"
      ```
-     *(Pass `--ocr-dir "$CURSUS_OCR_DIR"` if OCR files are present.)*
+     *(If OCR or petroleum `.txt` files live in a subfolder inside `/Users/danielmichael/Desktop/Seminary ‘26-‘27/Cursus`, pass that exact subfolder path.)*
 
 3. **Search Daniel's Mac petroleum library (read-only):**
    - For each entry being referenced, write 1–2 precise SQLite FTS5 queries (quoted phrases joined with `AND`, e.g., `"mobility ratio" AND "displacing fluid"`) into `/tmp/cursus_queries.json` (`{entry_id: [query, ...]}`).
