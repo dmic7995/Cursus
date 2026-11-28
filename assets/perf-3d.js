@@ -1,25 +1,42 @@
-/* Cursus 3D performance guard (cosmos & ships):
-   1. Caps WebGLRenderer pixelRatio (<=1.5 desktop, <=1.25 mobile) instead of 2.5-3.5x supersampling.
-   2. Pauses requestAnimationFrame completely whenever this iframe is hidden/inactive so cosmos
-      and ships never compete for the GPU in the background.
-   3. Unblocks smooth page scrolling over Ship Preview cards (touch-action: pan-y, wheel passthrough
-      unless Ctrl/Cmd is held, disables expensive backdrop-filter blur over the WebGL canvas). */
+/* Cursus 3D performance + Cursus liturgical theme alignment (cosmos & ships):
+   1. Caps devicePixelRatio & Three.js WebGLRenderer pixelRatio (<=1.25 desktop, <=1.0 mobile)
+      and disables expensive multi-pass WebGL shadow maps on hundreds of meshes.
+   2. Adaptive frame pacing + pauses rAF completely when hidden or while scrolling UI panels.
+   3. Eliminates global backdrop-filter blur over the WebGL canvas and unblocks smooth scrolling.
+   4. Restyles Cosmos & Ship Preview panels, toolbars, drawers, cards, and buttons to match
+      the Rubricated Liturgical Printing theme (Light & Dark modes) of Hugon's Cursus Tracker. */
 (function(){
   "use strict";
   if(window.__cursusPerf3D) return;
   window.__cursusPerf3D=true;
 
   var IS_MOBILE=/iPad|iPhone|iPod|Android/i.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
-  var MAX_DPR=Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.25 : 1.5);
+  var MAX_DPR=Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.0 : 1.25);
 
-  /* 1. Cap Three.js WebGLRenderer pixelRatio as soon as THREE loads */
+  /* 1. Clamp window.devicePixelRatio early (covers ES module & UMD Three.js + EffectComposer) */
+  try{
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      get: function(){ return MAX_DPR; }
+    });
+  }catch(e){}
+
+  /* Patch Three.js WebGLRenderer when loaded via UMD */
   function patchThree(T){
     if(!T || !T.WebGLRenderer || !T.WebGLRenderer.prototype || T.WebGLRenderer.prototype.__cxPatched) return;
-    var origPR=T.WebGLRenderer.prototype.setPixelRatio;
-    T.WebGLRenderer.prototype.setPixelRatio=function(r){
+    var proto=T.WebGLRenderer.prototype;
+    var origPR=proto.setPixelRatio;
+    proto.setPixelRatio=function(r){
       return origPR.call(this, Math.min(r || 1, MAX_DPR));
     };
-    T.WebGLRenderer.prototype.__cxPatched=true;
+    var origRender=proto.render;
+    proto.render=function(scene, camera){
+      if(this.shadowMap && this.shadowMap.enabled){
+        this.shadowMap.enabled=false;
+      }
+      return origRender.call(this, scene, camera);
+    };
+    proto.__cxPatched=true;
   }
   if(window.THREE){
     patchThree(window.THREE);
@@ -35,13 +52,15 @@
     }catch(e){}
   }
 
-  /* 2. Pause rAF when iframe is hidden or parent signals inactive */
+  /* 2. Pause rAF when hidden or actively scrolling a UI panel; adaptive pacing for heavy frames */
   var origRAF=window.requestAnimationFrame.bind(window);
   var origCAF=window.cancelAnimationFrame.bind(window);
-  var active=true, nextFakeId=1, parked={}, parkedOrder=[];
+  var active=true, panelScrolling=false, scrollTimer=null;
+  var nextFakeId=1, parked={}, parkedOrder=[];
+  var skipNext=false;
 
   function checkVisible(){
-    if(document.hidden) return false;
+    if(document.hidden || panelScrolling) return false;
     try{
       var fe=window.frameElement;
       if(fe){
@@ -63,11 +82,29 @@
   }
 
   window.requestAnimationFrame=function(cb){
-    if(checkVisible()) return origRAF(cb);
-    var fid=-(++nextFakeId);
-    parked[fid]=cb;
-    parkedOrder.push(fid);
-    return fid;
+    if(!checkVisible()){
+      var fid=-(++nextFakeId);
+      parked[fid]=cb;
+      parkedOrder.push(fid);
+      return fid;
+    }
+    return origRAF(function(ts){
+      if(!checkVisible()){
+        var fid=-(++nextFakeId);
+        parked[fid]=cb;
+        parkedOrder.push(fid);
+        return;
+      }
+      if(skipNext){
+        skipNext=false;
+        origRAF(cb);
+        return;
+      }
+      var t0=performance.now();
+      cb(ts);
+      var dt=performance.now()-t0;
+      if(dt>22) skipNext=true;
+    });
   };
   window.cancelAnimationFrame=function(id){
     if(id<0){ delete parked[id]; return; }
@@ -76,9 +113,9 @@
 
   window.addEventListener("message", function(ev){
     var m=ev.data;
-    if(!m || m.__cursus!==1 || m.op!=="active") return;
-    active=!!m.active;
-    if(active) flushParked();
+    if(!m || m.__cursus!==1) return;
+    if(m.op==="active"){ active=!!m.active; if(active) flushParked(); }
+    if(m.op==="theme"){ applyThemeAttr(m.theme); }
   });
   document.addEventListener("visibilitychange", function(){
     if(!document.hidden) flushParked();
@@ -87,28 +124,168 @@
     if(checkVisible()) flushParked();
   });
 
-  /* 3. Ship Preview scroll smoothness: allow vertical touch & wheel scrolling over cards,
-        remove expensive backdrop-filter blur over the full-screen WebGL canvas */
-  function applyScrollCSS(){
-    if(document.getElementById("cursus-perf3d-css")) return;
-    var s=document.createElement("style");
-    s.id="cursus-perf3d-css";
-    s.textContent=
-      "html{scroll-behavior:auto!important}" +
-      "header{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}" +
-      ".card .viewport{touch-action:pan-y!important}" +
-      ".card{contain:layout style}";
-    (document.head||document.documentElement).appendChild(s);
-  }
-  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", applyScrollCSS);
-  else applyScrollCSS();
+  /* Pause WebGL briefly while scrolling inside an overlay panel/drawer so scrolling stays at 60fps */
+  document.addEventListener("scroll", function(ev){
+    var t=ev.target;
+    if(!t || t===document || t===document.documentElement || t===document.body) return;
+    panelScrolling=true;
+    if(scrollTimer) clearTimeout(scrollTimer);
+    scrollTimer=setTimeout(function(){
+      panelScrolling=false;
+      scrollTimer=null;
+      flushParked();
+    }, 120);
+  }, { capture: true, passive: true });
 
-  /* Let regular wheel scrolling scroll the Ships page instead of being trapped by card zoom;
-     hold Ctrl/Cmd (or pinch-zoom) to zoom an individual ship card. */
+  /* 3. Unblock smooth page scrolling over Ship Preview cards */
   document.addEventListener("wheel", function(ev){
     if(ev.ctrlKey || ev.metaKey) return;
     var vp=ev.target && ev.target.closest ? ev.target.closest(".card .viewport") : null;
     if(!vp) return;
     ev.stopImmediatePropagation();
   }, { capture: true, passive: true });
+
+  /* 4. Sync Light / Dark theme + apply Cursus Rubricated Liturgical theme to panels & tools */
+  function applyThemeAttr(t){
+    document.documentElement.setAttribute("data-theme", t==="dark" ? "dark" : "light");
+  }
+  try{
+    applyThemeAttr(localStorage.getItem("cursus-theme")==="dark" ? "dark" : "light");
+  }catch(e){ applyThemeAttr("light"); }
+
+  function ensureFonts(){
+    if(document.getElementById("cursus-liturgical-fonts")) return;
+    if(document.querySelector('link[href*="EB+Garamond"]')) return;
+    var l=document.createElement("link");
+    l.id="cursus-liturgical-fonts";
+    l.rel="stylesheet";
+    l.href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600&family=UnifrakturMaguntia&display=swap";
+    (document.head||document.documentElement).appendChild(l);
+  }
+
+  function tagCosmosPanels(){
+    if(document.getElementById("showcase-main")) return;
+    var vw=window.innerWidth||1200, vh=window.innerHeight||800;
+    var nodes=document.querySelectorAll("body > div, body > aside, body > header, body > nav, body > section, body > footer, [class*='panel'], [class*='drawer'], [class*='toolbar'], [class*='sidebar'], [class*='inspector'], [class*='modal'], [class*='legend'], [class*='controls'], [class*='guide'], [id*='panel'], [id*='drawer'], [id*='toolbar'], [id*='sidebar'], [id*='inspector'], [id*='modal'], [id*='legend'], [id*='controls'], [id*='guide']");
+    for(var i=0;i<nodes.length;i++){
+      var el=nodes[i];
+      if(!el || el.classList.contains("cx-liturgical-panel")) continue;
+      if(el.closest && (el.closest(".cursus-fab-dock") || el.closest(".cursus-fab-popover"))) continue;
+      var tag=el.tagName;
+      if(tag==="CANVAS" || tag==="SVG" || tag==="SCRIPT" || tag==="STYLE") continue;
+      var cs=window.getComputedStyle(el);
+      if(cs.display==="none" || cs.pointerEvents==="none") continue;
+      var bg=cs.backgroundColor||"";
+      var m=/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/.exec(bg);
+      var hasBg=!!(m && (m[4]===undefined || parseFloat(m[4])>0.06));
+      if(!hasBg) continue;
+      var r=el.getBoundingClientRect();
+      if(r.width>=vw*0.97 && r.height>=vh*0.97) continue;
+      el.classList.add("cx-liturgical-panel");
+    }
+  }
+
+  function applyCSS(){
+    ensureFonts();
+    if(document.getElementById("cursus-perf3d-css")) return;
+    var isShips=!!document.getElementById("showcase-main");
+    var s=document.createElement("style");
+    s.id="cursus-perf3d-css";
+    var css=
+      "*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}" +
+      "html{scroll-behavior:auto!important}" +
+      ".card .viewport{touch-action:pan-y!important}" +
+      ".card{contain:layout style}" +
+
+      ":root,:root[data-theme=\"light\"]{" +
+        "--bg:#f7f0de;--panel:#fbf7ed;--tint:#f0e6cf;--ink:#22190f;--mute:#6b5d4e;--line:#d9cbae;" +
+        "--rubric:#a11a1e;--rubric-hover:#831417;--rubric-soft:#cb847d;--rubric-bg:#f4e5e0;" +
+        "--gilt:#866a2a;--gilt-bg:#f0e6cf;--gold:#a11a1e;--cyan:#866a2a;" +
+        "--card:rgba(251,247,237,.96);--surface:rgba(251,247,237,.96);--border:#cb847d;--text:#22190f;--muted:#6b5d4e;--accent:#a11a1e;" +
+        "--fraktur:\"UnifrakturMaguntia\",\"EB Garamond\",\"Iowan Old Style\",Georgia,serif;" +
+        "--serif:\"EB Garamond\",\"Iowan Old Style\",Georgia,serif;" +
+        "--sans:\"IBM Plex Sans\",system-ui,-apple-system,\"Segoe UI\",sans-serif;" +
+      "}" +
+      ":root[data-theme=\"dark\"]{" +
+        "--bg:#15110d;--panel:#1e1812;--tint:#272017;--ink:#efe6d5;--mute:#afa08b;--line:#3e3226;" +
+        "--rubric:#e05a5d;--rubric-hover:#f07174;--rubric-soft:#7d3436;--rubric-bg:#341a1a;" +
+        "--gilt:#d4ae5a;--gilt-bg:#2c2315;--gold:#d4ae5a;--cyan:#e05a5d;" +
+        "--card:rgba(30,24,18,.95);--surface:rgba(30,24,18,.95);--border:#7d3436;--text:#efe6d5;--muted:#afa08b;--accent:#e05a5d;" +
+        "--fraktur:\"UnifrakturMaguntia\",\"EB Garamond\",\"Iowan Old Style\",Georgia,serif;" +
+        "--serif:\"EB Garamond\",\"Iowan Old Style\",Georgia,serif;" +
+        "--sans:\"IBM Plex Sans\",system-ui,-apple-system,\"Segoe UI\",sans-serif;" +
+      "}";
+
+    if(!isShips){
+      css+=
+        ".cx-liturgical-panel{" +
+          "background-color:var(--card)!important;background-image:none!important;" +
+          "color:var(--ink)!important;border:1px solid var(--rubric-soft)!important;" +
+          "border-radius:3px!important;font-family:var(--sans)!important;" +
+          "box-shadow:0 6px 20px rgba(34,25,15,.18)!important;" +
+          "scrollbar-color:var(--rubric-soft) var(--tint);scrollbar-width:thin;" +
+        "}" +
+        ":root[data-theme=\"dark\"] .cx-liturgical-panel{" +
+          "box-shadow:0 8px 26px rgba(0,0,0,.55)!important;" +
+        "}" +
+        ".cx-liturgical-panel h1,.cx-liturgical-panel h2,.cx-liturgical-panel h3,.cx-liturgical-panel h4{" +
+          "font-family:var(--serif)!important;color:var(--rubric)!important;letter-spacing:.02em;" +
+        "}" +
+        ".cx-liturgical-panel p,.cx-liturgical-panel li,.cx-liturgical-panel label,.cx-liturgical-panel td,.cx-liturgical-panel th{" +
+          "color:var(--ink)!important;" +
+        "}" +
+        ".cx-liturgical-panel small,.cx-liturgical-panel [class*=\"mute\"],.cx-liturgical-panel [class*=\"sub\"],.cx-liturgical-panel [class*=\"meta\"]{" +
+          "color:var(--mute)!important;" +
+        "}" +
+        ".cx-liturgical-panel a{color:var(--rubric)!important}" +
+        ".cx-liturgical-panel hr{border-color:var(--line)!important}" +
+        "button:not(.cursus-fab-btn):not(.cursus-fab-pop-item){" +
+          "background:var(--tint)!important;color:var(--ink)!important;" +
+          "border:1px solid var(--rubric-soft)!important;border-radius:2px!important;" +
+          "font-family:var(--sans)!important;box-shadow:none!important;" +
+          "transition:background-color .16s ease,color .16s ease,border-color .16s ease!important;" +
+        "}" +
+        "button:not(.cursus-fab-btn):not(.cursus-fab-pop-item):hover{" +
+          "background:var(--rubric-bg)!important;color:var(--rubric)!important;border-color:var(--rubric)!important;" +
+        "}" +
+        "button:not(.cursus-fab-btn):not(.cursus-fab-pop-item):is(.active,.is-active,.on,.selected,[aria-pressed=\"true\"],[aria-selected=\"true\"]){" +
+          "background:var(--rubric)!important;color:#fbf7ed!important;border-color:var(--rubric)!important;" +
+        "}" +
+        ":root[data-theme=\"dark\"] button:not(.cursus-fab-btn):not(.cursus-fab-pop-item):is(.active,.is-active,.on,.selected,[aria-pressed=\"true\"],[aria-selected=\"true\"]){" +
+          "background:#9b1f23!important;color:#fbf7ed!important;border-color:#e05a5d!important;" +
+        "}" +
+        "input,select,textarea{" +
+          "background:var(--bg)!important;color:var(--ink)!important;" +
+          "border:1px solid var(--line)!important;border-radius:2px!important;font-family:var(--sans)!important;" +
+        "}" +
+        "input:focus,select:focus,textarea:focus{border-color:var(--rubric)!important;outline:2px solid var(--rubric-bg)!important}" +
+        "input[type=\"range\"]{accent-color:var(--rubric)!important;background:transparent!important;border:0!important}" +
+        "blockquote{border-left:3px solid var(--gilt)!important;background:var(--tint)!important;color:var(--ink)!important;font-family:var(--serif)!important}";
+    } else {
+      css+=
+        ".tab-btn.is-active{background:var(--rubric)!important;color:#fbf7ed!important;border-color:var(--rubric)!important}" +
+        ":root[data-theme=\"dark\"] .tab-btn.is-active{background:#9b1f23!important;border-color:#e05a5d!important;color:#fbf7ed!important}" +
+        ".card{border-radius:3px!important}" +
+        ".tab-btn{border-radius:2px!important;font-family:var(--sans)!important}" +
+        ".vp-badge{background:var(--panel)!important;color:var(--rubric)!important;border-color:var(--rubric-soft)!important;border-radius:2px!important}" +
+        ".scale-fill{background:linear-gradient(90deg,var(--rubric),var(--gilt))!important}";
+    }
+
+    s.textContent=css;
+    (document.head||document.documentElement).appendChild(s);
+    if(!isShips){
+      tagCosmosPanels();
+      setTimeout(tagCosmosPanels, 400);
+      if(typeof MutationObserver!=="undefined"){
+        var moTimer=null;
+        new MutationObserver(function(){
+          if(moTimer) return;
+          moTimer=setTimeout(function(){ moTimer=null; tagCosmosPanels(); }, 180);
+        }).observe(document.body, {childList:true, subtree:true});
+      }
+    }
+  }
+
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", applyCSS);
+  else applyCSS();
 })();
