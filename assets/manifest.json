@@ -5,5 +5,17 @@
     "logic": "pages/logic.html",
     "cosmos": "pages/cosmos.html",
     "ships": "pages/ships.html"
+  },
+  "progress": {
+    "logic": {
+      "mode": "seed",
+      "s": "data/progress/logic-tracker.json",
+      "e": "data/progress/logic-edits.json"
+    },
+    "natural": {
+      "mode": "newer",
+      "key": "hugon-natphil-v1",
+      "s": "data/progress/natphil.json"
+    }
   }
 }

@@ -2234,59 +2234,7 @@ async function offlineHTML(){ const ps=document.getElementById("pristine"); if(!
   const styles=[...document.querySelectorAll("style")].map(s=>s.outerHTML).join("\n");
   const scripts=[...document.querySelectorAll("script[data-k]")].map(s=>"<script>"+s.textContent+"<\/script>").join("\n");
   const seed=JSON.stringify({s:state,e:est,at:Date.now()}).replace(/</g,"\\u003c");
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Hugon tracker (offline copy)</title>${styles}</head><body><script>window.__OFFLINE=true;window.__SEED=${seed};<\/script>${window.__PRISTINE.replace(/<script id="pristine">[\s\S]*?<\/script>/,"")}\n${scripts}<script>(function(){
-  function mount(){
-    if(document.getElementById("cursus-fab-dock")) return;
-    var pop=document.createElement("div");
-    pop.className="cursus-fab-popover"; pop.id="cursus-fab-pop"; pop.setAttribute("role","menu"); pop.setAttribute("aria-label","Logica Tabs");
-    pop.innerHTML='<div class="cursus-fab-pop-head">✠ Logica Tabs</div><ul class="cursus-fab-pop-list" id="cursus-fab-list"></ul>';
-    var dock=document.createElement("div");
-    dock.className="cursus-fab-dock"; dock.id="cursus-fab-dock"; dock.setAttribute("aria-label","Quick navigation");
-    dock.innerHTML='<button type="button" class="cursus-fab-btn cursus-fab-menu" id="cursus-fab-menu" aria-label="Open tabs menu" aria-expanded="false" aria-controls="cursus-fab-pop" title="Tabs menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg></button><button type="button" class="cursus-fab-btn cursus-fab-top" id="cursus-fab-top" aria-label="Go to top" title="Go to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button>';
-    document.body.appendChild(pop);
-    document.body.appendChild(dock);
-    var list=document.getElementById("cursus-fab-list"), menuBtn=document.getElementById("cursus-fab-menu"), topBtn=document.getElementById("cursus-fab-top");
-    function closePop(){ pop.classList.remove("open"); menuBtn.setAttribute("aria-expanded","false"); }
-    function renderPop(){
-      var sel=document.getElementById("k-tab-select");
-      list.innerHTML="";
-      if(!sel) return;
-      Array.prototype.forEach.call(sel.options,function(opt){
-        var li=document.createElement("li");
-        var b=document.createElement("button");
-        var active=(opt.value===sel.value);
-        b.type="button"; b.className="cursus-fab-pop-item"+(active?" active":"");
-        b.innerHTML='<span class="cursus-fab-pop-dot" aria-hidden="true"></span><span></span>';
-        b.lastChild.textContent=opt.textContent;
-        b.addEventListener("click",function(){
-          closePop();
-          if(sel.value!==opt.value){
-            sel.value=opt.value;
-            sel.dispatchEvent(new Event("change",{bubbles:true}));
-          }
-          window.scrollTo({top:0,behavior:"smooth"});
-        });
-        li.appendChild(b); list.appendChild(li);
-      });
-    }
-    menuBtn.addEventListener("click",function(e){
-      e.stopPropagation();
-      var opening=!pop.classList.contains("open");
-      if(opening){ renderPop(); pop.classList.add("open"); menuBtn.setAttribute("aria-expanded","true"); }
-      else closePop();
-    });
-    topBtn.addEventListener("click",function(){
-      closePop();
-      window.scrollTo({top:0,behavior:"smooth"});
-    });
-    document.addEventListener("click",function(e){
-      if(pop.classList.contains("open")&&!pop.contains(e.target)&&e.target!==menuBtn) closePop();
-    });
-    document.addEventListener("keydown",function(e){ if(e.key==="Escape") closePop(); });
-  }
-  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",mount);
-  else mount();
-})();</script>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Hugon tracker (offline copy)</title>${styles}</head><body><script>window.__OFFLINE=true;window.__SEED=${seed};<\/script>${window.__PRISTINE.replace(/<script id="pristine">[\s\S]*?<\/script>/,"")}\n${scripts}
 </body></html>`; }
 async function saveFile(name,data){ let dl=null; try{ dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null; }catch(e){}
   if(dl){ try{ await dl.save({filename:name,data:new Blob([data])}); return "saved"; }catch(e){ if(e&&e.code==="declined") return "declined"; } }
@@ -2689,5 +2637,58 @@ renderOffSwitch(); setInterval(renderOffSwitch,30000);
 })();
 </script>
 <script>(function(){try{if(window.parent&&window.parent!==window)window.parent.postMessage({__cursus:1,op:"alive",id:"logic"},"*");}catch(e){}})();</script>
+<script>(function(){
+  function mount(){
+    if(document.getElementById("cursus-fab-dock")) return;
+    var pop=document.createElement("div");
+    pop.className="cursus-fab-popover"; pop.id="cursus-fab-pop"; pop.setAttribute("role","menu"); pop.setAttribute("aria-label","Logica Tabs");
+    pop.innerHTML='<div class="cursus-fab-pop-head">✠ Logica Tabs</div><ul class="cursus-fab-pop-list" id="cursus-fab-list"></ul>';
+    var dock=document.createElement("div");
+    dock.className="cursus-fab-dock"; dock.id="cursus-fab-dock"; dock.setAttribute("aria-label","Quick navigation");
+    dock.innerHTML='<button type="button" class="cursus-fab-btn cursus-fab-menu" id="cursus-fab-menu" aria-label="Open tabs menu" aria-expanded="false" aria-controls="cursus-fab-pop" title="Tabs menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg></button><button type="button" class="cursus-fab-btn cursus-fab-top" id="cursus-fab-top" aria-label="Go to top" title="Go to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button>';
+    document.body.appendChild(pop);
+    document.body.appendChild(dock);
+    var list=document.getElementById("cursus-fab-list"), menuBtn=document.getElementById("cursus-fab-menu"), topBtn=document.getElementById("cursus-fab-top");
+    function closePop(){ pop.classList.remove("open"); menuBtn.setAttribute("aria-expanded","false"); }
+    function renderPop(){
+      var sel=document.getElementById("k-tab-select");
+      list.innerHTML="";
+      if(!sel) return;
+      Array.prototype.forEach.call(sel.options,function(opt){
+        var li=document.createElement("li");
+        var b=document.createElement("button");
+        var active=(opt.value===sel.value);
+        b.type="button"; b.className="cursus-fab-pop-item"+(active?" active":"");
+        b.innerHTML='<span class="cursus-fab-pop-dot" aria-hidden="true"></span><span></span>';
+        b.lastChild.textContent=opt.textContent;
+        b.addEventListener("click",function(){
+          closePop();
+          if(sel.value!==opt.value){
+            sel.value=opt.value;
+            sel.dispatchEvent(new Event("change",{bubbles:true}));
+          }
+          window.scrollTo({top:0,behavior:"smooth"});
+        });
+        li.appendChild(b); list.appendChild(li);
+      });
+    }
+    menuBtn.addEventListener("click",function(e){
+      e.stopPropagation();
+      var opening=!pop.classList.contains("open");
+      if(opening){ renderPop(); pop.classList.add("open"); menuBtn.setAttribute("aria-expanded","true"); }
+      else closePop();
+    });
+    topBtn.addEventListener("click",function(){
+      closePop();
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+    document.addEventListener("click",function(e){
+      if(pop.classList.contains("open")&&!pop.contains(e.target)&&e.target!==menuBtn) closePop();
+    });
+    document.addEventListener("keydown",function(e){ if(e.key==="Escape") closePop(); });
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",mount);
+  else mount();
+})();</script>
 </body>
 </html>

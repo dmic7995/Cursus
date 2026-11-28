@@ -1,0 +1,30 @@
+{
+  "note": "Snapshot of Daniel's progress records from his claude.ai account (dashboard LQabaiwF3evFactnNLnYf6). Read-only backup; the GitHub site loads it on first open. Regenerate from the account, never edit by hand.",
+  "taken": "2026-11-28",
+  "records": {
+    "tracker": {
+      "file": "logic-tracker.json",
+      "tracker": "logic",
+      "record_version": 426,
+      "record_updated": "2026-11-25T13:50:53Z"
+    },
+    "edits": {
+      "file": "logic-edits.json",
+      "tracker": "logic",
+      "record_version": 3,
+      "record_updated": "2026-10-22T13:03:32Z"
+    },
+    "natphil": {
+      "file": "natphil.json",
+      "tracker": "natural",
+      "record_version": 120,
+      "record_updated": "2026-11-27T22:22:50Z"
+    },
+    "tracker-v1": {
+      "file": "tracker-v1.json",
+      "tracker": "logic (legacy, not loaded)",
+      "record_version": 1,
+      "record_updated": "2026-10-12T13:28:24Z"
+    }
+  }
+}

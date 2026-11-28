@@ -62,11 +62,35 @@
 
   function boot(){ if(window.__CURSUS_BOOT) window.__CURSUS_BOOT(); }
 
+  /* Progress snapshot (data/progress/, see manifest "progress"). A small script is put
+     right after the page's <head>, so it runs before the tracker reads its storage:
+       mode "seed":  window.__SEED={s,e}; the tracker's own loadLocal() merges it item by
+                     item with what this browser already has (newest change wins).
+       mode "newer": writes the snapshot to localStorage[key] when this browser has
+                     nothing there, or only an older save (by its t). */
+  function js(o){ return JSON.stringify(o).replace(/</g,"\\u003c"); }
+  function seedScript(p,S,E){
+    if(p.mode==="seed") return 'window.__SEED='+js({s:S,e:E||{}})+';';
+    return '(function(){try{var K='+js(p.key)+',S='+js(S)+',r=localStorage.getItem(K),o=r?JSON.parse(r):null;'+
+           'if(!o||!((o.t||0)>=(S.t||0)))localStorage.setItem(K,JSON.stringify(S));}catch(e){}})();';
+  }
+  function inject(html,code){
+    var i=html.indexOf("<head>"); if(i<0) return html;
+    i+=6; return html.slice(0,i)+'<script id="cursus-progress-seed">'+code+'</script>'+html.slice(i);
+  }
+  function seed(id,p){
+    var jobs=[get(p.s)]; if(p.e) jobs.push(get(p.e));
+    return Promise.all(jobs).then(function(ts){
+      var S=JSON.parse(ts[0]), E=ts[1]?JSON.parse(ts[1]):null;
+      if(window.__CURSUS_TPL[id]) window.__CURSUS_TPL[id]=inject(window.__CURSUS_TPL[id],seedScript(p,S,E));
+    },function(e){ if(window.console) console.warn("[cursus] progress snapshot not loaded for "+id,e); });
+  }
+
   window.__CURSUS_TPL=window.__CURSUS_TPL||{};
   get("assets/manifest.json").then(function(t){
-    var pages=JSON.parse(t).pages, failed=[];
+    var man=JSON.parse(t), pages=man.pages, prog=man.progress||{}, failed=[];
     return Promise.all(Object.keys(pages).map(function(id){
-      return get(pages[id]).then(function(html){ window.__CURSUS_TPL[id]=html; },
+      return get(pages[id]).then(function(html){ window.__CURSUS_TPL[id]=html; return prog[id]?seed(id,prog[id]):null; },
         function(e){ failed.push(id); if(window.console) console.error("[cursus]",e); });
     })).then(function(){ return failed; });
   }).then(function(failed){

@@ -1,0 +1,85 @@
+"""Shared helpers for the Cursus build and checks (see CONTEXT.md)."""
+import base64, json, os, re
+
+RE = re.compile(r'"@@CURSUS:(raw|arr):([^"@]*)@@"')
+LOADER_TAG = '<script src="assets/loader.js"></script>'
+BOOT_TAG = "<script>if(window.__CURSUS_BOOT) window.__CURSUS_BOOT();</script>"
+
+
+def read(root, rel):
+    with open(os.path.join(root, rel), encoding="utf-8", newline="") as f:
+        return f.read()
+
+
+def resolve(root, text, missing=None):
+    """Apply the loader's placeholder rules (assets/loader.js) to text."""
+    def sub(m):
+        kind, body = m.group(1), m.group(2)
+        if kind == "raw":
+            return part(body).strip()
+        sep64, lst = body.split(":", 1)
+        sep = base64.b64decode(sep64).decode()
+        inner = [part(r).strip()[1:-1] for r in lst.split("|")]
+        return "[" + sep.join(x for x in inner if x.strip()) + "]"
+
+    def part(rel):
+        if not os.path.isfile(os.path.join(root, rel)):
+            if missing is not None:
+                missing.append(rel)
+                return ""
+            raise FileNotFoundError(rel)
+        return resolve(root, read(root, rel), missing)
+    return RE.sub(sub, text)
+
+
+def manifest(root):
+    return json.loads(read(root, "assets/manifest.json"))
+
+
+def js(o):
+    return json.dumps(o, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+
+
+def seed_script(p, S, E):
+    if p["mode"] == "seed":
+        return "window.__SEED=" + js({"s": S, "e": E or {}}) + ";"
+    return ("(function(){try{var K=" + js(p["key"]) + ",S=" + js(S) +
+            ",r=localStorage.getItem(K),o=r?JSON.parse(r):null;"
+            "if(!o||!((o.t||0)>=(S.t||0)))localStorage.setItem(K,JSON.stringify(S));}catch(e){}})();")
+
+
+def inject(html, code):
+    i = html.find("<head>")
+    if i < 0:
+        return html
+    i += 6
+    return html[:i] + '<script id="cursus-progress-seed">' + code + "</script>" + html[i:]
+
+
+def pages(root, with_progress=True):
+    """{id: page html} exactly as the loader builds them."""
+    man = manifest(root)
+    out = {pid: resolve(root, read(root, rel)) for pid, rel in man["pages"].items()}
+    if with_progress:
+        for pid, p in man.get("progress", {}).items():
+            if pid in out:
+                S = json.loads(read(root, p["s"]))
+                E = json.loads(read(root, p["e"])) if p.get("e") else None
+                out[pid] = inject(out[pid], seed_script(p, S, E))
+    return out
+
+
+def tpl_literal(html):
+    """Encode a page as the single-file tracker stores it in window.__CURSUS_TPL."""
+    t = json.dumps(html, ensure_ascii=False)
+    return t.replace("</", "<\\/").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+
+
+def single_file(root, with_progress=True):
+    """The one-file tracker (Hugon_s_Cursus_Tracker.html) built from index.html + pages + data."""
+    idx = read(root, "index.html")
+    assert idx.count(LOADER_TAG) == 1, "loader tag not found in index.html"
+    pg = pages(root, with_progress)
+    tags = "".join('<script>window.__CURSUS_TPL["%s"]=%s;</script>\n' % (pid, tpl_literal(h)) for pid, h in pg.items())
+    # the blank lines before the loader tag are where the page tags stood in the single file
+    return re.sub(r"\n+" + re.escape(LOADER_TAG), lambda m: "\n" + tags + BOOT_TAG, idx, count=1)

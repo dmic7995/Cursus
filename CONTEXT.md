@@ -2,14 +2,14 @@
 
 Live site: https://dmic7995.github.io/Cursus/ (GitHub Pages serves `index.html` from `main`, root).
 
-The tracker used to be one 4.4 MB file. It is now split so every file stays under 500 KB and can be read and written through the GitHub API (1 MB limit). At run time, `assets/loader.js` rebuilds each page into the exact text the single file carried, then starts the dashboard. No tracker code was changed.
+The tracker used to be one 4.4 MB file. It is now split so every file stays under 500 KB and can be read and written through the GitHub API (1 MB limit). At run time, `assets/loader.js` rebuilds each page into the exact text the single file carried, adds the progress snapshot, then starts the dashboard. `Hugon_s_Cursus_Tracker.html` is the same site as one file, rebuilt from the modules by `tools/build_single.py`.
 
 ## Folder structure
 
 ```
 index.html                         Dashboard shell: Volumes, Library referencing, Dashboard tabs, theme, account bridge, frame mounting
-assets/loader.js                   Fetches pages/ + data/, resolves placeholders, fills window.__CURSUS_TPL, calls __CURSUS_BOOT
-assets/manifest.json               Page id -> page file (ids: logic, natural, cosmos, ships)
+assets/loader.js                   Fetches pages/ + data/, resolves placeholders, adds the progress snapshot, fills window.__CURSUS_TPL, calls __CURSUS_BOOT
+assets/manifest.json               "pages": page id -> page file (logic, natural, cosmos, ships); "progress": snapshot files per tracker
 pages/logic.html                   Logica tracker: markup, CSS, all interactive JS
 pages/logic/triplex.html           Logica "Triplex" view markup (<div id="tri-root">)
 pages/logic/field-life.html        Logica "Field life" view markup (<div id="life-root">)
@@ -31,9 +31,16 @@ data/natural/recovery.json         Recovery tab (REC)
 data/natural/lib.json              Natural Philosophy library references {e, done}
 data/cosmos/all-study-guides.json  Cosmos study guides: minor, major, cosmology, psychology
 data/cosmos/study-guide-q.json     Cosmos question index (STUDY_GUIDE_Q)
-tools/verify_cursus.py             Checker: sizes, links, JSON validity (run after every edit)
+data/progress/_meta.json           When the snapshot was taken, from which account records (versions, dates)
+data/progress/logic-tracker.json   Logica progress (account record "tracker"): st, sk, nt, dt, hx, kd, qz, ...
+data/progress/logic-edits.json     Logica text edits (account record "edits"): edits, gedits, pe
+data/progress/natphil.json         Natural Philosophy progress (account record "natphil")
+data/progress/tracker-v1.json      Legacy Logica record, kept for reference only (not loaded)
+tools/build_single.py              Rebuilds Hugon_s_Cursus_Tracker.html from the modules + progress (run after every edit)
+tools/verify_cursus.py             Checker: sizes, links, JSON validity, backup in sync (run after every edit)
+tools/cursus_lib.py                Shared code for the two tools above (same rules as assets/loader.js)
 tools/split_cursus.py              One-time migration script. Do NOT rerun: it overwrites edits
-Hugon_s_Cursus_Tracker.html        Original single file, kept as backup until the live site is verified
+Hugon_s_Cursus_Tracker.html        The whole site as one file (backup). Built, never edited by hand
 .nojekyll                          Serve files as-is on GitHub Pages
 ```
 
@@ -46,19 +53,31 @@ Large blocks are replaced by a JSON string, so every file stays valid JSON/JS:
 
 Paths are relative to the repo root. Placeholders inside data files are resolved too (for example, `_index.json` points to its parts).
 
+## Progress snapshot
+
+The repo is public: everything in `data/progress/` (statuses, dates, quiz marks, notes) can be read by anyone.
+
+The loader puts a `<script id="cursus-progress-seed">` right after each tracker's `<head>`, so it runs before the tracker reads its storage:
+
+- **Logica (`mode: seed`):** sets `window.__SEED={s, e}`. The tracker's own `loadLocal()` merges it item by item with the browser's `hugon-logica-merged-v1`, and the most recent change per item wins, judged by the change log. The tracker's offline copy uses the same mechanism.
+- **Natural Philosophy (`mode: newer`):** writes the snapshot to `hugon-natphil-v1` only when the browser has nothing there, or only an older save (compared by `t`).
+
+To refresh the snapshot, copy the four account records (database path `data/users/<id>`, docs `tracker`, `edits`, `natphil`, `tracker-v1`) into these files. The `json` field of each record is the file's content; `tracker-v1` is stored as is. Then update `_meta.json`, run the build and the checker, and commit. Never edit progress files by hand.
+
 ## Editing rules (Claude and Gemini)
 
 1. **Edit the smallest file that holds the change.** Data goes in `data/`, behavior and markup in `pages/`, dashboard in `index.html`. Never paste a whole page into chat.
-2. **Keep every file under 500 KB, and aim for 400 KB.** When an array part grows past that, split it into a new `part-NN.json` and add its path, in order, to the `arr` placeholder that lists the parts.
+2. **Keep every file under 500 KB, and aim for 400 KB.** The backup `Hugon_s_Cursus_Tracker.html` is the only exception. When an array part grows past that, split it into a new `part-NN.json` and add its path, in order, to the `arr` placeholder that lists the parts.
 3. **Keep data files valid JSON.** Do not wrap them in `const X=` and do not add comments. The page supplies the `const X=` around the placeholder.
 4. **Never change or remove a placeholder string** unless you are moving data, and update the path when you do.
 5. **Do not change localStorage keys or record schemas.**
    - Progress keys: `hugon-logica-merged-v1` (plus its `-offcopy` and `-sync` copies), `hugon-natphil-v1`, `hugon-logica-ui-v1`, and the legacy `hugon-tracker-v1`.
    - Other keys: `cursus-theme`, `cursus-dash-v1`, `logica-hdr-collapsed`, `natphil-hdr-collapsed`, `arbor-*`.
    - Account record names: `tracker`, `edits`, `tracker-v1` (Logica) and `natphil` (Natural Philosophy); `metaphys` is reserved.
-   - Account sync needs the page to run on claude.ai (`window.claude`). On GitHub Pages the trackers save to the browser only.
+   - Account sync needs the page to run on claude.ai (`window.claude`). On GitHub Pages the trackers save to the browser, starting from the snapshot.
 6. **Use relative paths only** (no leading `/`), because the site lives under `/Cursus/`.
-7. **To add a page:** add `pages/<id>.html` and a line in `assets/manifest.json`, then the entry in `VOLS`/`STANDALONE` in `index.html` (see the comment at the top of that script).
-8. **The library-referencing task** writes passages into `data/logica/lib.json` and `data/natural/lib.json` (`e` = entries by unit id, `done` = completed).
-9. **After editing, run** `python3 tools/verify_cursus.py`. It must print `ALL CHECKS PASSED`. Then commit to `main`; Pages redeploys in about a minute.
-10. **Open pages through `index.html`** (for example `index.html#logic`), not directly: page files hold placeholders until the loader fills them. Local testing needs an http server (`python3 -m http.server`), not `file://`.
+7. **Never paste a literal `</script>` or `</body>` into JavaScript.** Inside a script, write `<\/script>`. A bulk edit once pasted the floating-dock script in front of a `</body>` that sat inside Logica's offline-copy template. Its `</script>` ended the main program early and stranded 23 KB of code as page text (fixed 28 Nov 2026). Run `node --check` on any script you change.
+8. **To add a page:** add `pages/<id>.html` and a line in `assets/manifest.json`, then the entry in `VOLS`/`STANDALONE` in `index.html` (see the comment at the top of that script).
+9. **The library-referencing task** writes passages into `data/logica/lib.json` and `data/natural/lib.json` (`e` = entries by unit id, `done` = completed).
+10. **After editing, run** `python3 -I tools/build_single.py`, then `python3 -I tools/verify_cursus.py`. The checker must print `ALL CHECKS PASSED`. Commit both the edit and the rebuilt backup to `main`; Pages redeploys in about a minute.
+11. **Open pages through `index.html`** (for example `index.html#logic`), not directly: page files hold placeholders until the loader fills them. Local testing needs an http server (`python3 -m http.server`), not `file://`.
