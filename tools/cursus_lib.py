@@ -80,6 +80,13 @@ def pages(root, with_progress=True):
             for pid in ("cosmos", "ships"):
                 if pid in out:
                     out[pid] = inject(out[pid], perf, "cursus-perf-3d")
+        pui_path = os.path.join(root, "assets/cursus-progress-ui.js")
+        if os.path.isfile(pui_path):
+            pui = read(root, "assets/cursus-progress-ui.js")
+            assert "</script" not in pui.lower()
+            for pid in ("logic", "natural"):
+                if pid in out:
+                    out[pid] = inject(out[pid], pui, "cursus-progress-ui")
     return out
 
 
