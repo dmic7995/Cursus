@@ -49,12 +49,12 @@ def seed_script(p, S, E):
             "if(!o||!((o.t||0)>=(S.t||0)))localStorage.setItem(K,JSON.stringify(S));}catch(e){}})();")
 
 
-def inject(html, code):
+def inject(html, code, id_attr="cursus-progress-seed"):
     i = html.find("<head>")
     if i < 0:
         return html
     i += 6
-    return html[:i] + '<script id="cursus-progress-seed">' + code + "</script>" + html[i:]
+    return html[:i] + '<script id="' + id_attr + '">' + code + "</script>" + html[i:]
 
 
 def pages(root, with_progress=True):
@@ -66,7 +66,13 @@ def pages(root, with_progress=True):
             if pid in out:
                 S = json.loads(read(root, p["s"]))
                 E = json.loads(read(root, p["e"])) if p.get("e") else None
-                out[pid] = inject(out[pid], seed_script(p, S, E))
+                out[pid] = inject(out[pid], seed_script(p, S, E), "cursus-progress-seed")
+        trans_path = os.path.join(root, "assets/transitions.js")
+        if os.path.isfile(trans_path):
+            trans = read(root, "assets/transitions.js")
+            assert "</script" not in trans.lower()
+            for pid in out:
+                out[pid] = inject(out[pid], trans, "cursus-view-transitions")
     return out
 
 
@@ -83,8 +89,14 @@ def single_file(root, with_progress=True):
     assert idx.count(LOADER_TAG) == 1, "loader tag not found in index.html"
     pg = pages(root, with_progress)
     tags = "".join('<script>window.__CURSUS_TPL["%s"]=%s;</script>\n' % (pid, tpl_literal(h)) for pid, h in pg.items())
+    trans_tag = ""
+    trans_path = os.path.join(root, "assets/transitions.js")
+    if with_progress and os.path.isfile(trans_path):
+        trans = read(root, "assets/transitions.js")
+        assert "</script" not in trans.lower()
+        trans_tag = '<script id="cursus-view-transitions">' + trans + "</script>\n"
     # the blank lines before the loader tag are where the page tags stood in the single file
-    out = re.sub(r"\n+" + re.escape(LOADER_TAG), lambda m: "\n" + tags + BOOT_TAG, idx, count=1)
+    out = re.sub(r"\n+" + re.escape(LOADER_TAG), lambda m: "\n" + tags + trans_tag + BOOT_TAG, idx, count=1)
     if SYNC_TAG in out:
         code = read(root, "assets/sync.js")
         assert "</script" not in code.lower()

@@ -74,31 +74,48 @@
     return '(function(){try{var K='+js(p.key)+',S='+js(S)+',r=localStorage.getItem(K),o=r?JSON.parse(r):null;'+
            'if(!o||!((o.t||0)>=(S.t||0)))localStorage.setItem(K,JSON.stringify(S));}catch(e){}})();';
   }
-  function inject(html,code){
+  function inject(html,code,idAttr){
     var i=html.indexOf("<head>"); if(i<0) return html;
-    i+=6; return html.slice(0,i)+'<script id="cursus-progress-seed">'+code+'</script>'+html.slice(i);
+    i+=6; return html.slice(0,i)+'<script id="'+(idAttr||"cursus-progress-seed")+'">'+code+'</scr'+'ipt>'+html.slice(i);
   }
   function seed(id,p){
     var jobs=[get(p.s)]; if(p.e) jobs.push(get(p.e));
     return Promise.all(jobs).then(function(ts){
       var S=JSON.parse(ts[0]), E=ts[1]?JSON.parse(ts[1]):null;
-      if(window.__CURSUS_TPL[id]) window.__CURSUS_TPL[id]=inject(window.__CURSUS_TPL[id],seedScript(p,S,E));
+      if(window.__CURSUS_TPL[id]) window.__CURSUS_TPL[id]=inject(window.__CURSUS_TPL[id],seedScript(p,S,E),"cursus-progress-seed");
     },function(e){ if(window.console) console.warn("[cursus] progress snapshot not loaded for "+id,e); });
+  }
+  function mountTransitions(code){
+    if(!code || document.getElementById("cursus-view-transitions")) return;
+    var s=document.createElement("script");
+    s.id="cursus-view-transitions";
+    s.textContent=code;
+    (document.head||document.documentElement).appendChild(s);
   }
 
   window.__CURSUS_TPL=window.__CURSUS_TPL||{};
+  var transP=get("assets/transitions.js").catch(function(){ return ""; });
   get("assets/manifest.json").then(function(t){
     var man=JSON.parse(t), pages=man.pages, prog=man.progress||{}, failed=[];
-    return Promise.all(Object.keys(pages).map(function(id){
+    return Promise.all([transP].concat(Object.keys(pages).map(function(id){
       return get(pages[id]).then(function(html){ window.__CURSUS_TPL[id]=html; return prog[id]?seed(id,prog[id]):null; },
         function(e){ failed.push(id); if(window.console) console.error("[cursus]",e); });
-    })).then(function(){ return failed; });
+    }))).then(function(res){
+      var trans=res[0];
+      if(trans){
+        mountTransitions(trans);
+        Object.keys(pages).forEach(function(id){
+          if(window.__CURSUS_TPL[id]) window.__CURSUS_TPL[id]=inject(window.__CURSUS_TPL[id],trans,"cursus-view-transitions");
+        });
+      }
+      return failed;
+    });
   }).then(function(failed){
     boot();
     if(failed.length) notice("Could not load: "+failed.join(", ")+". Open the site over http(s) (e.g. GitHub Pages), not as a local file.");
   },function(e){
     if(window.console) console.error("[cursus]",e);
     boot();
-    notice("Could not load the page list (assets/manifest.json). Open the site over http(s), not as a local file.");
+    notice("Could not load the page list (assets/manifest.json). Open the site over http(s) (e.g. GitHub Pages), not as a local file.");
   });
 })();
