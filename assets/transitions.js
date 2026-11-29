@@ -1,9 +1,11 @@
-/* Cursus view transitions (macOS Safari + iPad Safari + Chrome/Firefox):
+/* Cursus view transitions (macOS Safari + iPad Safari + Brave/Chrome/Firefox)
+   and Offline Service Worker registration:
    Uses a GPU-composited full-viewport cross-fade veil (#cx-veil) in the
    dashboard shell so macOS Safari WebKit/WebGL iframes fade out and in just as
    smoothly as on iPad Safari (where animating opacity directly on blob/WebGL
    iframes can otherwise snap). Also handles smooth fade-out -> fade-in for
-   in-tracker tab/view switches. Respects prefers-reduced-motion. */
+   in-tracker tab/view switches, respects prefers-reduced-motion, and registers
+   ./sw.js so regular tabs in iPad Safari, macOS Safari, and Brave work offline. */
 (function(){
   "use strict";
   if(window.__cursusTransitions) return;
@@ -245,7 +247,21 @@
     syncFramesActive();
   }
 
-  function boot(){ addCSS(); watchShellFrames(); }
+  /* Register offline Service Worker in top-level HTTPS shell (Safari & Brave, regular tabs) */
+  function registerOfflineSW(){
+    if(!isShell()) return;
+    var proto=location.protocol, host=location.hostname;
+    if(proto!=="https:" && host!=="localhost" && host!=="127.0.0.1") return;
+    if(!("serviceWorker" in navigator)) return;
+    try{
+      navigator.serviceWorker.register("./sw.js", {scope:"./"}).catch(function(){});
+      if(navigator.storage && navigator.storage.persist){
+        navigator.storage.persist().catch(function(){});
+      }
+    }catch(e){}
+  }
+
+  function boot(){ addCSS(); watchShellFrames(); registerOfflineSW(); }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 })();
