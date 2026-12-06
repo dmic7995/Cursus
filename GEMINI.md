@@ -97,3 +97,7 @@ When Daniel asks to run the next batch of Cursus modules (default: 5):
      ```
 
 6. **Report to Daniel in 2–3 sentences:** Natural Philosophy sections/articles mapped, verified library references added, anything skipped, and how many `OUTLINE` articles remain.
+
+## Local models (agy)
+
+agy can call the `local-models` MCP server: GLM-OCR (`ocr`), Qwen3-Embedding (`semantic_rank`, `embed_file`) and FinBERT (`sentiment`), running locally on the Mac's CPU. Read **docs/local-models.md** before using them; its rules apply here.
