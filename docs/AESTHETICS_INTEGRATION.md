@@ -3,20 +3,47 @@
 This branch (`feat/pre55-aesthetics-selector`) adds a self-contained, drop-in Aesthetics & Typography Selector tailored to **Hugon's Cursus Tracker** (`dmic7995/Cursus`) without modifying `main`, `Hugon_s_Cursus_Tracker.html`, `data/progress/`, or `assets/sync.js`.
 
 ## What Was Added
-- `assets/aesthetics-selector.css` — Floating, collapsible 60-30-10 control bar plus scoped overrides mapped directly onto Cursus's Rubricated Liturgical Printing tokens (`--bg`, `--panel`, `--tint`, `--ink`, `--mute`, `--line`, `--rubric`, `--gilt`, `--fraktur`, `--serif`, `--sans`).
-- `assets/aesthetics-selector.js` — All **33 pre-1955 color schemas** (each in **Candlelit Night** and **Cloister Parchment**), **16 non-duplicate curated font pairings** (6 Calm & Low-Strain Reading Flow + 10 Pre-1955 Historical Presses), individual Heading/Body/UI selectors, and Size/Line-Height sliders.
-  - **Dashboard Shell + Iframe Sync:** Renders the collapsible control bar only in the dashboard shell (`#desk`/`#room`) and automatically broadcasts changes via `postMessage` + `localStorage` to all embedded iframes (`pages/logic.html`, `pages/natural.html`, `pages/cosmos.html`, `pages/ships.html`).
-  - **Single-File Backup Safe:** Contains zero closing script-tag sequences (passes `tools/cursus_lib.py`'s script-injection assertion) and stays well under the 500 KB per-file limit.
+- `assets/aesthetics-selector.css` — Floating, collapsible 60-30-10 control bar plus scoped overrides mapped onto Cursus's Rubricated Liturgical Printing tokens (`--bg`, `--panel`, `--tint`, `--ink`, `--mute`, `--line`, `--rubric`, `--gilt`, `--fraktur`, `--serif`, `--sans`) and active tab buttons, without shifting the compact 16px dashboard shell layout.
+- `assets/aesthetics-selector.js` — All **33 pre-1955 color schemas** (WCAG AA `>= 4.65:1` contrast verified on every light & dark scheme), **16 non-duplicate curated font pairings** (6 Modern Low-Strain + 10 Pre-1955 Historical Presses & Revivals), independent Heading/Body/UI overrides, and independent Size/Line-Height sliders.
+  - **Dashboard Shell + Embedded Iframe Sync:** Renders the control bar only in the dashboard shell (`#desk`/`#room`) and broadcasts changes to embedded iframes (`pages/logic.html`, `pages/natural.html`, `pages/cosmos.html`, `pages/ships.html`) using verified same-parent, same-origin `postMessage` + `localStorage`. Inside iframes, the script automatically injects its own scoped CSS rules so only `assets/aesthetics-selector.js` needs to be injected by the loader.
+  - **Zero Theme-Button Clash:** Never mutates Cursus's `data-theme` attribute, and overrides fixed dark-mode active tab colors under custom palettes; returning to **Cursus Default** leaves Cursus's native Light/Dark toggle intact.
+  - **Single-File Backup Safe:** Contains zero closing script-tag sequences (passes `tools/cursus_lib.py`'s assertion) and stays well under 500 KB.
 
-## Deduplication & Compatibility Notes
-- **Native Default Preserved & Deduplicated:** The studio's *Pustet Regensburg Missal* (`UnifrakturMaguntia` + `EB Garamond`) overlaps Cursus's existing stack, so it is replaced by **Cursus Default (Rubricated Liturgical Printing)** (`UnifrakturMaguntia` + `EB Garamond` + `IBM Plex Sans`) as Option 1. `IBM Plex Sans` is also included in the UI font dropdown.
-- **Offline Service Worker Ready:** `sw.js` already includes `fonts.googleapis.com` and `fonts.gstatic.com` in `ALLOWED_CDN_HOSTS`, so any selected Google Font is cached automatically for offline Safari/Brave tabs.
+## Required Wiring Steps (When Ready to Merge)
+Because most Cursus content lives inside the embedded subject pages (`logic.html`, `natural.html`, `cosmos.html`, `ships.html`), complete **all three steps** below:
 
-## How to Wire Into Cursus (When Ready to Merge)
-1. **`index.html`** — Add before `</head>` and before `</body>`:
+### 1. Dashboard Shell (`index.html`)
+Add before `</head>` and before `</body>`:
 ```html
 <link rel="stylesheet" href="assets/aesthetics-selector.css">
 <script src="assets/aesthetics-selector.js" defer></script>
 ```
-2. **`assets/loader.js` & `tools/cursus_lib.py`** (optional, to apply inside embedded iframes & auto-rebuilt single-file backup): inject `assets/aesthetics-selector.css` and `assets/aesthetics-selector.js` into each embedded page using the same pattern already used for `assets/transitions.js`.
-3. **`sw.js`** — Add `"./assets/aesthetics-selector.css"` and `"./assets/aesthetics-selector.js"` to `CORE_URLS` so they pre-cache for offline use.
+
+### 2. Embedded Subject Pages (`assets/loader.js` & `tools/cursus_lib.py`) — Required
+Inject `assets/aesthetics-selector.js` into every embedded page using the same pattern already used for `assets/transitions.js`:
+
+- In **`assets/loader.js`**, fetch `assets/aesthetics-selector.js` alongside `transP` and inject it into each page template:
+```js
+var aesP = get("assets/aesthetics-selector.js").catch(function () { return ""; });
+// Inside Promise.all(...), after injecting transitions.js:
+if (aes) {
+  Object.keys(pages).forEach(function (id) {
+    if (window.__CURSUS_TPL[id]) {
+      window.__CURSUS_TPL[id] = inject(window.__CURSUS_TPL[id], aes, "cursus-aesthetics");
+    }
+  });
+}
+```
+
+- In **`tools/cursus_lib.py`**, mirror the `transitions.js` injection inside `pages()` so the auto-rebuilt `Hugon_s_Cursus_Tracker.html` backup stays in sync:
+```python
+aes_path = os.path.join(root, "assets/aesthetics-selector.js")
+if os.path.isfile(aes_path):
+    aes = read(root, "assets/aesthetics-selector.js")
+    assert "</script" not in aes.lower()
+    for pid in out:
+        out[pid] = inject(out[pid], aes, "cursus-aesthetics")
+```
+
+### 3. Offline Cache (`sw.js`)
+Add `"./assets/aesthetics-selector.css"` and `"./assets/aesthetics-selector.js"` to `CORE_URLS` in `sw.js`. (`fonts.googleapis.com` and `fonts.gstatic.com` are already in `ALLOWED_CDN_HOSTS`.)
