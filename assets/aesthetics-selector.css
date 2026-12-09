@@ -220,16 +220,28 @@
 }
 
 
+/* Keep the selector bar crisp regardless of page Size/Line overrides */
+#cx-aes-bar {
+  font-size: 13px !important;
+  line-height: 1.35 !important;
+}
+
 /* Scoped Color & Typography Overrides */
+/* Palette overrides: take precedence over Cursus's [data-theme="dark"/"light"]
+   tokens and fixed dark/light button/panel rules without mutating data-theme. */
 :root[data-aes-palette],
 :root[data-theme="dark"][data-aes-palette],
 :root[data-theme="light"][data-aes-palette] {
   --bg: var(--aes-page);
   --panel: var(--aes-panel);
+  --panel-alt: var(--aes-card);
+  --panel-hover: var(--aes-subtle);
   --tint: var(--aes-card);
+  --paper: var(--aes-panel);
   --ink: var(--aes-ink);
   --mute: var(--aes-muted);
   --line: var(--aes-border-soft);
+  --rule: var(--aes-border-soft);
   --rubric: var(--aes-rubric);
   --rubric-hover: var(--aes-accent);
   --rubric-soft: var(--aes-border-strong);
@@ -241,6 +253,7 @@
   --card: var(--aes-card);
   --surface: var(--aes-panel);
   --border: var(--aes-border-soft);
+  --border-brass: var(--aes-border-strong);
   --text: var(--aes-ink);
   --muted: var(--aes-muted);
   --accent: var(--aes-rubric);
@@ -248,50 +261,225 @@
   color-scheme: light;
 }
 :root[data-aes-palette][data-aes-mode="dark"],
-:root[data-theme="dark"][data-aes-palette][data-aes-mode="dark"] {
+:root[data-theme="dark"][data-aes-palette][data-aes-mode="dark"],
+:root[data-theme="light"][data-aes-palette][data-aes-mode="dark"] {
   color-scheme: dark;
 }
-:root[data-aes-palette] body {
+:root[data-aes-palette] html,
+:root[data-aes-palette] body,
+:root[data-theme="dark"][data-aes-palette] body,
+:root[data-theme="light"][data-aes-palette] body {
+  background: var(--bg) !important;
   background-color: var(--bg) !important;
   color: var(--ink) !important;
 }
-:root[data-aes-palette] .tab-btn.is-active,
-:root[data-theme="dark"][data-aes-palette] .tab-btn.is-active {
+
+/* Override fixed light/dark headers, cards, and base controls first */
+:root[data-theme="dark"][data-aes-palette] header,
+:root[data-theme="light"][data-aes-palette] header {
+  background: var(--aes-panel) !important;
+  border-bottom-color: var(--aes-border-strong) !important;
+}
+
+:root[data-theme="light"][data-aes-palette] .card,
+:root[data-theme="light"][data-aes-palette] .ship-card {
+  background: var(--aes-card) !important;
+  border-color: var(--aes-border-soft) !important;
+}
+
+:root[data-theme="light"][data-aes-palette] .title,
+:root[data-theme="light"][data-aes-palette] h1,
+:root[data-theme="light"][data-aes-palette] h2,
+:root[data-theme="light"][data-aes-palette] select,
+:root[data-theme="light"][data-aes-palette] input {
+  color: var(--aes-ink) !important;
+}
+
+:root[data-theme="light"][data-aes-palette] button:not(.cursus-fab-btn):not(.cursus-fab-pop-item):not(.aes-btn):not(.open):not(.pri):not(.on):not(.is-active):not([aria-pressed="true"]):not([aria-selected="true"]),
+:root[data-theme="light"][data-aes-palette] select {
+  background: var(--aes-panel) !important;
+  color: var(--aes-ink) !important;
+  border-color: var(--aes-border-soft) !important;
+}
+
+:root[data-theme="light"][data-aes-palette] button:not(.cursus-fab-btn):not(.cursus-fab-pop-item):not(.aes-btn).active,
+:root[data-theme="light"][data-aes-palette] button:not(.cursus-fab-btn):not(.cursus-fab-pop-item):not(.aes-btn):hover {
   background: var(--aes-accent) !important;
   border-color: var(--aes-accent) !important;
   color: var(--aes-accent-ink) !important;
 }
+
+/* Override fixed dark/light primary buttons, tabs, and FABs (placed last to win cascade) */
+:root[data-aes-palette] .open:not(.alt),
+:root[data-theme="dark"][data-aes-palette] .open:not(.alt),
+:root[data-theme="light"][data-aes-palette] .open:not(.alt),
+:root[data-aes-palette] .tab-btn.is-active,
+:root[data-theme="dark"][data-aes-palette] .tab-btn.is-active,
+:root[data-theme="light"][data-aes-palette] .tab-btn.is-active,
+:root[data-aes-palette] .k-btn.pri,
+:root[data-theme="dark"][data-aes-palette] .k-btn.pri,
+:root[data-theme="light"][data-aes-palette] .k-btn.pri,
+:root[data-aes-palette] .k-btn.on,
+:root[data-theme="dark"][data-aes-palette] .k-btn.on,
+:root[data-theme="light"][data-aes-palette] .k-btn.on,
+:root[data-aes-palette] .k-chip.on,
+:root[data-theme="dark"][data-aes-palette] .k-chip.on,
+:root[data-theme="light"][data-aes-palette] .k-chip.on,
+:root[data-aes-palette] .k-btn[aria-pressed="true"],
+:root[data-theme="dark"][data-aes-palette] .k-btn[aria-pressed="true"],
+:root[data-theme="light"][data-aes-palette] .k-btn[aria-pressed="true"],
+:root[data-aes-palette] .k-chip[aria-pressed="true"],
+:root[data-theme="dark"][data-aes-palette] .k-chip[aria-pressed="true"],
+:root[data-theme="light"][data-aes-palette] .k-chip[aria-pressed="true"],
+:root[data-aes-palette] .btn.pri,
+:root[data-theme="dark"][data-aes-palette] .btn.pri,
+:root[data-theme="light"][data-aes-palette] .btn.pri,
+:root[data-aes-palette] .btn.on,
+:root[data-theme="dark"][data-aes-palette] .btn.on,
+:root[data-theme="light"][data-aes-palette] .btn.on,
+:root[data-aes-palette] .chip.on,
+:root[data-theme="dark"][data-aes-palette] .chip.on,
+:root[data-theme="light"][data-aes-palette] .chip.on,
+:root[data-aes-palette] .btn[aria-pressed="true"],
+:root[data-theme="dark"][data-aes-palette] .btn[aria-pressed="true"],
+:root[data-theme="light"][data-aes-palette] .btn[aria-pressed="true"],
+:root[data-aes-palette] .chip[aria-pressed="true"],
+:root[data-theme="dark"][data-aes-palette] .chip[aria-pressed="true"],
+:root[data-theme="light"][data-aes-palette] .chip[aria-pressed="true"],
+:root[data-aes-palette] .cursus-fab-top,
+:root[data-theme="dark"][data-aes-palette] .cursus-fab-top,
+:root[data-theme="light"][data-aes-palette] .cursus-fab-top,
+:root[data-aes-palette] .cursus-fab-menu[aria-expanded="true"],
+:root[data-theme="dark"][data-aes-palette] .cursus-fab-menu[aria-expanded="true"],
+:root[data-theme="light"][data-aes-palette] .cursus-fab-menu[aria-expanded="true"] {
+  background: var(--aes-accent) !important;
+  border-color: var(--aes-accent) !important;
+  color: var(--aes-accent-ink) !important;
+}
+
+:root[data-aes-palette] .open:not(.alt):hover,
+:root[data-theme="dark"][data-aes-palette] .open:not(.alt):hover,
+:root[data-theme="light"][data-aes-palette] .open:not(.alt):hover,
+:root[data-aes-palette] .k-btn.pri:hover,
+:root[data-theme="dark"][data-aes-palette] .k-btn.pri:hover,
+:root[data-theme="light"][data-aes-palette] .k-btn.pri:hover,
+:root[data-aes-palette] .btn.pri:hover,
+:root[data-theme="dark"][data-aes-palette] .btn.pri:hover,
+:root[data-theme="light"][data-aes-palette] .btn.pri:hover,
+:root[data-aes-palette] .cursus-fab-top:hover,
+:root[data-theme="dark"][data-aes-palette] .cursus-fab-top:hover,
+:root[data-theme="light"][data-aes-palette] .cursus-fab-top:hover {
+  background: var(--aes-accent) !important;
+  border-color: var(--aes-accent) !important;
+  color: var(--aes-accent-ink) !important;
+  filter: brightness(1.08);
+}
+
+:root[data-aes-palette] .cursus-fab-menu,
+:root[data-theme="dark"][data-aes-palette] .cursus-fab-menu,
+:root[data-theme="light"][data-aes-palette] .cursus-fab-menu,
+:root[data-aes-palette] .cursus-fab-popover,
+:root[data-theme="dark"][data-aes-palette] .cursus-fab-popover,
+:root[data-theme="light"][data-aes-palette] .cursus-fab-popover {
+  background: var(--aes-panel) !important;
+  color: var(--aes-ink) !important;
+  border-color: var(--aes-border-strong) !important;
+}
+
+/* Independent Font Slots:
+   - Display: h1 / --fraktur only
+   - Body: prose & body copy (keeps UI controls on native/UI font)
+   - UI: controls, tabs, chips, labels ONLY (never mutates --sans so Logic body text stays untouched) */
 :root[data-aes-font-display] { --fraktur: var(--aes-font-display); }
 :root[data-aes-font-display] h1 { font-family: var(--fraktur) !important; }
+
 :root[data-aes-font-body] { --serif: var(--aes-font-body); }
+:root[data-aes-font-body] body,
+:root[data-aes-font-body] .lg,
+:root[data-aes-font-body] .lg p,
+:root[data-aes-font-body] .lg li,
+:root[data-aes-font-body] .k-read,
+:root[data-aes-font-body] .k-ebody,
+:root[data-aes-font-body] .k-kv,
+:root[data-aes-font-body] .k-kdd,
+:root[data-aes-font-body] .k-note,
+:root[data-aes-font-body] .k-sub,
+:root[data-aes-font-body] .k-vfb,
 :root[data-aes-font-body] .card-desc,
 :root[data-aes-font-body] blockquote,
 :root[data-aes-font-body] article,
-:root[data-aes-font-body] main p,
-:root[data-aes-font-body] .view p,
-:root[data-aes-font-body] .pane p {
-  font-family: var(--serif) !important;
+:root[data-aes-font-body] main p {
+  font-family: var(--aes-font-body) !important;
 }
-:root[data-aes-font-ui] { --sans: var(--aes-font-ui); }
+:root[data-aes-font-body]:not([data-aes-font-ui]) button,
+:root[data-aes-font-body]:not([data-aes-font-ui]) input,
+:root[data-aes-font-body]:not([data-aes-font-ui]) select,
+:root[data-aes-font-body]:not([data-aes-font-ui]) textarea {
+  font-family: var(--sans);
+}
+
 :root[data-aes-font-ui] button,
 :root[data-aes-font-ui] input,
 :root[data-aes-font-ui] select,
-:root[data-aes-font-ui] textarea {
-  font-family: var(--sans) !important;
+:root[data-aes-font-ui] textarea,
+:root[data-aes-font-ui] label,
+:root[data-aes-font-ui] .tab-btn,
+:root[data-aes-font-ui] .open,
+:root[data-aes-font-ui] .btn,
+:root[data-aes-font-ui] .chip,
+:root[data-aes-font-ui] .k-btn,
+:root[data-aes-font-ui] .k-chip,
+:root[data-aes-font-ui] .k-hdr-toggle,
+:root[data-aes-font-ui] .k-tab-select,
+:root[data-aes-font-ui] .k-tabs button,
+:root[data-aes-font-ui] .k-tag,
+:root[data-aes-font-ui] .k-verif,
+:root[data-aes-font-ui] .k-legend,
+:root[data-aes-font-ui] .k-logmeta,
+:root[data-aes-font-ui] .k-dstat,
+:root[data-aes-font-ui] .k-rmark,
+:root[data-aes-font-ui] .lg .toggles button,
+:root[data-aes-font-ui] .lg .tabs button,
+:root[data-aes-font-ui] .lg .catchip,
+:root[data-aes-font-ui] .lg .pechips,
+:root[data-aes-font-ui] .lg .rel,
+:root[data-aes-font-ui] .lg .verif,
+:root[data-aes-font-ui] .lg .tname,
+:root[data-aes-font-ui] .lg details.la summary,
+:root[data-aes-font-ui] .lg .cite,
+:root[data-aes-font-ui] .lg .row .k,
+:root[data-aes-font-ui] .lg .row .col h4,
+:root[data-aes-font-ui] .cursus-fab-btn,
+:root[data-aes-font-ui] .cursus-fab-pop-item {
+  font-family: var(--aes-font-ui) !important;
 }
-:root[data-aes-size] .card-desc,
-:root[data-aes-size] blockquote,
-:root[data-aes-size] article,
-:root[data-aes-size] main p,
-:root[data-aes-size] .view p,
-:root[data-aes-size] .pane p {
+
+/* Independent Size & Line-Height Overrides:
+   Dashboard (index.html) and Logic (pages/logic.html) scale via rem on :root/body.
+   Default is Native (unset), so compact dashboard layout never shifts unless adjusted. */
+:root[data-aes-size] {
   font-size: var(--aes-body-size) !important;
 }
+:root[data-aes-size] body,
+:root[data-aes-size] .lg,
+:root[data-aes-size] .k-read,
+:root[data-aes-size] .card-desc {
+  font-size: var(--aes-body-size) !important;
+}
+:root[data-aes-lh] body,
+:root[data-aes-lh] .lg,
+:root[data-aes-lh] .lg p,
+:root[data-aes-lh] .lg li,
+:root[data-aes-lh] .k-read,
+:root[data-aes-lh] .k-ebody,
+:root[data-aes-lh] .k-kv,
+:root[data-aes-lh] .k-kdd,
+:root[data-aes-lh] .k-note,
+:root[data-aes-lh] .k-sub,
+:root[data-aes-lh] .k-vfb,
 :root[data-aes-lh] .card-desc,
-:root[data-aes-lh] blockquote,
-:root[data-aes-lh] article,
-:root[data-aes-lh] main p,
-:root[data-aes-lh] .view p,
-:root[data-aes-lh] .pane p {
+:root[data-aes-lh] p,
+:root[data-aes-lh] li,
+:root[data-aes-lh] blockquote {
   line-height: var(--aes-body-lh) !important;
 }
