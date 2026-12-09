@@ -1,0 +1,485 @@
+/* ============================================================================
+   Hugon's Cursus Tracker — Pre-1955 Liturgical & Ambient Aesthetics Selector
+   Drop-in stylesheet: maps 33 WCAG-AA-verified pre-1955 palettes (60-30-10)
+   and independent Display/Body/UI/Size/Line overrides onto Cursus's tokens
+   without shifting the compact dashboard layout or mutating native theme state.
+   ============================================================================ */
+
+/* Floating, Collapsible 60-30-10 Aesthetics Bar (cx) */
+#cx-aes-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 9990;
+  font-family: var(--aes-ui-font, "Cabin", "IBM Plex Sans", system-ui, -apple-system, sans-serif);
+  font-size: 13px;
+  color: var(--aes-bar-ink, #f2ece0);
+  background: var(--aes-bar-bg, rgba(24, 21, 17, 0.92));
+  border-bottom: 1px solid var(--aes-bar-border, rgba(220, 192, 130, 0.28));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+#cx-aes-bar.is-collapsed {
+  left: auto;
+  right: 14px;
+  top: 12px;
+  width: auto;
+  border: 1px solid var(--aes-bar-border, rgba(220, 192, 130, 0.34));
+  border-radius: 999px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+#cx-aes-bar .aes-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 10px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#cx-aes-bar.is-collapsed .aes-inner {
+  padding: 5px 10px;
+  gap: 0;
+}
+
+#cx-aes-bar .aes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#cx-aes-bar .aes-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--aes-bar-accent, #e0bd70);
+}
+
+#cx-aes-bar.is-collapsed .aes-brand-text,
+#cx-aes-bar.is-collapsed .aes-body,
+#cx-aes-bar.is-collapsed .aes-mode-group,
+#cx-aes-bar.is-collapsed .aes-reset-btn {
+  display: none !important;
+}
+
+#cx-aes-bar .aes-swatch-603010 {
+  display: inline-flex;
+  align-items: center;
+  width: 68px;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--aes-bar-border, rgba(220, 192, 130, 0.35));
+  background: var(--aes-bar-page, #181612);
+}
+
+#cx-aes-bar .aes-swatch-603010 span {
+  display: block;
+  height: 100%;
+}
+
+#cx-aes-bar .aes-sw-60 { width: 60%; background: var(--aes-sw-60, #181612); }
+#cx-aes-bar .aes-sw-30 { width: 30%; background: var(--aes-sw-30, #2b2720); }
+#cx-aes-bar .aes-sw-10 { width: 10%; background: var(--aes-sw-10, #d45a4c); }
+
+#cx-aes-bar .aes-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+#cx-aes-bar .aes-mode-group {
+  display: inline-flex;
+  border: 1px solid var(--aes-bar-border, rgba(220, 192, 130, 0.3));
+  border-radius: 999px;
+  padding: 2px;
+  background: rgba(128, 128, 128, 0.08);
+}
+
+#cx-aes-bar .aes-btn {
+  appearance: none;
+  border: 1px solid var(--aes-bar-border, rgba(220, 192, 130, 0.32));
+  background: transparent;
+  color: var(--aes-bar-ink, #f2ece0);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  line-height: 1.3;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+#cx-aes-bar .aes-btn:hover {
+  border-color: var(--aes-bar-accent, #e0bd70);
+}
+
+#cx-aes-bar .aes-mode-btn {
+  border: 0;
+  padding: 3px 10px;
+}
+
+#cx-aes-bar .aes-mode-btn.is-active {
+  background: var(--aes-bar-accent, #e0bd70);
+  color: var(--aes-bar-accent-ink, #181612);
+  font-weight: 600;
+}
+
+#cx-aes-bar .aes-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--aes-bar-border, rgba(220, 192, 130, 0.2));
+}
+
+#cx-aes-bar .aes-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px 12px;
+  align-items: end;
+}
+
+#cx-aes-bar .aes-row-fine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+#cx-aes-bar .aes-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+#cx-aes-bar .aes-field-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+#cx-aes-bar label {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+#cx-aes-bar select {
+  width: 100%;
+  max-width: 100%;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--aes-bar-ink, #f2ece0);
+  background: var(--aes-bar-card, #26221c);
+  border: 1px solid var(--aes-bar-border, rgba(220, 192, 130, 0.3));
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+
+#cx-aes-bar .aes-field-inline select {
+  width: auto;
+  max-width: 190px;
+  padding: 3px 7px;
+  font-size: 12px;
+}
+
+#cx-aes-bar input[type="range"] {
+  width: 78px;
+  accent-color: var(--aes-bar-accent, #e0bd70);
+}
+
+#cx-aes-bar .aes-note {
+  font-size: 11.5px;
+  opacity: 0.86;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 680px) {
+  #cx-aes-bar .aes-inner { padding: 8px 12px; }
+  #cx-aes-bar .aes-row { grid-template-columns: 1fr; }
+  #cx-aes-bar .aes-note { white-space: normal; }
+}
+
+
+/* Keep the selector bar crisp regardless of page Size/Line overrides */
+#cx-aes-bar {
+  font-size: 13px !important;
+  line-height: 1.35 !important;
+}
+
+/* Scoped Color & Typography Overrides */
+/* Palette overrides: take precedence over Cursus's [data-theme="dark"/"light"]
+   tokens and fixed dark/light button/panel rules without mutating data-theme. */
+:root[data-aes-palette],
+:root[data-theme="dark"][data-aes-palette],
+:root[data-theme="light"][data-aes-palette] {
+  --bg: var(--aes-page);
+  --panel: var(--aes-panel);
+  --panel-alt: var(--aes-card);
+  --panel-hover: var(--aes-subtle);
+  --tint: var(--aes-card);
+  --paper: var(--aes-panel);
+  --ink: var(--aes-ink);
+  --mute: var(--aes-muted);
+  --line: var(--aes-border-soft);
+  --rule: var(--aes-border-soft);
+  --rubric: var(--aes-rubric);
+  --rubric-hover: var(--aes-accent);
+  --rubric-soft: var(--aes-border-strong);
+  --rubric-bg: var(--aes-subtle);
+  --gilt: var(--aes-accent);
+  --gilt-bg: var(--aes-accent-soft);
+  --gold: var(--aes-rubric);
+  --cyan: var(--aes-accent);
+  --card: var(--aes-card);
+  --surface: var(--aes-panel);
+  --border: var(--aes-border-soft);
+  --border-brass: var(--aes-border-strong);
+  --text: var(--aes-ink);
+  --muted: var(--aes-muted);
+  --accent: var(--aes-rubric);
+  --track: var(--aes-subtle);
+  color-scheme: light;
+}
+:root[data-aes-palette][data-aes-mode="dark"],
+:root[data-theme="dark"][data-aes-palette][data-aes-mode="dark"],
+:root[data-theme="light"][data-aes-palette][data-aes-mode="dark"] {
+  color-scheme: dark;
+}
+:root[data-aes-palette],
+:root[data-aes-palette] body,
+:root[data-theme="dark"][data-aes-palette] body,
+:root[data-theme="light"][data-aes-palette] body {
+  background: var(--bg) !important;
+  background-color: var(--bg) !important;
+  color: var(--ink) !important;
+}
+
+/* Override fixed light/dark headers, cards, and base controls first */
+:root[data-theme="dark"][data-aes-palette] header,
+:root[data-theme="light"][data-aes-palette] header {
+  background: var(--aes-panel) !important;
+  border-bottom-color: var(--aes-border-strong) !important;
+}
+
+:root[data-theme="light"][data-aes-palette] .card,
+:root[data-theme="light"][data-aes-palette] .ship-card {
+  background: var(--aes-card) !important;
+  border-color: var(--aes-border-soft) !important;
+}
+
+:root[data-theme="light"][data-aes-palette] .title,
+:root[data-theme="light"][data-aes-palette] h1,
+:root[data-theme="light"][data-aes-palette] h2,
+:root[data-theme="light"][data-aes-palette] select,
+:root[data-theme="light"][data-aes-palette] input {
+  color: var(--aes-ink) !important;
+}
+
+:root[data-theme="light"][data-aes-palette] button:not(.cursus-fab-btn):not(.cursus-fab-pop-item):not(.aes-btn):not(.open):not(.pri):not(.on):not(.is-active):not([aria-pressed="true"]):not([aria-selected="true"]),
+:root[data-theme="light"][data-aes-palette] select {
+  background: var(--aes-panel) !important;
+  color: var(--aes-ink) !important;
+  border-color: var(--aes-border-soft) !important;
+}
+
+:root[data-theme="light"][data-aes-palette] button:not(.cursus-fab-btn):not(.cursus-fab-pop-item):not(.aes-btn).active,
+:root[data-theme="light"][data-aes-palette] button:not(.cursus-fab-btn):not(.cursus-fab-pop-item):not(.aes-btn):hover {
+  background: var(--aes-accent) !important;
+  border-color: var(--aes-accent) !important;
+  color: var(--aes-accent-ink) !important;
+}
+
+/* Override fixed dark/light primary buttons, tabs, and FABs (placed last to win cascade) */
+:root[data-aes-palette] .open:not(.alt),
+:root[data-theme="dark"][data-aes-palette] .open:not(.alt),
+:root[data-theme="light"][data-aes-palette] .open:not(.alt),
+:root[data-aes-palette] .tab-btn.is-active,
+:root[data-theme="dark"][data-aes-palette] .tab-btn.is-active,
+:root[data-theme="light"][data-aes-palette] .tab-btn.is-active,
+:root[data-aes-palette] .k-btn.pri,
+:root[data-theme="dark"][data-aes-palette] .k-btn.pri,
+:root[data-theme="light"][data-aes-palette] .k-btn.pri,
+:root[data-aes-palette] .k-btn.on,
+:root[data-theme="dark"][data-aes-palette] .k-btn.on,
+:root[data-theme="light"][data-aes-palette] .k-btn.on,
+:root[data-aes-palette] .k-chip.on,
+:root[data-theme="dark"][data-aes-palette] .k-chip.on,
+:root[data-theme="light"][data-aes-palette] .k-chip.on,
+:root[data-aes-palette] .k-btn[aria-pressed="true"],
+:root[data-theme="dark"][data-aes-palette] .k-btn[aria-pressed="true"],
+:root[data-theme="light"][data-aes-palette] .k-btn[aria-pressed="true"],
+:root[data-aes-palette] .k-chip[aria-pressed="true"],
+:root[data-theme="dark"][data-aes-palette] .k-chip[aria-pressed="true"],
+:root[data-theme="light"][data-aes-palette] .k-chip[aria-pressed="true"],
+:root[data-aes-palette] .btn.pri,
+:root[data-theme="dark"][data-aes-palette] .btn.pri,
+:root[data-theme="light"][data-aes-palette] .btn.pri,
+:root[data-aes-palette] .btn.on,
+:root[data-theme="dark"][data-aes-palette] .btn.on,
+:root[data-theme="light"][data-aes-palette] .btn.on,
+:root[data-aes-palette] .chip.on,
+:root[data-theme="dark"][data-aes-palette] .chip.on,
+:root[data-theme="light"][data-aes-palette] .chip.on,
+:root[data-aes-palette] .btn[aria-pressed="true"],
+:root[data-theme="dark"][data-aes-palette] .btn[aria-pressed="true"],
+:root[data-theme="light"][data-aes-palette] .btn[aria-pressed="true"],
+:root[data-aes-palette] .chip[aria-pressed="true"],
+:root[data-theme="dark"][data-aes-palette] .chip[aria-pressed="true"],
+:root[data-theme="light"][data-aes-palette] .chip[aria-pressed="true"],
+:root[data-aes-palette] .cursus-fab-top,
+:root[data-theme="dark"][data-aes-palette] .cursus-fab-top,
+:root[data-theme="light"][data-aes-palette] .cursus-fab-top,
+:root[data-aes-palette] .cursus-fab-menu[aria-expanded="true"],
+:root[data-theme="dark"][data-aes-palette] .cursus-fab-menu[aria-expanded="true"],
+:root[data-theme="light"][data-aes-palette] .cursus-fab-menu[aria-expanded="true"] {
+  background: var(--aes-accent) !important;
+  border-color: var(--aes-accent) !important;
+  color: var(--aes-accent-ink) !important;
+}
+
+:root[data-aes-palette] .open:not(.alt):hover,
+:root[data-theme="dark"][data-aes-palette] .open:not(.alt):hover,
+:root[data-theme="light"][data-aes-palette] .open:not(.alt):hover,
+:root[data-aes-palette] .k-btn.pri:hover,
+:root[data-theme="dark"][data-aes-palette] .k-btn.pri:hover,
+:root[data-theme="light"][data-aes-palette] .k-btn.pri:hover,
+:root[data-aes-palette] .btn.pri:hover,
+:root[data-theme="dark"][data-aes-palette] .btn.pri:hover,
+:root[data-theme="light"][data-aes-palette] .btn.pri:hover,
+:root[data-aes-palette] .cursus-fab-top:hover,
+:root[data-theme="dark"][data-aes-palette] .cursus-fab-top:hover,
+:root[data-theme="light"][data-aes-palette] .cursus-fab-top:hover {
+  background: var(--aes-accent) !important;
+  border-color: var(--aes-accent) !important;
+  color: var(--aes-accent-ink) !important;
+  filter: brightness(1.08);
+}
+
+:root[data-aes-palette] .cursus-fab-menu,
+:root[data-theme="dark"][data-aes-palette] .cursus-fab-menu,
+:root[data-theme="light"][data-aes-palette] .cursus-fab-menu,
+:root[data-aes-palette] .cursus-fab-popover,
+:root[data-theme="dark"][data-aes-palette] .cursus-fab-popover,
+:root[data-theme="light"][data-aes-palette] .cursus-fab-popover {
+  background: var(--aes-panel) !important;
+  color: var(--aes-ink) !important;
+  border-color: var(--aes-border-strong) !important;
+}
+
+/* Independent Font Slots:
+   - Display: h1 / --fraktur only
+   - Body: prose & body copy (keeps UI controls on native/UI font)
+   - UI: controls, tabs, chips, labels ONLY (never mutates --sans so Logic body text stays untouched) */
+:root[data-aes-font-display] { --fraktur: var(--aes-font-display); }
+:root[data-aes-font-display] h1 { font-family: var(--fraktur) !important; }
+
+:root[data-aes-font-body] { --serif: var(--aes-font-body); }
+:root[data-aes-font-body] body,
+:root[data-aes-font-body] .lg,
+:root[data-aes-font-body] .lg p,
+:root[data-aes-font-body] .lg li,
+:root[data-aes-font-body] .k-read,
+:root[data-aes-font-body] .k-ebody,
+:root[data-aes-font-body] .k-kv,
+:root[data-aes-font-body] .k-kdd,
+:root[data-aes-font-body] .k-note,
+:root[data-aes-font-body] .k-sub,
+:root[data-aes-font-body] .k-vfb,
+:root[data-aes-font-body] .card-desc,
+:root[data-aes-font-body] blockquote,
+:root[data-aes-font-body] article,
+:root[data-aes-font-body] main p {
+  font-family: var(--aes-font-body) !important;
+}
+:root[data-aes-font-body]:not([data-aes-font-ui]) button,
+:root[data-aes-font-body]:not([data-aes-font-ui]) input,
+:root[data-aes-font-body]:not([data-aes-font-ui]) select,
+:root[data-aes-font-body]:not([data-aes-font-ui]) textarea {
+  font-family: var(--sans);
+}
+
+:root[data-aes-font-ui] button,
+:root[data-aes-font-ui] input,
+:root[data-aes-font-ui] select,
+:root[data-aes-font-ui] textarea,
+:root[data-aes-font-ui] label,
+:root[data-aes-font-ui] .tab-btn,
+:root[data-aes-font-ui] .open,
+:root[data-aes-font-ui] .btn,
+:root[data-aes-font-ui] .chip,
+:root[data-aes-font-ui] .k-btn,
+:root[data-aes-font-ui] .k-chip,
+:root[data-aes-font-ui] .k-hdr-toggle,
+:root[data-aes-font-ui] .k-tab-select,
+:root[data-aes-font-ui] .k-tabs button,
+:root[data-aes-font-ui] .k-tag,
+:root[data-aes-font-ui] .k-verif,
+:root[data-aes-font-ui] .k-legend,
+:root[data-aes-font-ui] .k-logmeta,
+:root[data-aes-font-ui] .k-dstat,
+:root[data-aes-font-ui] .k-rmark,
+:root[data-aes-font-ui] .lg .toggles button,
+:root[data-aes-font-ui] .lg .tabs button,
+:root[data-aes-font-ui] .lg .catchip,
+:root[data-aes-font-ui] .lg .pechips,
+:root[data-aes-font-ui] .lg .rel,
+:root[data-aes-font-ui] .lg .verif,
+:root[data-aes-font-ui] .lg .tname,
+:root[data-aes-font-ui] .lg details.la summary,
+:root[data-aes-font-ui] .lg .cite,
+:root[data-aes-font-ui] .lg .row .k,
+:root[data-aes-font-ui] .lg .row .col h4,
+:root[data-aes-font-ui] .cursus-fab-btn,
+:root[data-aes-font-ui] .cursus-fab-pop-item {
+  font-family: var(--aes-font-ui) !important;
+}
+
+/* Independent Size & Line-Height Overrides:
+   Dashboard (index.html) and Logic (pages/logic.html) scale via rem on :root/body.
+   Default is Native (unset), so compact dashboard layout never shifts unless adjusted. */
+:root[data-aes-size] {
+  font-size: var(--aes-body-size) !important;
+}
+:root[data-aes-size] body,
+:root[data-aes-size] .lg,
+:root[data-aes-size] .k-read,
+:root[data-aes-size] .card-desc {
+  font-size: var(--aes-body-size) !important;
+}
+:root[data-aes-lh] body,
+:root[data-aes-lh] .lg,
+:root[data-aes-lh] .lg p,
+:root[data-aes-lh] .lg li,
+:root[data-aes-lh] .k-read,
+:root[data-aes-lh] .k-ebody,
+:root[data-aes-lh] .k-kv,
+:root[data-aes-lh] .k-kdd,
+:root[data-aes-lh] .k-note,
+:root[data-aes-lh] .k-sub,
+:root[data-aes-lh] .k-vfb,
+:root[data-aes-lh] .card-desc,
+:root[data-aes-lh] p,
+:root[data-aes-lh] li,
+:root[data-aes-lh] blockquote {
+  line-height: var(--aes-body-lh) !important;
+}
