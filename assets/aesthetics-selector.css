@@ -1,0 +1,280 @@
+/* ============================================================================
+   Hugon's Cursus Tracker — Pre-1955 Liturgical & Ambient Aesthetics Selector
+   Drop-in stylesheet: maps 33 pre-1955 palettes (60-30-10) and 16 additional
+   font pairings onto Cursus's Rubricated Liturgical Printing tokens without
+   altering native defaults, sync.js, or Hugon_s_Cursus_Tracker.html.
+   ============================================================================ */
+
+/* Floating, Collapsible 60-30-10 Aesthetics Bar (cx) */
+#cx-aes-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 9990;
+  font-family: var(--aes-ui-font, "Cabin", "IBM Plex Sans", system-ui, -apple-system, sans-serif);
+  font-size: 13px;
+  color: var(--aes-bar-ink, #f2ece0);
+  background: var(--aes-bar-bg, rgba(24, 21, 17, 0.92));
+  border-bottom: 1px solid var(--aes-bar-border, rgba(220, 192, 130, 0.28));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+#cx-aes-bar.is-collapsed {
+  left: auto;
+  right: 14px;
+  top: 12px;
+  width: auto;
+  border: 1px solid var(--aes-bar-border, rgba(220, 192, 130, 0.34));
+  border-radius: 999px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+#cx-aes-bar .aes-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 10px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#cx-aes-bar.is-collapsed .aes-inner {
+  padding: 5px 10px;
+  gap: 0;
+}
+
+#cx-aes-bar .aes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#cx-aes-bar .aes-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--aes-bar-accent, #e0bd70);
+}
+
+#cx-aes-bar.is-collapsed .aes-brand-text,
+#cx-aes-bar.is-collapsed .aes-body,
+#cx-aes-bar.is-collapsed .aes-mode-group,
+#cx-aes-bar.is-collapsed .aes-reset-btn {
+  display: none !important;
+}
+
+#cx-aes-bar .aes-swatch-603010 {
+  display: inline-flex;
+  align-items: center;
+  width: 68px;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--aes-bar-border, rgba(220, 192, 130, 0.35));
+  background: var(--aes-bar-page, #181612);
+}
+
+#cx-aes-bar .aes-swatch-603010 span {
+  display: block;
+  height: 100%;
+}
+
+#cx-aes-bar .aes-sw-60 { width: 60%; background: var(--aes-sw-60, #181612); }
+#cx-aes-bar .aes-sw-30 { width: 30%; background: var(--aes-sw-30, #2b2720); }
+#cx-aes-bar .aes-sw-10 { width: 10%; background: var(--aes-sw-10, #d45a4c); }
+
+#cx-aes-bar .aes-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+#cx-aes-bar .aes-mode-group {
+  display: inline-flex;
+  border: 1px solid var(--aes-bar-border, rgba(220, 192, 130, 0.3));
+  border-radius: 999px;
+  padding: 2px;
+  background: rgba(128, 128, 128, 0.08);
+}
+
+#cx-aes-bar .aes-btn {
+  appearance: none;
+  border: 1px solid var(--aes-bar-border, rgba(220, 192, 130, 0.32));
+  background: transparent;
+  color: var(--aes-bar-ink, #f2ece0);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  line-height: 1.3;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+#cx-aes-bar .aes-btn:hover {
+  border-color: var(--aes-bar-accent, #e0bd70);
+}
+
+#cx-aes-bar .aes-mode-btn {
+  border: 0;
+  padding: 3px 10px;
+}
+
+#cx-aes-bar .aes-mode-btn.is-active {
+  background: var(--aes-bar-accent, #e0bd70);
+  color: var(--aes-bar-accent-ink, #181612);
+  font-weight: 600;
+}
+
+#cx-aes-bar .aes-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--aes-bar-border, rgba(220, 192, 130, 0.2));
+}
+
+#cx-aes-bar .aes-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px 12px;
+  align-items: end;
+}
+
+#cx-aes-bar .aes-row-fine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+#cx-aes-bar .aes-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+#cx-aes-bar .aes-field-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+#cx-aes-bar label {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.78;
+}
+
+#cx-aes-bar select {
+  width: 100%;
+  max-width: 100%;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--aes-bar-ink, #f2ece0);
+  background: var(--aes-bar-card, #26221c);
+  border: 1px solid var(--aes-bar-border, rgba(220, 192, 130, 0.3));
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+
+#cx-aes-bar .aes-field-inline select {
+  width: auto;
+  max-width: 190px;
+  padding: 3px 7px;
+  font-size: 12px;
+}
+
+#cx-aes-bar input[type="range"] {
+  width: 78px;
+  accent-color: var(--aes-bar-accent, #e0bd70);
+}
+
+#cx-aes-bar .aes-note {
+  font-size: 11.5px;
+  opacity: 0.82;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 680px) {
+  #cx-aes-bar .aes-inner { padding: 8px 12px; }
+  #cx-aes-bar .aes-row { grid-template-columns: 1fr; }
+  #cx-aes-bar .aes-note { white-space: normal; }
+}
+
+/* Color overrides: active ONLY when a non-default palette is selected */
+:root[data-aes-palette] {
+  --bg: var(--aes-page);
+  --panel: var(--aes-panel);
+  --tint: var(--aes-card);
+  --ink: var(--aes-ink);
+  --mute: var(--aes-muted);
+  --line: var(--aes-border-soft);
+  --rubric: var(--aes-rubric);
+  --rubric-hover: var(--aes-accent);
+  --rubric-soft: var(--aes-border-strong);
+  --rubric-bg: var(--aes-subtle);
+  --gilt: var(--aes-accent);
+  --gilt-bg: var(--aes-accent-soft);
+  --gold: var(--aes-rubric);
+  --cyan: var(--aes-accent);
+  --card: var(--aes-card);
+  --surface: var(--aes-panel);
+  --border: var(--aes-border-soft);
+  --text: var(--aes-ink);
+  --muted: var(--aes-muted);
+  --accent: var(--aes-rubric);
+  --track: var(--aes-subtle);
+}
+
+:root[data-aes-palette] body {
+  background-color: var(--bg) !important;
+  color: var(--ink) !important;
+}
+
+/* Typography overrides: active ONLY when a non-default font pairing/face is selected */
+:root[data-aes-font] {
+  --fraktur: var(--aes-font-display);
+  --serif: var(--aes-font-body);
+  --sans: var(--aes-font-ui);
+}
+
+:root[data-aes-font] body {
+  font-family: var(--serif) !important;
+  font-size: var(--aes-body-size, 18px);
+  line-height: var(--aes-body-lh, 1.72);
+}
+
+:root[data-aes-font] h1 {
+  font-family: var(--fraktur) !important;
+}
+
+:root[data-aes-font] h2,
+:root[data-aes-font] h3,
+:root[data-aes-font] h4 {
+  font-family: var(--serif) !important;
+}
+
+:root[data-aes-font] button,
+:root[data-aes-font] input,
+:root[data-aes-font] select,
+:root[data-aes-font] textarea {
+  font-family: var(--sans) !important;
+}
