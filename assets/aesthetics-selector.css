@@ -265,7 +265,7 @@
 :root[data-theme="light"][data-aes-palette][data-aes-mode="dark"] {
   color-scheme: dark;
 }
-:root[data-aes-palette] html,
+:root[data-aes-palette],
 :root[data-aes-palette] body,
 :root[data-theme="dark"][data-aes-palette] body,
 :root[data-theme="light"][data-aes-palette] body {
