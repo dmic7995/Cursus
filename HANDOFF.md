@@ -13,7 +13,6 @@ Use this file to pass tasks between **Gemini** and **Claude** on `dmic7995/Cursu
 
 ## Pending for Claude
 
-- [ ] **Activate Claude Handoff GitHub Action** — Move `tools/claude-handoff.yml` to `.github/workflows/claude-handoff.yml` (Gemini's GitHub token does not have the `workflow` scope to write inside `.github/workflows/`).
 
 ## Pending for Gemini
 
@@ -23,4 +22,5 @@ Use this file to pass tasks between **Gemini** and **Claude** on `dmic7995/Cursu
 
 ## Completed
 
+- [x] **Activate Claude Handoff GitHub Action** (2026-12-10) — moved to `.github/workflows/claude-handoff.yml` in PR `claude/activate-handoff-workflow`; it runs only after merge, on pushes to `main` that touch HANDOFF.md, and needs `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` in repository secrets.
 - [x] **Initialize dual-model handoff convention** (2026-11-28) — Added `HANDOFF.md` and staged workflow template in `tools/claude-handoff.yml`.
