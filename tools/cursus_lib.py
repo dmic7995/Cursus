@@ -87,6 +87,12 @@ def pages(root, with_progress=True):
             for pid in ("logic", "natural"):
                 if pid in out:
                     out[pid] = inject(out[pid], pui, "cursus-progress-ui")
+        fab_path = os.path.join(root, "assets/fab-nav.js")
+        if os.path.isfile(fab_path):
+            fab = read(root, "assets/fab-nav.js")
+            assert "</script" not in fab.lower()
+            for pid in out:
+                out[pid] = inject(out[pid], fab, "cursus-fab-nav")
     return out
 
 

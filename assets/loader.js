@@ -97,13 +97,14 @@
   var transP=get("assets/transitions.js").catch(function(){ return ""; });
   var perfP=get("assets/perf-3d.js").catch(function(){ return ""; });
   var progUiP=get("assets/cursus-progress-ui.js").catch(function(){ return ""; });
+  var fabNavP=get("assets/fab-nav.js").catch(function(){ return ""; });
   get("assets/manifest.json").then(function(t){
     var man=JSON.parse(t), pages=man.pages, prog=man.progress||{}, failed=[];
-    return Promise.all([transP,perfP,progUiP].concat(Object.keys(pages).map(function(id){
+    return Promise.all([transP,perfP,progUiP,fabNavP].concat(Object.keys(pages).map(function(id){
       return get(pages[id]).then(function(html){ window.__CURSUS_TPL[id]=html; return prog[id]?seed(id,prog[id]):null; },
         function(e){ failed.push(id); if(window.console) console.error("[cursus]",e); });
     }))).then(function(res){
-      var trans=res[0], perf=res[1], progUi=res[2];
+      var trans=res[0], perf=res[1], progUi=res[2], fabNav=res[3];
       if(trans){
         mountTransitions(trans);
         Object.keys(pages).forEach(function(id){
@@ -118,6 +119,11 @@
       if(progUi){
         ["logic","natural"].forEach(function(id){
           if(window.__CURSUS_TPL[id]) window.__CURSUS_TPL[id]=inject(window.__CURSUS_TPL[id],progUi,"cursus-progress-ui");
+        });
+      }
+      if(fabNav){
+        Object.keys(pages).forEach(function(id){
+          if(window.__CURSUS_TPL[id]) window.__CURSUS_TPL[id]=inject(window.__CURSUS_TPL[id],fabNav,"cursus-fab-nav");
         });
       }
       return failed;

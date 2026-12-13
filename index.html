@@ -37,7 +37,7 @@ body{
   -webkit-text-size-adjust:100%;
   transition:background-color .28s var(--ease),color .28s var(--ease);
 }
-body.in-room{height:100vh;height:100dvh;overflow:hidden}
+body.in-room.room-viewport{height:100vh;height:100dvh;overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--rubric);outline-offset:2px}
 
@@ -116,18 +116,11 @@ h1 i{font-style:normal;color:var(--rubric)}
 .foot{font:400 .86rem var(--serif);color:var(--mute);border-top:1px solid var(--line);padding-top:12px;margin:0}
 
 /* ---------- reading a tracker (GPU-composited floating bar: never resizes iframe mid-scroll) ---------- */
-#room{position:relative;height:100%;height:100dvh;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
-.bar{
-  position:absolute;top:0;left:0;right:0;z-index:30;
-  display:flex;align-items:center;gap:.55rem;background:var(--panel);
-  border-bottom:2px solid var(--rubric);
-  padding-block:6px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));
-  min-height:48px;
-  transform:translate3d(0,0,0);opacity:1;will-change:transform,opacity;
-  transition:transform .26s var(--ease),opacity .22s var(--ease),background-color .28s var(--ease);
-}
-#room.bar-hidden .bar{transform:translate3d(0,-105%,0);opacity:0;pointer-events:none}
-#room.room-cosmos .stage iframe{top:48px;height:calc(100% - 48px)}
+#room{position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg)}
+#room.room-viewport{height:100vh;height:100dvh;overflow:hidden}
+.bar{display:none!important}
+.dtabs{display:none!important}
+#theme-toggle-desk{display:none!important}
 .back{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rubric-soft);background:var(--bg);color:var(--ink);border-radius:2px;padding:.28rem .72rem;min-height:34px;font:500 .84rem var(--sans);transition:border-color .18s var(--ease),color .18s var(--ease),background-color .18s var(--ease),transform .18s var(--ease)}
 .back:hover{border-color:var(--rubric);color:var(--rubric);background:var(--rubric-bg);transform:translateX(-2px)}
 .back svg{width:14px;height:14px;color:var(--rubric)}
@@ -137,8 +130,9 @@ h1 i{font-style:normal;color:var(--rubric)}
 .swap button{flex:none;border:1px solid var(--line);background:transparent;border-radius:2px;padding:4px 10px;font:500 .78rem var(--sans);color:var(--mute);white-space:nowrap;transition:border-color .18s var(--ease),color .18s var(--ease),background-color .18s var(--ease),transform .18s var(--ease)}
 .swap button:hover{border-color:var(--rubric);color:var(--rubric);background:var(--rubric-bg);transform:translateY(-1px)}
 .swap button[aria-current="page"]{display:none}
-.stage{flex:1;position:relative;min-height:0}
-.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+.stage{flex:1;position:relative;min-height:0;width:100%}
+.stage iframe{display:block;width:100%;min-height:100vh;min-height:100dvh;border:0;background:var(--bg)}
+#room.room-viewport .stage iframe{position:absolute;inset:0;width:100%;height:100%;min-height:0}
 .loading{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute);font:italic 1rem var(--serif);pointer-events:none;z-index:2;transition:opacity .25s var(--ease)}
 .loading.interactive{pointer-events:auto;background:var(--bg)}
 
@@ -211,8 +205,11 @@ mark{background:var(--rubric-bg);color:var(--rubric);padding:0 2px;border-radius
   z-index:95;
   display:flex;align-items:center;gap:10px;
 }
-body.in-room > .cursus-fab-dock,
-body.in-room > .cursus-fab-popover{display:none!important}
+body.room-cosmos #desk-fab-top{display:none!important}
+.cursus-fab-pop-sep{height:1px;background:var(--line);margin:6px 4px}
+.cursus-fab-pop-theme{width:100%;display:flex;align-items:center;gap:8px;text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:500 .82rem var(--sans);cursor:pointer;margin-top:4px;transition:border-color .15s ease,color .15s ease,background-color .15s ease}
+.cursus-fab-pop-theme:hover{border-color:var(--rubric);color:var(--rubric);background:var(--rubric-bg)}
+.cursus-fab-pop-theme svg{width:15px;height:15px;flex:none;color:var(--rubric)}
 .cursus-fab-btn{
   width:46px;height:46px;border-radius:50%;padding:0;margin:0;
   display:inline-flex;align-items:center;justify-content:center;
@@ -270,7 +267,7 @@ body.in-room > .cursus-fab-popover{display:none!important}
   right:max(16px,env(safe-area-inset-right,16px));
   bottom:calc(max(18px,env(safe-area-inset-bottom,18px)) + 56px);
   z-index:96;
-  min-width:210px;max-width:min(290px,calc(100vw - 32px));max-height:60vh;overflow-y:auto;
+  min-width:210px;max-width:min(290px,calc(100vw - 32px));max-height:min(76vh,560px);overflow-y:auto;overscroll-behavior:contain;
   background:var(--panel,#fbf7ed);color:var(--ink,#22190f);
   border:1.5px solid var(--rubric,#a11a1e);border-radius:3px;
   box-shadow:inset 0 0 0 3px var(--panel,#fbf7ed),inset 0 0 0 4px var(--line,#d9cbae),0 12px 30px rgba(34,25,15,.22);
@@ -335,7 +332,7 @@ body.in-room > .cursus-fab-popover{display:none!important}
         </div>
         <button type="button" class="theme-btn" id="theme-toggle-desk" aria-label="Switch color theme" aria-pressed="false"></button>
       </div>
-      <p class="lede">Each volume keeps its own tracker, read alongside reservoir engineering. Open one to study; the return bar at the top brings you back here.</p>
+      <p class="lede">Each volume keeps its own tracker, read alongside reservoir engineering. Open one to study; the menu button at the bottom right switches pages, sections, and theme.</p>
       <div class="ornament-rule" aria-hidden="true">✠</div>
     </header>
     <div class="dtabs" role="tablist" aria-label="Dashboard">
@@ -370,9 +367,8 @@ body.in-room > .cursus-fab-popover{display:none!important}
   </div>
 </div>
 
-<div class="cursus-fab-popover" id="desk-fab-pop" role="menu" aria-label="Dashboard tabs">
-  <div class="cursus-fab-pop-head">✠ Dashboard Tabs</div>
-  <ul class="cursus-fab-pop-list" id="desk-fab-list"></ul>
+<div class="cursus-fab-popover" id="desk-fab-pop" role="menu" aria-label="Cursus navigation">
+  <div id="desk-fab-content"></div>
 </div>
 <div class="cursus-fab-dock" id="desk-fab-dock" aria-label="Quick navigation">
   <button type="button" class="cursus-fab-btn cursus-fab-menu" id="desk-fab-menu" aria-label="Open tabs menu" aria-expanded="false" aria-controls="desk-fab-pop" title="Tabs menu">
@@ -463,33 +459,92 @@ function replayAnim(el,cls){
   void el.offsetWidth;
   el.classList.add(cls);
 }
-(function initDeskFab(){
-  var pop=$("#desk-fab-pop"), list=$("#desk-fab-list"), menuBtn=$("#desk-fab-menu"), topBtn=$("#desk-fab-top");
-  if(!pop||!list||!menuBtn||!topBtn) return;
-  var items=[
-    {id:"t-vols",label:"Volumes"},
-    {id:"t-cosmos",label:"Cosmos Model"},
-    {id:"t-ships",label:"Ship Preview"},
-    {id:"t-refs",label:"Library referencing"}
-  ];
+var roomTabs={}, renderShellFab=function(){};
+(function initShellFab(){
+  var pop=$("#desk-fab-pop"), host=$("#desk-fab-content"), menuBtn=$("#desk-fab-menu"), topBtn=$("#desk-fab-top");
+  if(!pop||!host||!menuBtn||!topBtn) return;
   function closePop(){ pop.classList.remove("open"); menuBtn.setAttribute("aria-expanded","false"); }
+  function addHead(text){
+    var h=document.createElement("div");
+    h.className="cursus-fab-pop-head";
+    h.textContent=text;
+    host.appendChild(h);
+  }
+  function addSep(){
+    var s=document.createElement("div");
+    s.className="cursus-fab-pop-sep";
+    s.setAttribute("role","separator");
+    host.appendChild(s);
+  }
   function renderPop(){
-    list.innerHTML="";
-    items.forEach(function(it){
-      var src=$("#"+it.id);
-      var active=src&&src.getAttribute("aria-selected")==="true";
+    host.innerHTML="";
+    var curTabs=current&&roomTabs[current];
+    if(curTabs&&curTabs.items&&curTabs.items.length){
+      addHead("✠ "+(curTabs.title||"Sections"));
+      var ul1=document.createElement("ul");
+      ul1.className="cursus-fab-pop-list";
+      curTabs.items.forEach(function(it){
+        var li=document.createElement("li");
+        var b=document.createElement("button");
+        b.type="button";
+        b.className="cursus-fab-pop-item"+(it.active?" active":"");
+        b.innerHTML='<span class="cursus-fab-pop-dot" aria-hidden="true"></span><span></span>';
+        b.lastChild.textContent=it.label;
+        b.addEventListener("click",function(){
+          closePop();
+          var f=frames[current];
+          if(f&&f.contentWindow){
+            try{ f.contentWindow.postMessage({__cursus:1,op:"select-tab",value:it.value},"*"); }catch(e){}
+          }
+          window.scrollTo({top:0,behavior:"smooth"});
+        });
+        li.appendChild(b); ul1.appendChild(li);
+      });
+      host.appendChild(ul1);
+      addSep();
+    }
+
+    addHead("✠ Cursus Pages");
+    var onRefs=!current&&$("#t-refs")&&$("#t-refs").getAttribute("aria-selected")==="true";
+    var navItems=[
+      {id:null, label:"Dashboard (Volumes)", active:!current&&!onRefs},
+      {id:"logic", label:"Logica", active:current==="logic"},
+      {id:"natural", label:"Philosophia Naturalis", active:current==="natural"},
+      {id:"cosmos", label:"Cosmos Model", active:current==="cosmos"},
+      {id:"ships", label:"Ship Preview", active:current==="ships"},
+      {id:"refs", label:"Library referencing", active:onRefs}
+    ];
+    var ul2=document.createElement("ul");
+    ul2.className="cursus-fab-pop-list";
+    navItems.forEach(function(it){
       var li=document.createElement("li");
       var b=document.createElement("button");
-      b.type="button"; b.className="cursus-fab-pop-item"+(active?" active":"");
-      b.innerHTML='<span class="cursus-fab-pop-dot" aria-hidden="true"></span><span>'+it.label+'</span>';
+      b.type="button";
+      b.className="cursus-fab-pop-item"+(it.active?" active":"");
+      b.innerHTML='<span class="cursus-fab-pop-dot" aria-hidden="true"></span><span></span>';
+      b.lastChild.textContent=it.label;
       b.addEventListener("click",function(){
         closePop();
-        if(src) src.click();
+        navigate(it.id);
         window.scrollTo({top:0,behavior:"smooth"});
       });
-      li.appendChild(b); list.appendChild(li);
+      li.appendChild(b); ul2.appendChild(li);
     });
+    host.appendChild(ul2);
+    addSep();
+
+    var tb=document.createElement("button");
+    tb.type="button";
+    tb.className="cursus-fab-pop-theme";
+    var isDark=(currentTheme==="dark");
+    tb.innerHTML=(isDark?SUN_SVG:MOON_SVG)+'<span>'+(isDark?"Switch to Light Mode":"Switch to Dark Mode")+'</span>';
+    tb.addEventListener("click",function(){
+      toggleTheme();
+      renderPop();
+    });
+    host.appendChild(tb);
   }
+  renderShellFab=function(){ if(pop.classList.contains("open")) renderPop(); };
   menuBtn.addEventListener("click",function(e){
     e.stopPropagation();
     var opening=!pop.classList.contains("open");
@@ -498,6 +553,10 @@ function replayAnim(el,cls){
   });
   topBtn.addEventListener("click",function(){
     closePop();
+    if(current==="ships"&&frames.ships&&frames.ships.contentWindow){
+      try{ frames.ships.contentWindow.postMessage({__cursus:1,op:"scroll-top"},"*"); }catch(e){}
+      return;
+    }
     window.scrollTo({top:0,behavior:"smooth"});
   });
   document.addEventListener("click",function(e){
@@ -576,6 +635,27 @@ window.addEventListener("message",function(ev){
   }
   if(m.op==="nav"){
     navigate(m.id||null);
+    return;
+  }
+  if(m.op==="toggle-theme"){
+    toggleTheme();
+    renderShellFab();
+    return;
+  }
+  if(m.op==="height"){
+    var hid=m.id||(volOf(ev.source)&&volOf(ev.source).id);
+    if(hid&&frames[hid]&&hid!=="cosmos"&&hid!=="ships"){
+      var h=Math.max(Math.ceil(Number(m.height)||0),window.innerHeight||0);
+      if(h>0) frames[hid].style.height=h+"px";
+    }
+    return;
+  }
+  if(m.op==="tabs"){
+    var tid=m.id||(volOf(ev.source)&&volOf(ev.source).id);
+    if(tid){
+      roomTabs[tid]={title:String(m.title||""),items:Array.isArray(m.items)?m.items:[]};
+      if(tid===current) renderShellFab();
+    }
     return;
   }
   if(m.op==="alive"){
@@ -784,8 +864,8 @@ function show(id){
   if(!v){
     if(current) read(current);
     current=null;
-    document.body.classList.remove("in-room");
-    $("#room").classList.remove("bar-hidden");
+    document.body.classList.remove("in-room","room-viewport","room-cosmos");
+    $("#room").classList.remove("bar-hidden","room-viewport","room-cosmos");
     $("#room").hidden=true; $("#room").style.display="none";
     $("#desk").hidden=false; $("#desk").style.display="";
     replayAnim($("#desk"),"anim-view");
@@ -796,8 +876,12 @@ function show(id){
   }
   current=v.id;
   var wasDesk=!$("#desk").hidden;
+  var isViewport=(v.id==="cosmos"||v.id==="ships");
   document.body.classList.add("in-room");
+  document.body.classList.toggle("room-viewport",isViewport);
+  document.body.classList.toggle("room-cosmos",v.id==="cosmos");
   $("#room").classList.remove("bar-hidden");
+  $("#room").classList.toggle("room-viewport",isViewport);
   $("#room").classList.toggle("room-cosmos",v.id==="cosmos");
   $("#desk").hidden=true; $("#desk").style.display="none";
   $("#room").hidden=false; $("#room").style.display="flex";
@@ -813,8 +897,7 @@ function show(id){
   });
   window.scrollTo(0,0);
   document.title=(v.fullTitle||v.la)+" · Hugon’s Cursus Tracker";
-  try{ if(f&&f.contentWindow) setTimeout(function(){ try{ f.contentWindow.dispatchEvent(new Event("resize")); }catch(e){} }, 80); }catch(e){}
-  setTimeout(function(){ var b=$("#back"); if(b) b.focus({preventScroll:true}); },0);
+  try{ if(f&&f.contentWindow) setTimeout(function(){ try{ f.contentWindow.dispatchEvent(new Event("resize")); f.contentWindow.postMessage({__cursus:1,op:"sync-nav"},"*"); }catch(e){} }, 80); }catch(e){}
 }
 $("#back").addEventListener("click",function(){
   navigate(null);
