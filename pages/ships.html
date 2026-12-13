@@ -17,12 +17,17 @@
       --cyan: #7cc4ff;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html {
+      font-size: clamp(15.5px, calc(13px + 0.30vw), 20px);
+      -webkit-text-size-adjust: 100%;
+    }
     html, body {
       background: radial-gradient(circle at 50% 10%, #0d162c 0%, #050812 72%);
       color: var(--text);
       font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       min-height: 100vh;
       overflow-x: hidden;
+      line-height: 1.54;
     }
     canvas#gl-canvas {
       position: fixed;
@@ -89,9 +94,10 @@
     main {
       position: relative;
       z-index: 2;
-      max-width: 1460px;
-      margin: 0 auto;
-      padding: 20px 24px 72px;
+      width: 100%;
+      max-width: none;
+      margin: 0;
+      padding: clamp(16px, 2vw, 28px) max(clamp(14px, 2vw, 36px), env(safe-area-inset-left, 0px)) 72px;
     }
     .section-head {
       display: flex;
@@ -105,18 +111,18 @@
     }
     .section-head h2 {
       font-family: Georgia, "Times New Roman", serif;
-      font-size: 17px;
+      font-size: 1.12rem;
       color: var(--gold);
       font-weight: 600;
     }
     .section-head span {
-      font-size: 11.5px;
+      font-size: 0.78rem;
       color: var(--muted);
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(292px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fill, minmax(clamp(290px, 22vw, 370px), 1fr));
+      gap: clamp(14px, 1.4vw, 22px);
     }
     .card {
       background: var(--card);
@@ -228,12 +234,12 @@
     }
     .card-title {
       font-family: Georgia, "Times New Roman", serif;
-      font-size: 15px;
+      font-size: 1rem;
       font-weight: 600;
       color: var(--text);
     }
     .card-cat {
-      font-size: 9.5px;
+      font-size: 0.64rem;
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: var(--gold);
@@ -242,14 +248,14 @@
       display: flex;
       flex-wrap: wrap;
       gap: 4px 10px;
-      font-size: 10.5px;
+      font-size: 0.72rem;
       color: var(--muted);
       font-variant-numeric: tabular-nums;
     }
     .card-meta strong { color: var(--text); font-weight: 600; }
     .card-desc {
-      font-size: 11.6px;
-      line-height: 1.45;
+      font-size: 0.80rem;
+      line-height: 1.54;
       color: var(--muted);
     }
     .sub-chips {
@@ -406,7 +412,7 @@
     }
     .workbench-backdrop.open { display: flex; }
     .workbench-dialog {
-      width: min(1080px, 100%);
+      width: min(94vw, 1560px);
       max-height: 92vh;
       overflow-y: auto;
       background: var(--panel, #1e1812);
@@ -414,7 +420,7 @@
       border: 1.5px solid var(--border);
       border-radius: 8px;
       display: grid;
-      grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.95fr);
+      grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.95fr);
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
     }
     @media (max-width: 860px) {

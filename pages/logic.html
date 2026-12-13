@@ -89,7 +89,7 @@ body.k-hdr-collapsed .k-sticky{padding:6px 0}
 body.k-hdr-collapsed .k-navrow{margin-top:0}
 </style>
 <style id="legacy">
-.lg .wrap{max-width:46rem;margin:0 auto;padding:1.5rem 1.15rem 4rem}
+.lg .wrap{width:100%;max-width:none;margin:0;padding:clamp(1.1rem,2vw,2rem) max(clamp(14px,2.2vw,44px),env(safe-area-inset-left,0px)) 4.5rem;transition:padding .24s ease}
 .lg .sans{font-family:var(--sans)}
 .lg h1{font-weight:400;font-size:clamp(1.9rem,6.5vw,2.9rem);line-height:1.1;margin:.4rem 0 .6rem;letter-spacing:-.01em}
 .lg h2{font-weight:600;font-size:1.35rem;line-height:1.25;margin:3rem 0 .75rem}
@@ -334,7 +334,7 @@ body.k-hdr-collapsed .k-navrow{margin-top:0}
 .lg .edl textarea[lang=la]{font-style:italic}
 .lg .warnbtn{border-color:var(--warn);color:var(--warn)}
 .lg .corr{margin:.35rem 0}
-.lg .wrap{max-width:46rem;margin:0 auto;padding:1.5rem 1.15rem 4rem}
+.lg .wrap{width:100%;max-width:none;margin:0;padding:clamp(1.1rem,2vw,2rem) max(clamp(14px,2.2vw,44px),env(safe-area-inset-left,0px)) 4.5rem;transition:padding .24s ease}
 .lg .sans{font-family:var(--sans)}
 .lg h1{font-weight:400;font-size:clamp(1.9rem,6.5vw,2.9rem);line-height:1.1;margin:.4rem 0 .6rem;letter-spacing:-.01em}
 .lg h2{font-weight:600;font-size:1.35rem;line-height:1.25;margin:3rem 0 .75rem}
@@ -433,11 +433,11 @@ body.k-hdr-collapsed .k-navrow{margin-top:0}
 .lg .gl .where{font:400 .88rem var(--sans);margin-top:.3rem}
 .lg .gl .where a{color:var(--construct);display:block;margin:.15rem 0}
 .lg .stop:target,.lg .stop.flash{background:var(--light-soft)}
-.lg{font-family:var(--serif);font-size:1.0625rem;line-height:1.6}
+.lg{font-family:var(--serif);font-size:1.06rem;line-height:1.66}
 </style>
 <style>
 /* ---------- shell (k- prefix keeps it apart from the page styles of the Triplex and Field-life tabs) ---------- */
-.k-wrap{max-width:880px;margin:0 auto;padding:0 14px 90px}
+.k-wrap{width:100%;max-width:none;margin:0;padding:0 max(clamp(14px,2.2vw,44px),env(safe-area-inset-left,0px)) 90px;transition:padding .24s ease}
 .k-top{padding:18px 0 6px}
 .k-top h1{font-family:var(--serif);font-weight:500;font-size:1.75rem;line-height:1.15;margin:0 0 4px}
 .k-sub{color:var(--mute);font-size:.9rem;margin:0}
@@ -684,7 +684,7 @@ body.editing .wrap{padding-bottom:9rem}
 body:not(.pages-on) .edtoggle{display:none}
 .edtoggle{font-family:var(--sans)!important}
 
-/*fit-logic*/html{font-size:clamp(15px,calc(13px + .42vw),20px);-webkit-text-size-adjust:100%;text-size-adjust:100%}html body{font-size:1rem}.k-ctl,.k-tbar{font-size:1rem}body .k-wrap{max-width:min(100%,72rem);padding-left:max(clamp(12px,2.6vw,44px),env(safe-area-inset-left,0px));padding-right:max(clamp(12px,2.6vw,44px),env(safe-area-inset-right,0px))}select,input,textarea{font-size:max(16px,1em)}
+/*fit-logic*/html{font-size:clamp(16px,calc(13.5px + .36vw),21.5px);-webkit-text-size-adjust:100%;text-size-adjust:100%}html body{font-size:1rem;line-height:1.58}.k-ctl,.k-tbar{font-size:1rem}body .k-wrap{max-width:none;width:100%;padding-left:max(clamp(14px,2.2vw,44px),env(safe-area-inset-left,0px));padding-right:max(clamp(14px,2.2vw,44px),env(safe-area-inset-right,0px))}.lg .wrap{max-width:none;width:100%;padding-left:max(clamp(14px,2.2vw,44px),env(safe-area-inset-left,0px));padding-right:max(clamp(14px,2.2vw,44px),env(safe-area-inset-right,0px))}.lg p,.lg li,.lg blockquote,.k-read,.k-ebody,.k-ebody p{line-height:1.64}.lg svg.pore,.lg .fig,.lg .chain{max-width:min(100%,52rem);margin-inline:auto}select,input,textarea{font-size:max(16px,1em)}@media (min-width:980px){.k-controls input[type=search]{flex:2 1 18rem}.lg .pos{grid-template-columns:repeat(auto-fit,minmax(22rem,1fr))}}@media (min-width:1100px){.lg .instrument{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:.75rem 1.8rem;align-items:start}.lg .instrument .toggles{grid-column:1/-1;margin-bottom:0}.lg .instrument .readout{margin-top:0}}
 
 /*lib*/.libref{margin:.35rem 0 .6rem}.libq{margin:.3rem 0;padding:.35rem .7rem;border-left:3px solid var(--crude);font-style:italic}.libpath{font-size:.78rem;color:var(--muted);overflow-wrap:anywhere}
 </style>
