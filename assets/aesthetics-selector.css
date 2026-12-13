@@ -34,9 +34,10 @@
 }
 
 #cx-aes-bar .aes-inner {
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 10px 16px;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 10px clamp(14px, 2vw, 30px);
   display: flex;
   flex-direction: column;
   gap: 8px;
