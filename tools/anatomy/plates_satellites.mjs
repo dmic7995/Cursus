@@ -7,10 +7,10 @@ export const SATELLITE_PLATES = {
   telescope(spec) {
     const P = fitWorld([[-96, -74, -46], [104, 74, 72]], { azimuth: 42, elevation: 28 });
     const B = createBuilder(P, {
-      mirror: [0, 0, 26],
-      tripod: [28, 0, 26],
-      shield: [0, 0, -18],
-      bus: [-20, 0, -28]
+      mirror: [0, 0, 68],
+      tripod: [78, 0, 68],
+      shield: [0, 0, -44],
+      bus: [-58, 0, -66]
     });
     B.datumPlinth({ x: -88, y: -64, w: 180, d: 128, r: 6 }, -44, "FIG 20 WEBB");
     // 4-layer kite sunshield membranes
@@ -39,9 +39,9 @@ export const SATELLITE_PLATES = {
   roman(spec) {
     const P = fitWorld([[-94, -74, -46], [100, 74, 58]], { azimuth: 42, elevation: 28 });
     const B = createBuilder(P, {
-      barrel: [16, 0, 14],
-      bus: [-24, 0, 0],
-      shield: [0, 0, -24]
+      barrel: [52, 0, 34],
+      bus: [-72, 0, 12],
+      shield: [0, 0, -66]
     });
     B.datumPlinth({ x: -84, y: -62, w: 172, d: 124, r: 6 }, -44, "FIG 21 ROMAN");
     // Ribbed cylindrical optical barrel + primary aperture
@@ -61,10 +61,10 @@ export const SATELLITE_PLATES = {
   helios(spec) {
     const P = fitWorld([[-98, -74, -46], [96, 74, 52]], { azimuth: 42, elevation: 28 });
     const B = createBuilder(P, {
-      tps: [28, 0, 0],
+      tps: [80, 0, 0],
       bus: [0, 0, 0],
-      arrays: [0, 26, 0],
-      fields: [-26, 0, 14]
+      arrays: { x: -10, y: 74, z: 0, mirrorY: true },
+      fields: [-74, 0, 32]
     });
     B.datumPlinth({ x: -88, y: -62, w: 176, d: 124, r: 6 }, -44, "FIG 22 HELIOS");
     // Hexagonal carbon-carbon TPS heat shield + 3 standoff struts
@@ -91,9 +91,9 @@ export const SATELLITE_PLATES = {
   kepler_craft(spec) {
     const P = fitWorld([[-90, -76, -46], [96, 76, 52]], { azimuth: 42, elevation: 28 });
     const B = createBuilder(P, {
-      barrel: [20, 0, 14],
-      bus: [-22, 0, 0],
-      wing: [0, 0, -24]
+      barrel: [58, 0, 36],
+      bus: [-68, 0, 10],
+      wing: [0, 0, -68]
     });
     B.datumPlinth({ x: -82, y: -64, w: 168, d: 128, r: 6 }, -44, "FIG 23 KEPLER");
     // Tapered Schmidt barrel + angled brass sunshade hood
@@ -114,9 +114,9 @@ export const SATELLITE_PLATES = {
     const P = fitWorld([[-112, -74, -56], [90, 82, 82]], { azimuth: 42, elevation: 28 });
     const B = createBuilder(P, {
       bus: [0, 0, 0],
-      dish: [0, 0, 28],
-      huygens: [0, 30, 0],
-      booms: [-28, 0, -14]
+      dish: [0, 0, 78],
+      huygens: [0, 82, 0],
+      booms: [-76, -24, -36]
     });
     B.datumPlinth({ x: -96, y: -64, w: 184, d: 136, r: 6 }, -54, "FIG 24 CASSINI");
     // Tall 12-sided Kapton spacecraft bus + aft engine bells
@@ -143,10 +143,10 @@ export const SATELLITE_PLATES = {
   relay(spec) {
     const P = fitWorld([[-116, -96, -42], [96, 96, 52]], { azimuth: 44, elevation: 30 });
     const B = createBuilder(P, {
-      dish: [26, 0, 0],
+      dish: [76, 0, 0],
       bus: [0, 0, 0],
-      wings: [0, 28, 0],
-      booms: [-28, 0, -12]
+      wings: { x: 0, y: 80, z: 0, mirrorY: true },
+      booms: [-80, 0, -32]
     });
     B.datumPlinth({ x: -104, y: -84, w: 196, d: 168, r: 6 }, -40, "FIG 25 VOYAGER");
     // Decagonal foil instrument bus
@@ -167,9 +167,9 @@ export const SATELLITE_PLATES = {
   probe(spec) {
     const P = fitWorld([[-112, -112, -40], [112, 112, 48]], { azimuth: 44, elevation: 34 });
     const B = createBuilder(P, {
-      hub: [0, 0, 24],
-      blades: [0, 20, 0],
-      mag: [26, 0, 8]
+      hub: [0, 0, 70],
+      blades: { radialXY: 68, z: 0 },
+      mag: [92, 0, 18]
     });
     B.datumPlinth({ x: -96, y: -96, w: 192, d: 192, r: 8 }, -38, "FIG 26 JUNO");
     // Armored octagonal Kapton vault hub + dorsal high-gain dish
@@ -188,9 +188,9 @@ export const SATELLITE_PLATES = {
   beacon(spec) {
     const P = fitWorld([[-66, -66, -72], [66, 66, 78]], { azimuth: 42, elevation: 26 });
     const B = createBuilder(P, {
-      spire: [0, 0, 18],
+      spire: { x: 0, y: 0, z: 54, mirrorZ: true },
       ring: [0, 0, 0],
-      antennas: [0, 0, 32]
+      antennas: { radialXY: 48, z: 74 }
     });
     B.datumPlinth({ x: -58, y: -58, w: 116, d: 116, r: 6 }, -68, "FIG 27 BEACON");
     // Faceted obsidian upper spire + lower Kapton power-cell cone

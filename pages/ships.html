@@ -147,11 +147,20 @@
       width: 100%;
       height: 214px;
       position: relative;
+      overflow: hidden;
       cursor: grab;
       touch-action: none;
       background: radial-gradient(circle at 50% 50%, rgba(35, 58, 102, 0.22), rgba(5, 8, 18, 0.55));
     }
     .viewport:active { cursor: grabbing; }
+    .vp-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
     .card[data-mode="anatomy"] .viewport { display: none; }
 
     .anatomy-stage {
@@ -546,8 +555,64 @@
       color: var(--muted);
       border-top: 1px solid var(--border);
       padding-top: 8px;
-      line-height: 1.45;
+      line-height: 1.48;
     }
+    .wb-dock {
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .wb-dock-title {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      font-weight: 600;
+    }
+    .wb-dock-zone {
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 10.6px;
+      line-height: 1.42;
+      color: var(--muted);
+    }
+    .wb-dock-zone strong { color: var(--text); font-weight: 600; }
+    .wb-dock-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 5px;
+    }
+    .wb-dock-link {
+      font-size: 9.8px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .wb-dock-link:hover {
+      border-color: var(--gold);
+      background: rgba(212, 174, 90, 0.16);
+    }
+    .wb-exp-btns {
+      display: flex;
+      gap: 4px;
+    }
+    .wb-exp-btn {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .wb-exp-btn:hover { color: var(--text); border-color: var(--gold); }
   </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -610,7 +675,6 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
 </style>
 </head>
 <body class="iso">
-  <canvas id="gl-canvas"></canvas>
   <header>
     <div class="title-wrap">
       <h1>Arbor Porphyriana Cosmos — Modular Fleet &amp; Technical Anatomy</h1>
@@ -655,9 +719,15 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
           <label for="wb-explode"><strong>Explode</strong></label>
           <input type="range" id="wb-explode" min="0" max="100" value="0" />
           <span id="wb-explode-pct">0%</span>
+          <div class="wb-exp-btns">
+            <button type="button" class="wb-exp-btn" data-exp-set="0">0%</button>
+            <button type="button" class="wb-exp-btn" data-exp-set="50">50%</button>
+            <button type="button" class="wb-exp-btn" data-exp-set="100">100%</button>
+          </div>
         </div>
         <div class="wb-specs" id="wb-specs"></div>
         <div class="wb-sub-list" id="wb-sub-list"></div>
+        <div class="wb-dock" id="wb-dock"></div>
         <div class="wb-lineage" id="wb-lineage"></div>
       </div>
     </div>
@@ -681,10 +751,13 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
       "@@CURSUS:raw:data/fleet/plates-satellites.json@@"
     );
 
-    const canvas = document.getElementById("gl-canvas");
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+    /* Single shared offscreen WebGL renderer — blits into each card's own local <canvas class="vp-canvas">
+       so 3D previews are 100% compositor-locked inside their viewing boxes with ZERO scroll lag/drift */
+    const offscreenCanvas = document.createElement("canvas");
+    const renderer = new THREE.WebGLRenderer({ canvas: offscreenCanvas, antialias: true, alpha: true, powerPreference: "high-performance" });
     const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    renderer.setPixelRatio(IS_IOS ? Math.min(window.devicePixelRatio || 1, 2.0) : Math.min(Math.max(window.devicePixelRatio || 1, 2.5), 3.5));
+    const TARGET_DPR = IS_IOS ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.min(window.devicePixelRatio || 1, 2.0);
+    renderer.setPixelRatio(1);
     const MAX_TEX = IS_IOS ? 1024 : Math.min(2048, renderer.capabilities.maxTextureSize || 2048);
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -727,15 +800,31 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
       spin: spin
     });
 
-    /* Apply explode fraction (0..1) smoothly to every .it group inside an Anatomy SVG */
-    function applyExplode(svgEl, share) {
+    /* Apply explode fraction (0..1) smoothly to every .it group inside an Anatomy SVG
+       and dynamically expand the SVG viewBox so dramatically separated parts never clip */
+    function applyExplode(svgEl, share, reachMult) {
       if (!svgEl) return;
+      const mult = reachMult || 1.35;
+      const s = Math.max(0, Math.min(1, share));
+      if (!svgEl.dataset.baseVb) svgEl.dataset.baseVb = svgEl.getAttribute("viewBox") || "0 0 640 370";
+      const base = svgEl.dataset.baseVb.split(/\s+/).map(Number);
+      if (base.length === 4) {
+        const padX = base[2] * 0.28 * s;
+        const padY = base[3] * 0.28 * s;
+        svgEl.setAttribute(
+          "viewBox",
+          (base[0] - padX).toFixed(1) + " " +
+          (base[1] - padY).toFixed(1) + " " +
+          (base[2] + padX * 2).toFixed(1) + " " +
+          (base[3] + padY * 2).toFixed(1)
+        );
+      }
       const items = svgEl.querySelectorAll(".it[data-ex]");
       for (let i = 0; i < items.length; i++) {
         const el = items[i];
-        const ex = parseFloat(el.dataset.ex || "0") * share;
-        const ey = parseFloat(el.dataset.ey || "0") * share;
-        el.style.transform = share > 0.001 ? ("translate(" + ex.toFixed(1) + "px, " + ey.toFixed(1) + "px)") : "";
+        const ex = parseFloat(el.dataset.ex || "0") * s * mult;
+        const ey = parseFloat(el.dataset.ey || "0") * s * mult;
+        el.style.transform = s > 0.001 ? ("translate(" + ex.toFixed(1) + "px, " + ey.toFixed(1) + "px)") : "";
       }
     }
 
@@ -784,7 +873,7 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
 
         card.innerHTML =
           '<div class="stage-wrap">' +
-            '<div class="viewport"><span class="vp-badge">' + it.badge + "</span></div>" +
+            '<div class="viewport"><canvas class="vp-canvas"></canvas><span class="vp-badge">' + it.badge + "</span></div>" +
             '<div class="anatomy-stage" data-anatomy-stage="' + it.id + '">' +
               '<span class="anatomy-corner tl">Fig ' + it.fig + "</span>" +
               plateSvg +
@@ -897,13 +986,16 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
 
         const maxDim = Math.max(0.05, size.length());
         const cam = new THREE.PerspectiveCamera(36, 1, 0.01, 50);
+        const vpCanvas = vp.querySelector(".vp-canvas");
+        const vpCtx = vpCanvas ? vpCanvas.getContext("2d") : null;
         const entry = {
-          card, vp, sc, cam, pivot,
+          card, vp, vpCanvas, vpCtx, sc, cam, pivot,
           yaw: 0.65, pitch: 0.34,
           dist: maxDim * 1.48,
           minDist: maxDim * 0.65,
           maxDist: maxDim * 3.5,
-          dragging: false, lx: 0, ly: 0
+          dragging: false, lx: 0, ly: 0,
+          visible: true, drawnOnce: false
         };
         scenes.push(entry);
 
@@ -936,6 +1028,7 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
     const wbReadout = document.getElementById("wb-readout");
     const wbSpecs = document.getElementById("wb-specs");
     const wbSubList = document.getElementById("wb-sub-list");
+    const wbDock = document.getElementById("wb-dock");
     const wbLineage = document.getElementById("wb-lineage");
     const wbExplode = document.getElementById("wb-explode");
     const wbExplodePct = document.getElementById("wb-explode-pct");
@@ -948,7 +1041,7 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
       wbFig.textContent = "Fig " + spec.fig;
       wbTr.textContent = spec.name;
       wbTitle.textContent = spec.name;
-      wbCls.textContent = spec.cls;
+      wbCls.textContent = spec.cls + (spec.berthClass ? " · Berth Class " + spec.berthClass : "");
       wbReadout.textContent = spec.lengthM + " m · " + spec.propulsion;
       wbSlot.innerHTML = ANATOMY_PLATES[spec.id] || "";
       wbExplode.value = "0";
@@ -961,6 +1054,58 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
         '<div class="wb-spec-item"><span>Crew</span><strong>' + spec.crew + "</strong></div>" +
         '<div class="wb-spec-item"><span>Gravity</span><strong>' + spec.gravity + "</strong></div>";
       wbLineage.innerHTML = "<strong>Propulsion:</strong> " + spec.propulsion + "<br><strong>Spatial Lineage:</strong> " + spec.lineage;
+
+      /* Render proportional Docking Zones (for Stations) or Compatible Stations (for Ships) */
+      wbDock.innerHTML = "";
+      if (spec.dockingZones && spec.dockingZones.length) {
+        wbDock.style.display = "flex";
+        wbDock.innerHTML = '<div class="wb-dock-title">Class-Rated Docking Zones</div>';
+        spec.dockingZones.forEach(z => {
+          const box = document.createElement("div");
+          box.className = "wb-dock-zone";
+          box.innerHTML =
+            "<strong>" + z.zone + "</strong> · Classes <strong>" + z.classes.join("/") + "</strong> (" + z.clearanceM + ")<br>" +
+            z.method;
+          const links = document.createElement("div");
+          links.className = "wb-dock-links";
+          z.ships.forEach(sid => {
+            const target = FLEET.BY_ID[sid];
+            if (!target) return;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "wb-dock-link";
+            btn.textContent = target.name + " (" + target.lengthM + " m)";
+            btn.addEventListener("click", () => openWorkbench(target));
+            links.appendChild(btn);
+          });
+          box.appendChild(links);
+          wbDock.appendChild(box);
+        });
+      } else if (spec.dockingProfile) {
+        wbDock.style.display = "flex";
+        wbDock.innerHTML = '<div class="wb-dock-title">Docking &amp; Station Fit (Class ' + spec.berthClass + ")</div>";
+        const box = document.createElement("div");
+        box.className = "wb-dock-zone";
+        box.innerHTML =
+          "<strong>Hardpoint:</strong> " + spec.dockingProfile.hardpoint + "<br>" +
+          spec.dockingProfile.fitNote;
+        const links = document.createElement("div");
+        links.className = "wb-dock-links";
+        spec.dockingProfile.compatibleStations.forEach(stid => {
+          const target = FLEET.BY_ID[stid];
+          if (!target) return;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "wb-dock-link";
+          btn.textContent = target.name + " (" + target.lengthM + " m)";
+          btn.addEventListener("click", () => openWorkbench(target));
+          links.appendChild(btn);
+        });
+        box.appendChild(links);
+        wbDock.appendChild(box);
+      } else {
+        wbDock.style.display = "none";
+      }
 
       wbSubList.innerHTML = "";
       spec.subsystems.forEach(sub => {
@@ -1009,10 +1154,14 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
       }
     }
 
-    wbExplode.addEventListener("input", () => {
-      const pct = Number(wbExplode.value);
+    function setWorkbenchExplode(pct) {
+      wbExplode.value = String(pct);
       wbExplodePct.textContent = pct + "%";
-      applyExplode(wbSlot.querySelector("svg"), pct / 100);
+      applyExplode(wbSlot.querySelector("svg"), pct / 100, 1.45);
+    }
+    wbExplode.addEventListener("input", () => setWorkbenchExplode(Number(wbExplode.value)));
+    document.querySelectorAll("[data-exp-set]").forEach(btn => {
+      btn.addEventListener("click", () => setWorkbenchExplode(Number(btn.dataset.expSet)));
     });
     function closeWorkbench() { wbBackdrop.classList.remove("open"); }
     document.getElementById("wb-close").addEventListener("click", closeWorkbench);
@@ -1057,31 +1206,46 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
       });
     });
 
-    function resize() {
-      const w = window.innerWidth, h = window.innerHeight;
-      if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) {
-        renderer.setSize(w, h, false);
-      }
+    /* Observe card visibility so only on-screen cards spend GPU time, while every card's
+       local <canvas class="vp-canvas"> remains 100% compositor-locked inside its viewport box */
+    if (typeof IntersectionObserver !== "undefined") {
+      const io = new IntersectionObserver(entries => {
+        for (let i = 0; i < entries.length; i++) {
+          const en = entries[i];
+          const found = scenes.find(s => s.card === en.target);
+          if (found) found.visible = en.isIntersecting;
+        }
+      }, { rootMargin: "160px 0px" });
+      scenes.forEach(s => { s.visible = false; io.observe(s.card); });
     }
 
+    let offW = 0, offH = 0;
     function tick() {
       requestAnimationFrame(tick);
-      resize();
-      animatedParts.forEach(p => { p.mesh.rotation[p.axis] += p.speed; });
-      const w = canvas.clientWidth, h = canvas.clientHeight;
-      renderer.setScissorTest(false);
-      renderer.clear();
       if (wbBackdrop.classList.contains("open")) return;
-      renderer.setScissorTest(true);
-
-      const hdrEl = document.querySelector("header");
-      const hdrBot = hdrEl ? hdrEl.getBoundingClientRect().bottom : 0;
+      animatedParts.forEach(p => { p.mesh.rotation[p.axis] += p.speed; });
 
       for (let i = 0; i < scenes.length; i++) {
         const s = scenes[i];
+        if (!s.vpCanvas || !s.vpCtx) continue;
         if (s.card.dataset.mode !== "3d" || s.card.classList.contains("is-hidden")) continue;
-        const rect = s.vp.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0 || rect.bottom < 0 || rect.top > h || rect.right < 0 || rect.left > w) continue;
+        if (!s.visible && s.drawnOnce) continue;
+
+        const cw = s.vp.clientWidth;
+        const ch = s.vp.clientHeight;
+        if (cw <= 0 || ch <= 0) continue;
+        const pw = Math.max(1, Math.round(cw * TARGET_DPR));
+        const ph = Math.max(1, Math.round(ch * TARGET_DPR));
+
+        if (s.vpCanvas.width !== pw || s.vpCanvas.height !== ph) {
+          s.vpCanvas.width = pw;
+          s.vpCanvas.height = ph;
+        }
+        if (offW !== cw || offH !== ch) {
+          offW = cw; offH = ch;
+          renderer.setSize(cw, ch, false);
+        }
+
         if (turntable && !s.dragging) s.yaw += 0.008;
         const cp = Math.cos(s.pitch), sp = Math.sin(s.pitch);
         s.cam.position.set(
@@ -1090,17 +1254,15 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
           Math.cos(s.yaw) * cp * s.dist
         );
         s.cam.lookAt(0, 0, 0);
-        s.cam.aspect = rect.width / rect.height;
+        s.cam.aspect = cw / ch;
         s.cam.updateProjectionMatrix();
 
-        const visTop = Math.max(rect.top, hdrBot);
-        const visBot = Math.min(rect.bottom, h);
-        if (visBot <= visTop) continue;
-        const left = rect.left;
-        const bottom = h - rect.bottom;
-        renderer.setViewport(left, bottom, rect.width, rect.height);
-        renderer.setScissor(left, h - visBot, rect.width, visBot - visTop);
+        renderer.setViewport(0, 0, cw, ch);
+        renderer.clear();
         renderer.render(s.sc, s.cam);
+        s.vpCtx.clearRect(0, 0, pw, ph);
+        s.vpCtx.drawImage(offscreenCanvas, 0, 0, pw, ph);
+        s.drawnOnce = true;
       }
     }
     tick();

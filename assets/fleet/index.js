@@ -10,7 +10,7 @@
     const M = root.CursusFleetMaterials.createMaterials(THREE, o);
     const P = root.CursusFleetParts.createParts(THREE, M, o);
     const ships = root.CursusFleetShips.createShipBuilders(THREE, M, P);
-    const stations = root.CursusFleetStations.createStationBuilders(THREE, M, P);
+    const stations = root.CursusFleetStations.createStationBuilders(THREE, M, P, ships.shipModel);
     const satellites = root.CursusFleetSatellites.createSatelliteBuilders(THREE, M, P);
 
     return {

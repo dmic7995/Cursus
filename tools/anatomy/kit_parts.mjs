@@ -19,10 +19,26 @@ export function createBuilder(P, explodeMap = {}) {
   const Ln = (d, style) => k.lineSvg(d, style);
   const Dots = (pts, style) => k.dotsSvg(pts, style);
 
-  // Compute screen-space explode delta for a piece
-  function explodeVec(piece) {
-    const v = explodeMap[piece];
-    if (!v || (v[0] === 0 && v[1] === 0 && v[2] === 0)) return [0, 0];
+  // Compute screen-space explode delta for a piece, supporting bilateral mirrorY, mirrorX, radial XY, or radial YZ
+  function explodeVec(piece, refPt) {
+    const spec = explodeMap[piece];
+    if (!spec) return [0, 0];
+    let v;
+    if (Array.isArray(spec)) {
+      v = spec;
+    } else if (spec.radialXY) {
+      const len = Math.hypot(refPt[0], refPt[1]) || 1;
+      v = [(refPt[0] / len) * spec.radialXY, (refPt[1] / len) * spec.radialXY, spec.z || 0];
+    } else if (spec.radialYZ) {
+      const len = Math.hypot(refPt[1], refPt[2]) || 1;
+      v = [spec.x || 0, (refPt[1] / len) * spec.radialYZ, (refPt[2] / len) * spec.radialYZ];
+    } else {
+      const sx = spec.mirrorX ? (refPt[0] < -1 ? -1 : 1) : 1;
+      const sy = spec.mirrorY ? (refPt[1] < -1 ? -1 : 1) : 1;
+      const sz = spec.mirrorZ ? (refPt[2] < -1 ? -1 : 1) : 1;
+      v = [(spec.x || 0) * sx, (spec.y || 0) * sy, (spec.z || 0) * sz];
+    }
+    if (v[0] === 0 && v[1] === 0 && v[2] === 0) return [0, 0];
     const o = at([0, 0, 0]);
     const t = at(v);
     return [+(t[0] - o[0]).toFixed(1), +(t[1] - o[1]).toFixed(1)];
@@ -31,7 +47,7 @@ export function createBuilder(P, explodeMap = {}) {
   function put(piece, refPt, svg, bias = 0) {
     pieces.add(piece);
     const key = G.dot3(refPt, V) + bias;
-    items.push({ piece, key, svg });
+    items.push({ piece, refPt, key, svg });
   }
 
   /* Datum inspection cradle & scale ruler beneath the vessel */
@@ -311,7 +327,7 @@ export function createBuilder(P, explodeMap = {}) {
   function renderSvg(label) {
     items.sort((a, b) => a.key - b.key);
     const body = items.map((it) => {
-      const [ex, ey] = explodeVec(it.piece);
+      const [ex, ey] = explodeVec(it.piece, it.refPt);
       return `<g class="it" data-piece="${it.piece}" data-ex="${ex}" data-ey="${ey}">${optimizeSvg(it.svg)}</g>`;
     });
     return k.figureSvg({ width: W, height: H, label, body });

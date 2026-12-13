@@ -1,7 +1,8 @@
 /* Cursus Fleet Canonical Specifications — Single Source of Truth
    Shared across Cosmos 3D Model (pages/cosmos.html), Fleet Preview (pages/ships.html),
    and Anatomy Isometric Technical Blueprint Plates (tools/anatomy/build_fleet_plates.mjs).
-   27 vessels: 8 Stations/Carriers/Gates, 11 Interplanetary Spacecraft, 8 NASA-Scaled Satellites. */
+   27 vessels: 8 Stations/Carriers/Gates, 11 Interplanetary Spacecraft, 8 NASA-Scaled Satellites.
+   Includes canonical Hull Berth Classes (S/M/L/XL) & Station Docking Zone clearance matrices. */
 (function (root) {
   "use strict";
 
@@ -9,12 +10,12 @@
     {
       cat: "station",
       title: "Large-Scale Docking, Carrier Ferry & Hyperjump Stations (8)",
-      sub: "Positioned outside planetary Roche Limits (d > 2.44 Rp) at Keplerian orbital speeds"
+      sub: "Positioned outside planetary Roche Limits (d > 2.44 Rp) with class-rated docking zones & slipways"
     },
     {
       cat: "ship",
       title: "Interplanetary Spacecraft Fleet (11)",
-      sub: "Modular torch, Hall-ion & orbital transfer craft scaled 0.023x to 0.140x along vis-viva trajectories"
+      sub: "Modular torch, Hall-ion & orbital transfer craft rated by berth class (S/M/L/XL) along vis-viva trajectories"
     },
     {
       cat: "satellite",
@@ -29,18 +30,22 @@
       id: "carrier", cat: "station", fig: "01",
       name: "Sovereign Fleet Carrier Ferry",
       cls: "Locomoting Catamaran Carrier",
-      badge: "Locomoting Station · 10x Built",
+      badge: "Locomoting Station · Berths S–M",
       scalePct: 100, accent: 0x7cc4ff,
       lengthM: 1420, massKt: 680, crew: "420 + 6 Tenders",
       propulsion: "4x Gimbaled Magnetic-Nozzle Fusion",
       gravity: "Thrust + Zero-G Flight Deck",
       lineage: "Homeworld Through-Deck Carrier / Orbital Torch Barge",
-      desc: "Twin-catamaran locomoting carrier-station ferrying between multi-directional term hubs with recessed through-deck landing bay, 6 berthed tenders, starboard command island, and quad capital thrusters.",
+      desc: "Twin-catamaran locomoting carrier-station ferrying between multi-directional term hubs with a 140 m internal through-deck bay for Class-S craft, 6 outboard magnetic mooring piers for Class S/M escorts & clippers, and a starboard command island.",
+      dockingZones: [
+        { zone: "Central Through-Deck Bay", classes: ["S"], ships: ["mote", "skiff", "lander_ferry"], clearanceM: "140 × 95 m", method: "Pressurized internal arresting runway & gantry rails" },
+        { zone: "6 Outboard Mooring Piers (3P / 3S)", classes: ["S", "M"], ships: ["skiff", "lander_ferry", "vesper", "caravel", "lancer"], clearanceM: "240 m berth pitch", method: "Umbilical grapple piers outside catamaran flanks" }
+      ],
       subsystems: [
         { id: "sponsons", label: "Twin Catamaran Hulls", spec: "Armored obsidian-titanium keels & Whipple prows" },
-        { id: "deck", label: "Through-Deck Bay", spec: "Pressurized runway, 5 brass gantry arches, approach strobes" },
+        { id: "deck", label: "Through-Deck Bay (Class S)", spec: "140 m pressurized runway, brass gantry arches & launch beacons" },
         { id: "island", label: "Command Island", spec: "Asymmetric bridge tower, cupola & phased-array dish" },
-        { id: "berths", label: "Outboard Piers (6)", spec: "6 umbilical docking piers with berthed skiff shuttles" },
+        { id: "berths", label: "Outboard Piers (Class S/M)", spec: "6 umbilical piers berthing tenders, corvettes & frigates" },
         { id: "drive", label: "Quad Torch Drives", spec: "4 gimbaled magnetic nozzles + articulated radiator wings" }
       ]
     },
@@ -48,126 +53,153 @@
       id: "hyperjump", cat: "station", fig: "02",
       name: "Hyperjump Relay Station",
       cls: "Inter-Subsystem Aperture Gate",
-      badge: "Inter-Subsystem Gate",
+      badge: "Inter-Subsystem Gate · Transit S–XL",
       scalePct: 100, accent: 0x5ee7ff,
       lengthM: 1850, massKt: 920, crew: "140 Gate Crew",
       propulsion: "Station-Keeping RCS + Flux Coils",
       gravity: "Zero-G Ring Operations",
       lineage: "Expanse Ring / Babylon 5 Jumpgate / Armillary Torus",
-      desc: "Large-scale inter-subsystem jump gate with 12-plate armored containment torus, 6 radial field-stabilizer pylons with plasma coils and solar wings, counter-rotating brass accelerator ring, and Cherenkov vortex.",
+      desc: "Large-scale inter-subsystem jump gate with a 1,050 m Cherenkov transit aperture sized for every fleet class through Class-XL capitals, 6 radial stabilizer pylons, counter-rotating brass accelerator ring, and twin outer service piers for Class S/M tenders.",
+      dockingZones: [
+        { zone: "Cherenkov Transit Aperture", classes: ["S", "M", "L", "XL"], ships: ["archon", "bastion", "galleon", "astrolabe", "ion_cruiser", "lancer", "vesper", "caravel", "lander_ferry", "skiff", "mote"], clearanceM: "1,050 m clear dia.", method: "Axial field-guided jump transit corridor" },
+        { zone: "Twin Outer Maintenance Piers", classes: ["S", "M"], ships: ["skiff", "lander_ferry", "mote", "ion_cruiser"], clearanceM: "210 m standoff", method: "External zero-G service clamps on accelerator rim" }
+      ],
       subsystems: [
         { id: "torus", label: "Containment Torus", spec: "Armored structural ring + 12 interlocking chevron plates" },
         { id: "pylons", label: "Stabilizer Pylons (6)", spec: "6 radial field towers with induction coils & solar wings" },
-        { id: "accel", label: "Astrolabe Accelerator", spec: "Counter-rotating brass inner ring + twin docking piers" },
-        { id: "aperture", label: "Cherenkov Aperture", spec: "Harmonic jump-vortex containment field & inner swirl" }
+        { id: "accel", label: "Accelerator & Service Piers", spec: "Counter-rotating brass ring + twin Class S/M tender berths" },
+        { id: "aperture", label: "Cherenkov Aperture (S–XL)", spec: "1,050 m clear transit vortex for all fleet hulls" }
       ]
     },
     {
       id: "citadel", cat: "station", fig: "03",
       name: "Citadel Bastion",
       cls: "Spired Ward-Citadel",
-      badge: "0.18x sqrt(R) · Transcendentals",
+      badge: "Transcendentals · Berths S–XL",
       scalePct: 100, accent: 0xdcefff,
       lengthM: 1280, massKt: 540, crew: "2,400 Scholars",
       propulsion: "Gyro-Stabilized Orbital Keep",
       gravity: "Centrifugal Ward Petals (0.45g)",
       lineage: "Mass Effect Citadel / Classical Armillary Spire",
-      desc: "Spired ring-citadel stationed over Transcendental worlds with 3 sweeping rotating ward petals, central luminous cloister core, canted meridian stabilizer ring, and 6 equatorial docking piers.",
+      desc: "Spired capital ring-citadel stationed over Transcendental worlds with 3 sweeping rotating ward petals, central cloister core, canted meridian ring, 3 heavy capital umbilical piers (Class L/XL), 3 escort piers (Class S/M), and ventral VIP collar.",
+      dockingZones: [
+        { zone: "3 Heavy Capital Mooring Piers", classes: ["L", "XL"], ships: ["archon", "bastion", "galleon", "astrolabe"], clearanceM: "680 m clear radial arc", method: "Reinforced equatorial umbilical booms clear of ward sweep" },
+        { zone: "3 Escort & Shuttle Piers + Ventral Collar", classes: ["S", "M"], ships: ["lancer", "vesper", "caravel", "lander_ferry", "skiff", "mote"], clearanceM: "240 m radial / 45 m axial", method: "Alternating equatorial piers & axial VIP airlock" }
+      ],
       subsystems: [
         { id: "core", label: "Axial Spire & Core", spec: "Obsidian central spindle, cloister octahedron & cupola" },
         { id: "petals", label: "Ward Petals (3)", spec: "3 swept habitat arms with lit inner galleries & struts" },
         { id: "halo", label: "Meridian Ring", spec: "Canted antique-brass gyroscopic stabilizer halo" },
-        { id: "piers", label: "Docking Piers & Dish", spec: "6 radial piers, 2 docked shuttles & ventral telemetry dish" }
+        { id: "piers", label: "Capital & Escort Piers (6)", spec: "3 Class L/XL heavy piers + 3 Class S/M piers & ventral dish" }
       ]
     },
     {
       id: "starport", cat: "station", fig: "04",
       name: "Grand Rotating Starport",
       cls: "Twin-Wheel Centrifuge Hub",
-      badge: "0.18x sqrt(R) · Trunk",
+      badge: "Trunk Hub · Berths S–L",
       scalePct: 92, accent: 0x7cc4ff,
       lengthM: 1120, massKt: 460, crew: "3,200 Transit",
       propulsion: "Counter-Rotating Torque Balance",
       gravity: "1.0g Main Wheel / 0.6g Lower Ring",
       lineage: "2001 Space Station V / Von Braun Wheel",
-      desc: "Twin counter-rotating centrifugal habitat wheels framed by 3 sweeping brass docking pylons, zero-G axial transfer spindle, observation cupola, radiator fins, and 6 peripheral berths.",
+      desc: "Twin counter-rotating centrifugal habitat wheels framed by 3 sweeping brass mooring pylons, featuring a de-spun axial docking hub for Class S/M passenger ferries and 6 outer radial piers clear of wheel rotation for Class M/L cruisers & bulk haulers.",
+      dockingZones: [
+        { zone: "Zero-G Axial Transfer Hub", classes: ["S", "M"], ships: ["lander_ferry", "skiff", "mote", "caravel"], clearanceM: "180 m polar approach", method: "De-spun polar hermaphroditic collar & elevator spindle" },
+        { zone: "6 Outer Equatorial Piers", classes: ["M", "L"], ships: ["galleon", "astrolabe", "ion_cruiser", "lancer", "caravel", "vesper"], clearanceM: "480 m clear radial span", method: "Static outer mooring piers outside centrifuge wheel radius" }
+      ],
       subsystems: [
-        { id: "spindle", label: "Zero-G Axis & Cupola", spec: "Central docking spindle, Kapton collar & observation dome" },
+        { id: "spindle", label: "Zero-G Axis Hub (Class S/M)", spec: "De-spun docking spindle, Kapton collar & cupola" },
         { id: "wheel", label: "Twin Habitat Wheels", spec: "Counter-rotating main & secondary centrifuge rings" },
         { id: "pylons", label: "Sweeping Pylons (3)", spec: "3 curved outer brass-obsidian mooring buttresses" },
-        { id: "piers", label: "Berths & Radiators", spec: "6 docking piers, ventral dish & 4 dorsal heat-sink fins" }
+        { id: "piers", label: "Outer Piers (Class M/L)", spec: "6 static cruiser/hauler piers, ventral dish & 4 radiator fins" }
       ]
     },
     {
       id: "oneill", cat: "station", fig: "05",
       name: "O'Neill Cylinder Habitat",
       cls: "Rotating Pressure Drum",
-      badge: "0.18x sqrt(R) · Key Wings",
+      badge: "Key Wings · Berths S–L",
       scalePct: 84, accent: 0xf3d49b,
       lengthM: 960, massKt: 390, crew: "4,800 Residents",
       propulsion: "Magnetic-Bearing Drum Drive",
       gravity: "0.95g Inner Hull Drum",
       lineage: "Gerard K. O'Neill Island Three / Rama Cylinder",
-      desc: "Rotating cylindrical habitat drum with brass structural hoop ribs and longitudinal valley-strip windows, non-rotating forward Kapton docking hub, and 3 angled collector mirror wings.",
+      desc: "Rotating cylindrical habitat drum with brass structural hoop ribs and valley windows, paired with a de-spun forward axial cargo/passenger hub for Class S/M ferries and axial Class-L bulk haulers plus a ventral utility collar.",
+      dockingZones: [
+        { zone: "Forward De-Spun Axial Hub", classes: ["S", "M", "L"], ships: ["galleon", "caravel", "lander_ferry", "skiff", "mote"], clearanceM: "460 m axial approach", method: "Magnetic-bearing zero-G nose hub transferring cargo drums into core" },
+        { zone: "Aft Radial Service Collar", classes: ["S", "M"], ships: ["skiff", "ion_cruiser", "vesper"], clearanceM: "200 m radial", method: "Static aft maintenance ring beside thermal radiators" }
+      ],
       subsystems: [
         { id: "drum", label: "Rotating Habitat Drum", spec: "Ribbed pressure cylinder with 3 illuminated valley strips" },
-        { id: "dock", label: "Static Docking Hub", spec: "De-spun forward Kapton transfer collar & axial airlock" },
+        { id: "dock", label: "Forward Axial Hub (S/M/L)", spec: "De-spun Kapton transfer hub & axial cargo-drum receiver" },
         { id: "mirrors", label: "Collector Mirrors (3)", spec: "3 angled photovoltaic / solar-reflection wings on trusses" },
-        { id: "radiators", label: "Aft Thermal Collar", spec: "Ventral docking ring & dual heat-rejection radiator fins" }
+        { id: "radiators", label: "Aft Collar & Radiators", spec: "Static utility docking ring & dual heat-rejection fins" }
       ]
     },
     {
       id: "spire", cat: "station", fig: "06",
       name: "Observatory Spire",
       cls: "Deep-Space Sensor Tower",
-      badge: "0.18x sqrt(R) · Differences",
+      badge: "Differences · Berths S–M",
       scalePct: 74, accent: 0x9fd8ff,
       lengthM: 740, massKt: 210, crew: "380 Observers",
       propulsion: "Reaction Wheels + RCS Quads",
       gravity: "Microgravity Instrument Deck",
       lineage: "Orbital Meridian Observatory / Deep-Space Listening Spire",
-      desc: "Inverted tapered obsidian-brass observatory spire topped by a panoramic observation saucer, gilded optical dome, 4 long-baseline interferometer masts, and ventral thermal keel.",
+      desc: "Inverted tapered obsidian-brass observatory spire topped by a panoramic observation saucer and 4 interferometer masts, with a dedicated ventral docking collar and twin umbilical booms kept clear of the upper optical field for Class S/M survey & dispatch craft.",
+      dockingZones: [
+        { zone: "Ventral Survey & Courier Collar", classes: ["S", "M"], ships: ["astrolabe", "ion_cruiser", "vesper", "lander_ferry", "skiff", "mote"], clearanceM: "340 m ventral cone", method: "Twin ventral umbilical booms below saucer optical exclusion zone" }
+      ],
       subsystems: [
         { id: "keel", label: "Inverted Reactor Keel", spec: "Tapered lower cone housing cryocooler & core beacon" },
         { id: "saucer", label: "Observation Saucer", spec: "Panoramic viewport deck encircled by telemetry ring" },
         { id: "dome", label: "Optical Dome & Masts", spec: "Brass observatory cupola + 4 interferometer sensor masts" },
-        { id: "dock", label: "Docking Collar", spec: "Ventral transfer ring & twin heat-rejection fins" }
+        { id: "dock", label: "Ventral Dock Zone (S/M)", spec: "Lower umbilical ring, standoff clamps & thermal fins" }
       ]
     },
     {
       id: "ringyard", cat: "station", fig: "07",
       name: "Orbital Ringyard",
       cls: "Octagonal Modular Drydock",
-      badge: "0.18x sqrt(R) · Outer Wings",
+      badge: "Outer Wings · Slipway S–L",
       scalePct: 80, accent: 0xa7e8c4,
       lengthM: 880, massKt: 310, crew: "640 Shipwrights",
       propulsion: "Station-Keeping Ion Pods",
       gravity: "Zero-G Fabrication Bay",
       lineage: "Tycho Station / Utopia Planitia Orbital Slipway",
-      desc: "Octagonal modular drydock ring with brass alignment rails framing a luminous zero-G fabrication bay, rotating overhead crane gantry, twin yard-control towers, and outboard solar wings.",
+      desc: "Octagonal modular drydock ring with a 460 m open zero-G keel-lock fabrication slipway sized to cradle Class M/L cruisers, haulers, and frigates under refit, plus 6 peripheral mooring piers for Class-S yard tugs and courier tenders.",
+      dockingZones: [
+        { zone: "Central Octagonal Drydock Slipway", classes: ["M", "L"], ships: ["galleon", "astrolabe", "ion_cruiser", "lancer", "vesper", "caravel"], clearanceM: "460 × 260 m cage", method: "Magnetic keel-lock cradle & rotating cross-truss gantry" },
+        { zone: "6 Peripheral Tug & Tender Piers", classes: ["S"], ships: ["skiff", "lander_ferry", "mote"], clearanceM: "85 m perimeter berths", method: "Exterior work-tug mooring clamps on octagonal faces" }
+      ],
       subsystems: [
         { id: "ring", label: "Octagonal Dock Frame", spec: "Heavy 8-segment truss ring with gilded alignment rail" },
-        { id: "bay", label: "Fabrication Bay & Gantry", spec: "Central keel-lock field + rotating cross-truss crane" },
+        { id: "bay", label: "Drydock Slipway (Class M/L)", spec: "460 m keel-lock bay + rotating overhead crane gantry" },
         { id: "towers", label: "Yard Towers & Wings", spec: "Twin bridge towers + outboard photovoltaic power wings" },
-        { id: "piers", label: "Service Piers & Dish", spec: "6 mooring piers, docked tenders & ventral comms dish" }
+        { id: "piers", label: "Tug Piers (Class S) & Dish", spec: "6 perimeter utility piers, berthed tugs & ventral dish" }
       ]
     },
     {
       id: "outpost", cat: "station", fig: "08",
       name: "Frontier Outpost",
       cls: "Modular Truss Science Hub",
-      badge: "0.18x sqrt(R) · Roots",
+      badge: "Roots · Berths S & Light M",
       scalePct: 62, accent: 0xe6b89c,
       lengthM: 420, massKt: 85, crew: "48 Researchers",
       propulsion: "Bi-Propellant Reboost Pods",
       gravity: "Zero-G Modular Labs",
       lineage: "International Space Station (ISS) / Lunar Gateway",
-      desc: "Cross-truss deep-space science hub stationed over Individual root worlds, uniting a Kapton-gold central docking node, fore/aft pressurized lab modules, and 4 gridded solar wings.",
+      desc: "Cross-truss deep-space science hub stationed over Individual root worlds, uniting a Kapton-gold central node, fore/aft axial hermaphroditic ports for Class-S capsules & tugs, and a nadir standoff boom for Class-M light survey cruisers.",
+      dockingZones: [
+        { zone: "Fore & Aft Axial Airlocks", classes: ["S"], ships: ["lander_ferry", "skiff", "mote"], clearanceM: "60 m axial clear of solar span", method: "Standard hermaphroditic nose/dorsal capture collars" },
+        { zone: "Nadir Standoff Survey Port", classes: ["S", "M"], ships: ["ion_cruiser", "vesper", "caravel", "lander_ferry"], clearanceM: "200 m nadir clearance", method: "Ventral radial adapter below solar wing plane" }
+      ],
       subsystems: [
         { id: "truss", label: "Integrated Cross-Truss", spec: "Primary brass backbone & perpendicular docking spine" },
         { id: "node", label: "Central Kapton Node", spec: "Spherical 6-port thermal-wrapped berthing junction" },
-        { id: "labs", label: "Habitat & Lab Pods (2)", spec: "Fore & aft pressurized modules with viewport bands" },
-        { id: "arrays", label: "Solar & Thermal Arrays", spec: "4 gridded photovoltaic wings + nadir radiator collar" }
+        { id: "labs", label: "Labs & Axial Ports (Class S)", spec: "Fore & aft pressurized modules with capture collars" },
+        { id: "arrays", label: "Solar Arrays & Nadir Port", spec: "4 photovoltaic wings + ventral standoff berth (S/M)" }
       ]
     },
 
@@ -176,8 +208,14 @@
       id: "archon", cat: "ship", fig: "09",
       name: "Archon Ark",
       cls: "Capital Ring-Cathedral Ark",
-      badge: "Scale 0.140x · Capital",
+      badge: "Class XL · 640 m · Capital",
       scalePct: 100, accent: 0x7cc4ff,
+      berthClass: "XL",
+      dockingProfile: {
+        hardpoint: "Twin flank umbilical hangars + ventral capital mooring spine",
+        compatibleStations: ["citadel", "hyperjump"],
+        fitNote: "Mooring requires Class-XL radial piers (Citadel Bastion) or 1,050 m Hyperjump aperture; transfers crew via onboard Skiff shuttles elsewhere."
+      },
       lengthM: 640, massKt: 185, crew: "320 Crew",
       propulsion: "4x Capital Magnetic-Nozzle Fusion",
       gravity: "Dual Canted Centrifuge Rings (0.7g)",
@@ -195,8 +233,14 @@
       id: "bastion", cat: "ship", fig: "10",
       name: "Bastion Monitor",
       cls: "Armored Astrolabe Dreadnought",
-      badge: "Scale 0.125x · Heavy",
+      badge: "Class XL · 510 m · Heavy",
       scalePct: 89, accent: 0xf3d49b,
+      berthClass: "XL",
+      dockingProfile: {
+        hardpoint: "Armored ventral transfer lock + heavy flank mooring lugs",
+        compatibleStations: ["citadel", "hyperjump"],
+        fitNote: "Berths on Citadel Bastion heavy capital piers and transits Hyperjump Relay gates; too massive for Starport wheels or Outpost trusses."
+      },
       lengthM: 510, massKt: 162, crew: "210 Crew",
       propulsion: "3x High-Thrust Plasma Bells",
       gravity: "Brachistochrone Thrust Decks",
@@ -214,8 +258,14 @@
       id: "galleon", cat: "ship", fig: "11",
       name: "Galleon Bulk Hauler",
       cls: "Modular Spaceframe Freighter",
-      badge: "Scale 0.098x · Bulk Hauler",
+      badge: "Class L · 430 m · Bulk Hauler",
       scalePct: 70, accent: 0x9fd8ff,
+      berthClass: "L",
+      dockingProfile: {
+        hardpoint: "Forward axial nose collar + standardized cargo-drum transfer cradles",
+        compatibleStations: ["citadel", "starport", "oneill", "ringyard", "hyperjump"],
+        fitNote: "Fits Ringyard's 460 m octagonal drydock slipway, Starport outer piers, Citadel heavy piers, and docks nose-first into O'Neill axial cargo hubs."
+      },
       lengthM: 430, massKt: 215, crew: "42 Crew",
       propulsion: "4x Quad Cargo Torch Thrusters",
       gravity: "Thrust Decks + Forward Cupola",
@@ -233,8 +283,14 @@
       id: "astrolabe", cat: "ship", fig: "12",
       name: "Astrolabe Explorer",
       cls: "Deep-Space Harmonic Survey Cruiser",
-      badge: "Scale 0.082x · Survey",
+      badge: "Class L · 320 m · Survey",
       scalePct: 59, accent: 0xa7e8c4,
+      berthClass: "L",
+      dockingProfile: {
+        hardpoint: "Ventral central airlock collar (clear of equatorial ring & outriggers)",
+        compatibleStations: ["citadel", "starport", "spire", "ringyard", "hyperjump"],
+        fitNote: "Wide outrigger span berths cleanly at Starport outer piers, Observatory Spire ventral booms, Ringyard slipway, and Citadel piers."
+      },
       lengthM: 320, massKt: 64, crew: "68 Scientists",
       propulsion: "2x Outrigger Ion-Plasma Nacelles",
       gravity: "Microgravity Survey / Low Thrust",
@@ -251,8 +307,14 @@
       id: "ion_cruiser", cat: "ship", fig: "13",
       name: "Ion Cruiser (Dawn/Psyche)",
       cls: "Solar-Electric Hall-Ion Cruiser",
-      badge: "Scale 0.072x · Hall-Ion",
+      badge: "Class M · 185 m · Hall-Ion",
       scalePct: 51, accent: 0x5ee7ff,
+      berthClass: "M",
+      dockingProfile: {
+        hardpoint: "Forward bus adapter ring (solar wings feather parallel for berthing)",
+        compatibleStations: ["starport", "oneill", "spire", "ringyard", "outpost", "hyperjump"],
+        fitNote: "Feathers wide photovoltaic wings to berth at Outpost nadir standoff, Observatory Spire ventral collar, O'Neill aft collar, Starport piers, and Ringyard."
+      },
       lengthM: 185, massKt: 12, crew: "6 Crew / Autonomous",
       propulsion: "3x Clustered Xenon Hall Thrusters",
       gravity: "Zero-G Continuous Low Thrust",
@@ -269,8 +331,14 @@
       id: "lancer", cat: "ship", fig: "14",
       name: "Lancer Frigate",
       cls: "Twin-Keel Escort Frigate",
-      badge: "Scale 0.064x · Escort",
+      badge: "Class M · 215 m · Escort",
       scalePct: 46, accent: 0x7cc4ff,
+      berthClass: "M",
+      dockingProfile: {
+        hardpoint: "Ventral center-hull docking collar between twin needle keels",
+        compatibleStations: ["carrier", "citadel", "starport", "ringyard", "hyperjump"],
+        fitNote: "Sized for Carrier Ferry outboard escort piers, Citadel escort piers, Starport outer piers, and Ringyard drydock slipways."
+      },
       lengthM: 215, massKt: 38, crew: "34 Crew",
       propulsion: "2x High-Impulse Keel Torch Drives",
       gravity: "High-G Torch Transfer",
@@ -287,8 +355,14 @@
       id: "vesper", cat: "ship", fig: "15",
       name: "Vesper Corvette",
       cls: "Harmonic Ring-Drive Patrol Cutter",
-      badge: "Scale 0.054x · Patrol",
+      badge: "Class M · 145 m · Patrol",
       scalePct: 39, accent: 0xf3d49b,
+      berthClass: "M",
+      dockingProfile: {
+        hardpoint: "Ventral hull airlock forward of stern harmonic ring",
+        compatibleStations: ["carrier", "citadel", "starport", "oneill", "spire", "ringyard", "outpost", "hyperjump"],
+        fitNote: "Compact 145 m footprint docks cleanly at Carrier outboard piers, Outpost nadir boom, Spire collar, Starport piers, and Ringyard."
+      },
       lengthM: 145, massKt: 19, crew: "16 Crew",
       propulsion: "1x Vector Torch + Harmonic Ring",
       gravity: "Thrust Decks",
@@ -305,8 +379,14 @@
       id: "caravel", cat: "ship", fig: "16",
       name: "Caravel Clipper",
       cls: "Mid-Bulk Interplanetary Clipper",
-      badge: "Scale 0.046x · Fast Cargo",
+      badge: "Class M · 160 m · Fast Cargo",
       scalePct: 33, accent: 0xd8b46e,
+      berthClass: "M",
+      dockingProfile: {
+        hardpoint: "Ventral pressurized cargo transfer hatch & dorsal rail hook",
+        compatibleStations: ["carrier", "citadel", "starport", "oneill", "ringyard", "outpost", "hyperjump"],
+        fitNote: "Purpose-built packet freighter fitting Starport axial & outer piers, O'Neill forward hub, Carrier outboard piers, and Outpost nadir port."
+      },
       lengthM: 160, massKt: 29, crew: "18 Crew",
       propulsion: "2x Pod Thrusters + Amber Fusion Core",
       gravity: "Pressurized Cargo Hold",
@@ -323,8 +403,14 @@
       id: "lander_ferry", cat: "ship", fig: "17",
       name: "Lander Ferry (Orion)",
       cls: "Crew & Cargo Transfer Capsule",
-      badge: "Scale 0.042x · Crew",
+      badge: "Class S · 36 m · Crew",
       scalePct: 30, accent: 0x9fd8ff,
+      berthClass: "S",
+      dockingProfile: {
+        hardpoint: "Forward axial hermaphroditic nose docking collar",
+        compatibleStations: ["carrier", "hyperjump", "citadel", "starport", "oneill", "spire", "ringyard", "outpost"],
+        fitNote: "Universal Class-S crew ferry: fits inside Carrier through-deck bay, Outpost axial ports, Starport/O'Neill polar hubs, and every station collar."
+      },
       lengthM: 36, massKt: 4.2, crew: "6 Astronauts",
       propulsion: "1x Gimbaled OMS Bell + 4x RCS",
       gravity: "Zero-G / Ballistic Entry",
@@ -341,8 +427,14 @@
       id: "skiff", cat: "ship", fig: "18",
       name: "Skiff Utility Tug",
       cls: "Orbital Dockyard Tug & Shuttle",
-      badge: "Scale 0.032x · Tug/Shuttle",
+      badge: "Class S · 28 m · Tug/Shuttle",
       scalePct: 23, accent: 0xa7e8c4,
+      berthClass: "S",
+      dockingProfile: {
+        hardpoint: "Dorsal universal berthing collar + twin forward magnetic grapples",
+        compatibleStations: ["carrier", "hyperjump", "citadel", "starport", "oneill", "spire", "ringyard", "outpost"],
+        fitNote: "Universal Class-S dockyard tender: berths inside Carrier through-deck, Ringyard tug piers, Outpost airlocks, and Archon flank hangars."
+      },
       lengthM: 28, massKt: 3.1, crew: "2 Operators",
       propulsion: "1x High-Torque Bell + 4x RCS",
       gravity: "Zero-G Work Pod",
@@ -359,8 +451,14 @@
       id: "mote", cat: "ship", fig: "19",
       name: "Mote Messenger Dart",
       cls: "High-Impulse Courier Dart",
-      badge: "Scale 0.023x · Courier",
+      badge: "Class S · 24 m · Courier",
       scalePct: 16, accent: 0xffa852,
+      berthClass: "S",
+      dockingProfile: {
+        hardpoint: "Ventral flush courier hatch + tri-fin magnetic arresting skids",
+        compatibleStations: ["carrier", "hyperjump", "citadel", "starport", "oneill", "spire", "ringyard", "outpost"],
+        fitNote: "Smallest Class-S dispatch hull: lands inside Carrier through-deck bays, Citadel/Spire dispatch slots, and Outpost courier locks."
+      },
       lengthM: 24, massKt: 1.4, crew: "1 Pilot / Drone",
       propulsion: "1x High-Impulse Axial Ion Torch",
       gravity: "High-Acceleration Sprint",

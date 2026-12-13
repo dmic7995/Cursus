@@ -7,11 +7,11 @@ export const STATION_PLATES = {
   carrier(spec) {
     const P = fitWorld([[-128, -86, -46], [136, 86, 66]], { azimuth: 42, elevation: 28 });
     const B = createBuilder(P, {
-      sponsons: [0, 20, 0],
-      deck: [0, 0, -14],
-      island: [0, 0, 30],
-      berths: [0, 32, 0],
-      drive: [-30, 0, 0]
+      sponsons: { x: 0, y: 54, z: 0, mirrorY: true },
+      deck: [0, 0, -44],
+      island: [0, 24, 82],
+      berths: { x: 0, y: 92, z: 0, mirrorY: true },
+      drive: [-86, 0, 0]
     });
     B.datumPlinth({ x: -120, y: -74, w: 244, d: 148, r: 6 }, -44, "FIG 01 CARRIER");
     // Twin catamaran armored sponsons + hex prows
@@ -50,9 +50,9 @@ export const STATION_PLATES = {
     const P = fitWorld([[-90, -96, -96], [90, 96, 96]], { azimuth: 40, elevation: 26 });
     const B = createBuilder(P, {
       torus: [0, 0, 0],
-      pylons: [0, 22, 22],
-      accel: [24, 0, 0],
-      aperture: [-24, 0, 0]
+      pylons: { radialYZ: 66, x: 0 },
+      accel: [72, 0, 0],
+      aperture: [-72, 0, 0]
     });
     B.datumPlinth({ x: -72, y: -76, w: 144, d: 152, r: 6 }, -84, "FIG 02 HYPERJUMP");
     // Outer double containment torus + 6 radial stabilizer pylons
@@ -78,10 +78,10 @@ export const STATION_PLATES = {
   citadel(spec) {
     const P = fitWorld([[-96, -96, -68], [96, 96, 98]], { azimuth: 44, elevation: 28 });
     const B = createBuilder(P, {
-      core: [0, 0, 24],
-      petals: [0, 26, 10],
-      halo: [0, 0, -14],
-      piers: [0, 0, -28]
+      core: [0, 0, 68],
+      petals: { radialXY: 68, z: 22 },
+      halo: [0, 0, -34],
+      piers: { radialXY: 54, z: -56 }
     });
     B.datumPlinth({ x: -86, y: -86, w: 172, d: 172, r: 8 }, -64, "FIG 03 CITADEL");
     // Central obsidian spindle + luminous cloister core + upper spire
@@ -110,10 +110,10 @@ export const STATION_PLATES = {
   starport(spec) {
     const P = fitWorld([[-98, -98, -68], [98, 98, 76]], { azimuth: 44, elevation: 30 });
     const B = createBuilder(P, {
-      spindle: [0, 0, 24],
-      wheel: [0, 0, 8],
-      pylons: [0, 24, 0],
-      piers: [0, 0, -24]
+      spindle: [0, 0, 74],
+      wheel: [0, 0, 24],
+      pylons: { radialXY: 68, z: 0 },
+      piers: { radialXY: 46, z: -64 }
     });
     B.datumPlinth({ x: -88, y: -88, w: 176, d: 176, r: 8 }, -64, "FIG 04 STARPORT");
     // Central zero-G docking spindle + observation cupola + ventral dish
@@ -143,9 +143,9 @@ export const STATION_PLATES = {
     const P = fitWorld([[-116, -86, -54], [124, 86, 68]], { azimuth: 42, elevation: 28 });
     const B = createBuilder(P, {
       drum: [0, 0, 0],
-      dock: [30, 0, 0],
-      mirrors: [0, 26, 20],
-      radiators: [-26, 0, -12]
+      dock: [84, 0, 0],
+      mirrors: { x: 0, y: 64, z: 54, mirrorY: true },
+      radiators: [-78, 0, -24]
     });
     B.datumPlinth({ x: -104, y: -72, w: 212, d: 144, r: 6 }, -52, "FIG 05 O'NEILL");
     // Rotating pressure drum + 3 brass hoop ribs
@@ -175,10 +175,10 @@ export const STATION_PLATES = {
   spire(spec) {
     const P = fitWorld([[-90, -90, -86], [90, 90, 82]], { azimuth: 44, elevation: 28 });
     const B = createBuilder(P, {
-      keel: [0, 0, -24],
+      keel: [0, 0, -68],
       saucer: [0, 0, 0],
-      dome: [0, 0, 28],
-      dock: [0, 0, -14]
+      dome: [0, 0, 78],
+      dock: { x: 0, y: 42, z: -42, mirrorY: true }
     });
     B.datumPlinth({ x: -80, y: -80, w: 160, d: 160, r: 8 }, -82, "FIG 06 SPIRE");
     // Inverted tapered lower reactor keel
@@ -207,9 +207,9 @@ export const STATION_PLATES = {
     const P = fitWorld([[-116, -90, -48], [116, 90, 58]], { azimuth: 44, elevation: 32 });
     const B = createBuilder(P, {
       ring: [0, 0, 0],
-      bay: [0, 0, 18],
-      towers: [0, 24, 22],
-      piers: [0, 0, -20]
+      bay: [0, 0, 62],
+      towers: { x: 64, y: 0, z: 48, mirrorX: true },
+      piers: [0, 0, -64]
     });
     B.datumPlinth({ x: -104, y: -78, w: 208, d: 156, r: 6 }, -46, "FIG 07 RINGYARD");
     // Octagonal drydock truss ring
@@ -233,9 +233,9 @@ export const STATION_PLATES = {
     const P = fitWorld([[-116, -96, -42], [116, 96, 48]], { azimuth: 44, elevation: 30 });
     const B = createBuilder(P, {
       truss: [0, 0, 0],
-      node: [0, 0, 22],
-      labs: [24, 0, 0],
-      arrays: [0, 28, 0]
+      node: [0, 0, 64],
+      labs: { x: 74, y: 0, z: 0, mirrorX: true },
+      arrays: { x: 0, y: 78, z: 0, mirrorY: true }
     });
     B.datumPlinth({ x: -104, y: -84, w: 208, d: 168, r: 6 }, -40, "FIG 08 OUTPOST");
     // Integrated cross-truss backbone

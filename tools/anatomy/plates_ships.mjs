@@ -9,11 +9,11 @@ export const SHIP_PLATES = {
       [-128, -68, -46], [136, 68, 56], [-115, 0, -40], [120, 0, 52]
     ], { azimuth: 42, elevation: 27 });
     const B = createBuilder(P, {
-      keel: [14, 0, 0],
-      rings: [0, 0, 20],
-      core: [0, 0, 32],
-      hangars: [0, 24, -6],
-      drive: [-28, 0, 0]
+      keel: [48, 0, 0],
+      rings: [0, 0, 56],
+      core: [-16, 0, 96],
+      hangars: { x: 0, y: 68, z: -18, mirrorY: true },
+      drive: [-82, 0, 0]
     });
     B.datumPlinth({ x: -118, y: -56, w: 240, d: 112, r: 6 }, -44, "FIG 09 ARCHON");
     // Central obsidian spine keel + dorsal crest + faceted hex prow + bow mast
@@ -52,11 +52,11 @@ export const SHIP_PLATES = {
   bastion(spec) {
     const P = fitWorld([[-122, -62, -46], [128, 62, 56]], { azimuth: 42, elevation: 28 });
     const B = createBuilder(P, {
-      armor: [12, 0, 0],
-      citadel: [0, 0, 26],
-      sponsons: [0, 22, 0],
-      thermal: [0, 0, -18],
-      drive: [-28, 0, 0]
+      armor: [44, 0, 0],
+      citadel: [-14, 0, 74],
+      sponsons: { x: 0, y: 66, z: 0, mirrorY: true },
+      thermal: { x: -12, y: 34, z: -48, mirrorY: true },
+      drive: [-84, 0, 0]
     });
     B.datumPlinth({ x: -112, y: -52, w: 224, d: 104, r: 6 }, -42, "FIG 10 BASTION");
     // Armored polygonal hull + 5 dorsal structural ribs + hex ram-prow
@@ -91,10 +91,10 @@ export const SHIP_PLATES = {
     const P = fitWorld([[-128, -68, -46], [134, 68, 50]], { azimuth: 43, elevation: 28 });
     const B = createBuilder(P, {
       spine: [0, 0, 0],
-      cargo: [0, 24, 12],
-      bridge: [22, 0, 18],
-      radiators: [0, 22, -18],
-      drive: [-28, 0, 0]
+      cargo: { x: 0, y: 66, z: 22, mirrorY: true },
+      bridge: { x: 58, y: 0, z: 46, mirrorX: true },
+      radiators: { x: -24, y: 58, z: -48, mirrorY: true },
+      drive: [-86, 0, 0]
     });
     B.datumPlinth({ x: -116, y: -56, w: 236, d: 112, r: 6 }, -44, "FIG 11 GALLEON");
     // Twin open spaceframe spine girders & cross-braces
@@ -138,10 +138,10 @@ export const SHIP_PLATES = {
   astrolabe(spec) {
     const P = fitWorld([[-120, -68, -42], [128, 68, 48]], { azimuth: 44, elevation: 30 });
     const B = createBuilder(P, {
-      lens: [10, 0, 0],
-      optic: [0, 0, 26],
-      spars: [0, 16, 0],
-      nacelles: [-22, 26, 0]
+      lens: [42, 0, 0],
+      optic: [14, 0, 72],
+      spars: { x: -12, y: 42, z: 0, mirrorY: true },
+      nacelles: { x: -56, y: 74, z: 0, mirrorY: true }
     });
     B.datumPlinth({ x: -108, y: -56, w: 220, d: 112, r: 6 }, -40, "FIG 12 ASTROLABE");
     // Elongated lenticular hull + rotating brass equatorial instrument ring
@@ -168,9 +168,9 @@ export const SHIP_PLATES = {
     const P = fitWorld([[-90, -118, -38], [96, 118, 44]], { azimuth: 46, elevation: 30 });
     const B = createBuilder(P, {
       bus: [0, 0, 0],
-      comms: [18, 0, 22],
-      wings: [0, 28, 0],
-      ion: [-26, 0, 0]
+      comms: [54, 0, 62],
+      wings: { x: 0, y: 78, z: 0, mirrorY: true },
+      ion: [-76, 0, 0]
     });
     B.datumPlinth({ x: -78, y: -96, w: 156, d: 192, r: 6 }, -36, "FIG 13 ION CRUISER");
     // Octagonal Kapton-wrapped spacecraft bus
@@ -201,10 +201,10 @@ export const SHIP_PLATES = {
   lancer(spec) {
     const P = fitWorld([[-112, -68, -40], [122, 68, 42]], { azimuth: 42, elevation: 28 });
     const B = createBuilder(P, {
-      keels: [10, 16, 0],
-      bridge: [0, 0, 22],
-      collar: [0, 0, 14],
-      drive: [-26, 0, 0]
+      keels: { x: 34, y: 56, z: 0, mirrorY: true },
+      bridge: [10, 0, 66],
+      collar: [-14, 0, 44],
+      drive: { x: -78, y: 24, z: 0, mirrorY: true }
     });
     B.datumPlinth({ x: -104, y: -58, w: 212, d: 116, r: 6 }, -38, "FIG 14 LANCER");
     // Parallel twin needle keels + faceted prows + outboard radiator vanes
@@ -227,10 +227,10 @@ export const SHIP_PLATES = {
   vesper(spec) {
     const P = fitWorld([[-108, -78, -38], [116, 78, 44]], { azimuth: 44, elevation: 28 });
     const B = createBuilder(P, {
-      hull: [12, 0, 0],
-      canopy: [0, 0, 22],
-      wings: [0, 24, 0],
-      ring: [-28, 0, 0]
+      hull: [42, 0, 0],
+      canopy: [12, 0, 66],
+      wings: { x: -16, y: 74, z: 0, mirrorY: true },
+      ring: [-82, 0, 0]
     });
     B.datumPlinth({ x: -100, y: -64, w: 204, d: 128, r: 6 }, -36, "FIG 15 VESPER");
     // Faceted arrowhead hull + dorsal stabilizer fin
@@ -256,9 +256,9 @@ export const SHIP_PLATES = {
     const P = fitWorld([[-108, -74, -40], [108, 74, 48]], { azimuth: 43, elevation: 28 });
     const B = createBuilder(P, {
       hold: [0, 0, 0],
-      bridge: [18, 0, 20],
-      sails: [0, 24, 16],
-      drive: [-26, 0, 0]
+      bridge: [56, 0, 56],
+      sails: { x: 0, y: 68, z: 46, mirrorY: true },
+      drive: { x: -76, y: 26, z: -12, mirrorY: true }
     });
     B.datumPlinth({ x: -96, y: -62, w: 192, d: 124, r: 6 }, -38, "FIG 16 CARAVEL");
     // Streamlined curved pressurized cargo hull + dorsal brass rail
@@ -283,10 +283,10 @@ export const SHIP_PLATES = {
   lander_ferry(spec) {
     const P = fitWorld([[-96, -86, -44], [100, 86, 48]], { azimuth: 42, elevation: 29 });
     const B = createBuilder(P, {
-      capsule: [26, 0, 0],
+      capsule: [78, 0, 0],
       sm: [0, 0, 0],
-      arrays: [0, 26, 12],
-      oms: [-28, 0, 0]
+      arrays: { x: -8, y: 72, z: 32, mirrorY: true, mirrorZ: true },
+      oms: [-80, 0, 0]
     });
     B.datumPlinth({ x: -86, y: -74, w: 172, d: 148, r: 6 }, -42, "FIG 17 LANDER FERRY");
     // Conical crew capsule + forward docking ring + ablative heat-shield collar
@@ -316,9 +316,9 @@ export const SHIP_PLATES = {
     const P = fitWorld([[-94, -66, -42], [116, 66, 48]], { azimuth: 42, elevation: 28 });
     const B = createBuilder(P, {
       chassis: [0, 0, 0],
-      cockpit: [12, 0, 22],
-      tanks: [0, 24, 8],
-      grapple: [28, 12, 0]
+      cockpit: [28, 0, 64],
+      tanks: { x: -16, y: 68, z: 16, mirrorY: true },
+      grapple: { x: 76, y: 36, z: 0, mirrorY: true }
     });
     B.datumPlinth({ x: -84, y: -56, w: 192, d: 112, r: 6 }, -40, "FIG 18 SKIFF TUG");
     // Rugged octagonal utility chassis + dorsal docking collar + heavy main bell
@@ -344,10 +344,10 @@ export const SHIP_PLATES = {
   mote(spec) {
     const P = fitWorld([[-102, -68, -42], [124, 68, 48]], { azimuth: 42, elevation: 28 });
     const B = createBuilder(P, {
-      needle: [16, 0, 0],
-      visor: [0, 0, 22],
-      trifin: [-10, 24, 14],
-      drive: [-28, 0, 0]
+      needle: [48, 0, 0],
+      visor: [12, 0, 62],
+      trifin: { x: -26, y: 66, z: 44, mirrorY: true },
+      drive: [-82, 0, 0]
     });
     B.datumPlinth({ x: -94, y: -56, w: 208, d: 112, r: 6 }, -40, "FIG 19 MOTE DART");
     // Faceted hexagonal sprint needle hull + laser-comms nose mast
