@@ -400,13 +400,18 @@
     .tb-shine { fill: var(--anatomy-top); stroke: none; }
     .tb-shade { fill: var(--anatomy-shade-0); stroke: none; }
 
-    /* Interactive explode & subsystem isolation */
+    /* Interactive explode, drag & subsystem isolation */
     .it { transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease; cursor: pointer; }
+    .it.is-dragging { transition: none !important; cursor: grabbing !important; }
+    .iso-svg[data-wb-mode="parts"] .it:not([data-piece="plinth"]) { cursor: grab; }
+    .iso-svg[data-wb-mode="pan"] .it { cursor: grab; }
     .iso-svg[data-focus] .it:not([data-piece="plinth"]) { opacity: 0.28; }
     .iso-svg[data-focus] .it[data-on="1"] { opacity: 1; }
     .it[data-on="1"] .iso-edge { stroke: var(--anatomy-lit) !important; stroke-width: 1.05px !important; }
     .it[data-on="1"] .iso-top { fill: var(--anatomy-lit-top) !important; }
     .it[data-on="1"] .tb-body { fill: var(--anatomy-lit-shade) !important; }
+    .wb-tether { stroke: var(--anatomy-lit); stroke-width: 0.85px; stroke-dasharray: 3.5 3; opacity: 0.72; fill: none; pointer-events: none; vector-effect: non-scaling-stroke; }
+    .wb-tether-dot { fill: var(--anatomy-lit); stroke: none; opacity: 0.85; pointer-events: none; }
 
     /* ==================== FULL-SCREEN ANATOMY WORKBENCH MODAL ==================== */
     .workbench-backdrop {
@@ -437,24 +442,160 @@
     }
     .wb-plate-col {
       position: relative;
-      padding: 36px 20px 14px;
+      padding: 48px 18px 14px;
       background: var(--anatomy-card);
       border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      min-height: 380px;
+      min-height: 460px;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
     }
-    .wb-plate-col .iso-svg { max-height: 430px; margin: auto 0; }
-    .wb-corner {
+    .wb-stage {
+      position: relative;
+      flex: 1;
+      min-height: 360px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: none;
+      cursor: grab;
+      border-radius: 4px;
+    }
+    .wb-stage.is-panning { cursor: grabbing; }
+    .wb-pan-layer {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: center center;
+      will-change: transform;
+    }
+    .wb-pan-layer .iso-svg { max-height: 440px; width: 100%; height: auto; margin: auto 0; overflow: visible; }
+    .wb-3d-wrap {
       position: absolute;
+      inset: 0;
+      display: none;
+      background: radial-gradient(circle at 50% 48%, rgba(35, 58, 102, 0.18), rgba(5, 8, 18, 0.42));
+      border-radius: 4px;
+    }
+    :root[data-theme="light"] .wb-3d-wrap {
+      background: radial-gradient(circle at 50% 48%, #261e16 0%, #140f0b 84%);
+    }
+    .wb-plate-col[data-view="3d"] .wb-pan-layer { display: none; }
+    .wb-plate-col[data-view="3d"] .wb-3d-wrap { display: block; }
+    .wb-3d-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+    .wb-topbar {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      right: 104px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      pointer-events: none;
+    }
+    .wb-topbar > * { pointer-events: auto; }
+    .wb-corner {
       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
       font-size: 10.5px;
       letter-spacing: 0.06em;
       color: var(--anatomy-muted);
     }
-    .wb-corner.tl { top: 14px; left: 16px; color: var(--anatomy-text); }
-    .wb-corner.tr { top: 14px; right: 16px; text-transform: uppercase; }
+    .wb-corner.tl { color: var(--anatomy-text); }
+    .wb-corner.tr { text-transform: uppercase; }
+    .wb-tools {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .wb-tool-btn {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 9.8px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 3px;
+      border: 1px solid var(--anatomy-lo);
+      background: var(--anatomy-card);
+      color: var(--anatomy-muted);
+      cursor: pointer;
+      transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease;
+    }
+    .wb-tool-btn:hover { color: var(--anatomy-text); border-color: var(--anatomy-hi); }
+    .wb-tool-btn.is-on {
+      background: var(--anatomy-lit);
+      border-color: var(--anatomy-lit);
+      color: var(--anatomy-card);
+      font-weight: 600;
+    }
+    /* Top-right 3-D X-Y-Z Alignment Triad Gizmo (Anatomy Kit instrument style) */
+    .wb-triad {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 12;
+      width: 82px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 4px 4px 5px;
+      border: 1px solid var(--anatomy-faint);
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--anatomy-card) 88%, transparent);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      cursor: grab;
+      touch-action: none;
+    }
+    .wb-plate-col[data-view="3d"] .wb-triad {
+      background: rgba(16, 13, 10, 0.78);
+      border-color: rgba(212, 174, 90, 0.34);
+      --anatomy-faint: rgba(232, 220, 196, 0.22);
+      --anatomy-lo: rgba(232, 220, 196, 0.45);
+      --anatomy-dot: #e8dcc4;
+      --anatomy-muted: #bfb19a;
+      --anatomy-red: #f06e70;
+      --anatomy-green: #6be0a0;
+      --anatomy-blue: #7cc4ff;
+    }
+    .wb-triad:active { cursor: grabbing; }
+    .wb-triad svg { width: 72px; height: 72px; display: block; overflow: visible; }
+    .wb-triad-ring { fill: none; stroke: var(--anatomy-faint); stroke-width: 0.9; }
+    .wb-triad-tick { stroke: var(--anatomy-lo); stroke-width: 0.8; stroke-linecap: round; opacity: 0.7; }
+    .wb-triad-neg { stroke-width: 0.9; stroke-dasharray: 2 2; opacity: 0.38; stroke-linecap: round; }
+    .wb-triad-arm { stroke-width: 1.75; stroke-linecap: round; }
+    .wb-triad-arm.is-hi { stroke-width: 2.5; }
+    .wb-triad-hit { cursor: pointer; }
+    .wb-triad-lbl {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 9px;
+      font-weight: 700;
+      text-anchor: middle;
+      dominant-baseline: central;
+      pointer-events: none;
+    }
+    .wb-triad-meta {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 8.4px;
+      letter-spacing: 0.04em;
+      color: var(--anatomy-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
     .wb-plate-foot {
       display: flex;
       align-items: center;
@@ -698,12 +839,29 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
   <!-- Full-size Interactive Anatomy Technical Workbench Modal -->
   <div class="workbench-backdrop" id="wb-backdrop" role="dialog" aria-modal="true" aria-labelledby="wb-title">
     <div class="workbench-dialog">
-      <div class="wb-plate-col" id="wb-plate-col">
-        <span class="wb-corner tl" id="wb-fig">Fig 01</span>
-        <span class="wb-corner tr" id="wb-tr">VESSEL</span>
-        <div id="wb-svg-slot"></div>
+      <div class="wb-plate-col" id="wb-plate-col" data-view="anatomy">
+        <div class="wb-topbar">
+          <span class="wb-corner tl" id="wb-fig">Fig 01</span>
+          <span class="wb-corner tr" id="wb-tr">VESSEL</span>
+          <div class="wb-tools" role="group" aria-label="Inspection view tools">
+            <button type="button" class="wb-tool-btn is-on" id="wb-mode-parts" data-wb-tool="parts" title="Drag individual components; drag background to pan">Drag Parts</button>
+            <button type="button" class="wb-tool-btn" id="wb-mode-pan" data-wb-tool="pan" title="Drag anywhere to move the whole view">Move View</button>
+            <button type="button" class="wb-tool-btn" id="wb-mode-3d" data-wb-tool="3d" title="Inspect interactive 3D ship model">3D Orbit</button>
+            <button type="button" class="wb-tool-btn" id="wb-reset" title="Reset view and re-seat all components">Reset</button>
+          </div>
+        </div>
+        <div class="wb-stage" id="wb-stage">
+          <div class="wb-triad" id="wb-triad" title="3-D X–Y–Z alignment axis (click X/Y/Z to snap; drag to orient)">
+            <svg id="wb-triad-svg" viewBox="-40 -40 80 80" role="img" aria-label="3D X Y Z alignment axes"></svg>
+            <span class="wb-triad-meta" id="wb-triad-meta">45° · 30°</span>
+          </div>
+          <div class="wb-pan-layer" id="wb-svg-slot"></div>
+          <div class="wb-3d-wrap" id="wb-3d-wrap">
+            <canvas class="wb-3d-canvas" id="wb-3d-canvas"></canvas>
+          </div>
+        </div>
         <div class="wb-plate-foot">
-          <span class="wb-foot-hint" id="wb-hint">Click subsystem to isolate</span>
+          <span class="wb-foot-hint" id="wb-hint">Drag component to move · drag canvas to pan · wheel to zoom</span>
           <span class="wb-foot-readout" id="wb-readout">Assembled</span>
         </div>
       </div>
@@ -800,12 +958,26 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
       spin: spin
     });
 
-    /* Apply explode fraction (0..1) smoothly to every .it group inside an Anatomy SVG
-       and dynamically expand the SVG viewBox so dramatically separated parts never clip */
+    /* Apply explode fraction (0..1) + any user-dragged custom offset (dx, dy) cleanly
+       to every .it group inside an Anatomy SVG, expanding the viewBox so parts never clip */
+    function applyPieceTransform(el, share, reachMult) {
+      const mult = reachMult || 1.35;
+      const s = Math.max(0, Math.min(1, share || 0));
+      const ex = parseFloat(el.dataset.ex || "0") * s * mult;
+      const ey = parseFloat(el.dataset.ey || "0") * s * mult;
+      const dx = parseFloat(el.dataset.dx || "0");
+      const dy = parseFloat(el.dataset.dy || "0");
+      const tx = ex + dx, ty = ey + dy;
+      el.style.transform = (Math.abs(tx) > 0.05 || Math.abs(ty) > 0.05)
+        ? ("translate(" + tx.toFixed(1) + "px, " + ty.toFixed(1) + "px)")
+        : "";
+    }
     function applyExplode(svgEl, share, reachMult) {
       if (!svgEl) return;
       const mult = reachMult || 1.35;
       const s = Math.max(0, Math.min(1, share));
+      svgEl.dataset.expShare = String(s);
+      svgEl.dataset.expMult = String(mult);
       if (!svgEl.dataset.baseVb) svgEl.dataset.baseVb = svgEl.getAttribute("viewBox") || "0 0 640 370";
       const base = svgEl.dataset.baseVb.split(/\s+/).map(Number);
       if (base.length === 4) {
@@ -819,12 +991,9 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
           (base[3] + padY * 2).toFixed(1)
         );
       }
-      const items = svgEl.querySelectorAll(".it[data-ex]");
+      const items = svgEl.querySelectorAll(".it[data-ex], .it[data-dx]");
       for (let i = 0; i < items.length; i++) {
-        const el = items[i];
-        const ex = parseFloat(el.dataset.ex || "0") * s * mult;
-        const ey = parseFloat(el.dataset.ey || "0") * s * mult;
-        el.style.transform = s > 0.001 ? ("translate(" + ex.toFixed(1) + "px, " + ey.toFixed(1) + "px)") : "";
+        applyPieceTransform(items[i], s, mult);
       }
     }
 
@@ -1018,13 +1187,21 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
       });
     });
 
-    /* ==================== WORKBENCH MODAL ==================== */
+    /* ==================== WORKBENCH MODAL (Component Drag, View Pan/Zoom, 3D Orbit & 3D X-Y-Z Triad) ==================== */
     const wbBackdrop = document.getElementById("wb-backdrop");
+    const wbPlateCol = document.getElementById("wb-plate-col");
+    const wbStage = document.getElementById("wb-stage");
     const wbSlot = document.getElementById("wb-svg-slot");
+    const wb3dCanvas = document.getElementById("wb-3d-canvas");
+    const wb3dCtx = wb3dCanvas ? wb3dCanvas.getContext("2d") : null;
+    const wbTriad = document.getElementById("wb-triad");
+    const wbTriadSvg = document.getElementById("wb-triad-svg");
+    const wbTriadMeta = document.getElementById("wb-triad-meta");
     const wbFig = document.getElementById("wb-fig");
     const wbTr = document.getElementById("wb-tr");
     const wbTitle = document.getElementById("wb-title");
     const wbCls = document.getElementById("wb-cls");
+    const wbHint = document.getElementById("wb-hint");
     const wbReadout = document.getElementById("wb-readout");
     const wbSpecs = document.getElementById("wb-specs");
     const wbSubList = document.getElementById("wb-sub-list");
@@ -1034,10 +1211,408 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
     const wbExplodePct = document.getElementById("wb-explode-pct");
     let wbActiveSpec = null;
     let wbLockedSub = null;
+    let wbTool = "parts"; /* "parts" | "pan" | "3d" */
+    let wbPanX = 0, wbPanY = 0, wbZoom = 1;
+    let wb3d = null; /* { sc, cam, pivot, parts:[{obj,base,dir}], yaw, pitch, dist, minDist, maxDist, panX, panY } */
+    let wbSuppressClick = false;
+    const wbIsoDeg = { az: 45, el: 30 };
+
+    /* 3-D X-Y-Z Alignment Triad renderer (painter-sorted by camera depth, exact Anatomy tokens) */
+    function renderWbTriad(basis, activeAxis, labelText) {
+      if (!wbTriadSvg) return;
+      const R = 24;
+      const axes = [
+        { k: "X", v: basis.x, col: "var(--anatomy-red)" },
+        { k: "Y", v: basis.y, col: "var(--anatomy-green)" },
+        { k: "Z", v: basis.z, col: "var(--anatomy-blue)" }
+      ];
+      /* Compass bezel & 8 cardinal ticks */
+      let h = '<circle class="wb-triad-ring" cx="0" cy="0" r="31"/>';
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        const r0 = i % 2 === 0 ? 28.5 : 29.8, r1 = 31.4;
+        h += '<line class="wb-triad-tick" x1="' + (Math.cos(a) * r0).toFixed(1) + '" y1="' + (Math.sin(a) * r0).toFixed(1) +
+             '" x2="' + (Math.cos(a) * r1).toFixed(1) + '" y2="' + (Math.sin(a) * r1).toFixed(1) + '"/>';
+      }
+      /* Draw negative axis stubs first (behind) */
+      axes.forEach(ax => {
+        const nx = (-ax.v.sx * R * 0.44).toFixed(1);
+        const ny = (ax.v.sy * R * 0.44).toFixed(1);
+        h += '<line class="wb-triad-neg" x1="0" y1="0" x2="' + nx + '" y2="' + ny + '" stroke="' + ax.col + '"/>';
+      });
+      /* Depth-sort positive arms (back-to-front by depth toward viewer) */
+      const sorted = axes.slice().sort((a, b) => a.v.depth - b.v.depth);
+      let drewOrigin = false;
+      sorted.forEach(ax => {
+        if (!drewOrigin && ax.v.depth >= 0) {
+          h += '<circle cx="0" cy="0" r="2.2" fill="var(--anatomy-dot)"/>';
+          drewOrigin = true;
+        }
+        const px = ax.v.sx * R;
+        const py = -ax.v.sy * R;
+        const lx = ax.v.sx * (R + 8.5);
+        const ly = -ax.v.sy * (R + 8.5);
+        const hi = activeAxis === ax.k;
+        const op = ax.v.depth < -0.15 ? 0.55 : 1;
+        h += '<g class="wb-triad-hit" data-snap-axis="' + ax.k + '" opacity="' + op + '">' +
+             '<line class="wb-triad-arm' + (hi ? " is-hi" : "") + '" x1="0" y1="0" x2="' + px.toFixed(1) + '" y2="' + py.toFixed(1) + '" stroke="' + ax.col + '"/>' +
+             '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="' + (hi ? "3.2" : "2.4") + '" fill="' + ax.col + '"/>' +
+             '<circle cx="' + lx.toFixed(1) + '" cy="' + ly.toFixed(1) + '" r="6.5" fill="transparent"/>' +
+             '<text class="wb-triad-lbl" x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" fill="' + ax.col + '">' + ax.k + "</text>" +
+             "</g>";
+      });
+      if (!drewOrigin) h += '<circle cx="0" cy="0" r="2.2" fill="var(--anatomy-dot)"/>';
+      wbTriadSvg.innerHTML = h;
+      if (wbTriadMeta && labelText) wbTriadMeta.textContent = labelText;
+    }
+
+    function isoTriadBasis(azDeg, elDeg) {
+      const a = (azDeg * Math.PI) / 180, e = (elDeg * Math.PI) / 180;
+      const ca = Math.cos(a), sa = Math.sin(a), ce = Math.cos(e), se = Math.sin(e);
+      const proj = (vx, vy, vz) => ({
+        sx: vx * ca - vy * sa,
+        sy: -(vx * sa * se + vy * ca * se) + vz * ce,
+        depth: vx * sa * ce + vy * ca * ce + vz * se
+      });
+      return { x: proj(1, 0, 0), y: proj(0, 1, 0), z: proj(0, 0, 1) };
+    }
+
+    function threeTriadBasis(cam) {
+      const invQ = cam.quaternion.clone().invert();
+      const proj = (vx, vy, vz) => {
+        const v = new THREE.Vector3(vx, vy, vz).applyQuaternion(invQ);
+        return { sx: v.x, sy: v.y, depth: v.z };
+      };
+      return { x: proj(1, 0, 0), y: proj(0, 1, 0), z: proj(0, 0, 1) };
+    }
+
+    function syncWbPanTransform() {
+      wbSlot.style.transform = "translate3d(" + wbPanX.toFixed(1) + "px, " + wbPanY.toFixed(1) + "px, 0) scale(" + wbZoom.toFixed(3) + ")";
+    }
+
+    /* Draw dashed Anatomy alignment tethers linking displaced components back to their resting seat */
+    function renderWbTethers(svgEl) {
+      if (!svgEl) return;
+      let layer = svgEl.querySelector("#wb-tethers");
+      if (!layer) {
+        layer = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        layer.setAttribute("id", "wb-tethers");
+        svgEl.appendChild(layer);
+      }
+      const s = parseFloat(svgEl.dataset.expShare || "0");
+      const mult = parseFloat(svgEl.dataset.expMult || "1.45");
+      const pieces = svgEl.querySelectorAll(".it[data-dx]");
+      let html = "";
+      for (let i = 0; i < pieces.length; i++) {
+        const el = pieces[i];
+        const dx = parseFloat(el.dataset.dx || "0");
+        const dy = parseFloat(el.dataset.dy || "0");
+        if (Math.hypot(dx, dy) < 2) continue;
+        let cx = parseFloat(el.dataset.origCx || "NaN");
+        let cy = parseFloat(el.dataset.origCy || "NaN");
+        if (!Number.isFinite(cx) || !Number.isFinite(cy)) {
+          try {
+            const bb = el.getBBox();
+            cx = bb.x + bb.width * 0.5;
+            cy = bb.y + bb.height * 0.5;
+            el.dataset.origCx = cx.toFixed(1);
+            el.dataset.origCy = cy.toFixed(1);
+          } catch (err) { continue; }
+        }
+        const ex = parseFloat(el.dataset.ex || "0") * s * mult;
+        const ey = parseFloat(el.dataset.ey || "0") * s * mult;
+        const x0 = cx + ex, y0 = cy + ey;
+        const x1 = x0 + dx, y1 = y0 + dy;
+        html += '<line class="wb-tether" x1="' + x0.toFixed(1) + '" y1="' + y0.toFixed(1) + '" x2="' + x1.toFixed(1) + '" y2="' + y1.toFixed(1) + '"/>' +
+                '<circle class="wb-tether-dot" cx="' + x0.toFixed(1) + '" cy="' + y0.toFixed(1) + '" r="2.2"/>' +
+                '<circle class="wb-tether-dot" cx="' + x1.toFixed(1) + '" cy="' + y1.toFixed(1) + '" r="2.2"/>';
+      }
+      layer.innerHTML = html;
+    }
+
+    function buildWb3dScene(spec) {
+      const sc = new THREE.Scene();
+      sc.environment = studioEnvTex;
+      sc.add(new THREE.HemisphereLight(0xdcebff, 0x2a3b5c, 1.9));
+      const keyL = new THREE.DirectionalLight(0xfff4de, 2.9); keyL.position.set(3.2, 4.2, 3.5); sc.add(keyL);
+      const fillL = new THREE.DirectionalLight(0x88ccff, 1.95); fillL.position.set(-3.5, 1.5, 2.8); sc.add(fillL);
+      const rimL = new THREE.DirectionalLight(0xf3d49b, 1.7); rimL.position.set(-2.5, -1.8, -3.5); sc.add(rimL);
+
+      let mesh;
+      if (spec.cat === "station") {
+        mesh = spec.id === "hyperjump" ? FLEET.hyperjumpGateModel(spec.accent)
+             : (spec.id === "carrier" ? FLEET.carrierFerryModel(spec.accent) : FLEET.stationModel(spec.accent, spec.id));
+      } else if (spec.cat === "ship") {
+        mesh = FLEET.shipModel(spec.id, spec.accent);
+      } else {
+        mesh = FLEET.satelliteModel(spec.id, spec.accent);
+      }
+
+      const box = new THREE.Box3().setFromObject(mesh);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      mesh.position.sub(center);
+      const pivot = new THREE.Group();
+      pivot.add(mesh);
+      sc.add(pivot);
+
+      /* Record direct children of mesh for smooth 3D radial Explode */
+      const parts = [];
+      const kids = mesh.children || [];
+      for (let i = 0; i < kids.length; i++) {
+        const ch = kids[i];
+        const b = new THREE.Box3().setFromObject(ch);
+        const c = b.isEmpty() ? ch.position.clone() : b.getCenter(new THREE.Vector3());
+        const dir = c.clone();
+        if (dir.lengthSq() < 1e-4) dir.set(Math.cos(i * 1.7), (i % 3 - 1) * 0.4, Math.sin(i * 1.7));
+        dir.normalize();
+        parts.push({ obj: ch, base: ch.position.clone(), dir: dir });
+      }
+      const maxDim = Math.max(0.08, size.length());
+      const cam = new THREE.PerspectiveCamera(34, 1, 0.01, 80);
+      return {
+        sc, cam, pivot, parts, maxDim,
+        yaw: Math.PI / 4, pitch: Math.PI / 6,
+        dist: maxDim * 1.42, minDist: maxDim * 0.55, maxDist: maxDim * 3.6,
+        panX: 0, panY: 0, dirty: true
+      };
+    }
+
+    function applyWb3dExplode(share) {
+      if (!wb3d) return;
+      const reach = wb3d.maxDim * 0.34 * Math.max(0, Math.min(1, share));
+      for (let i = 0; i < wb3d.parts.length; i++) {
+        const p = wb3d.parts[i];
+        p.obj.position.set(
+          p.base.x + p.dir.x * reach,
+          p.base.y + p.dir.y * reach,
+          p.base.z + p.dir.z * reach
+        );
+      }
+      wb3d.dirty = true;
+    }
+
+    function setWbTool(mode) {
+      wbTool = mode;
+      wbPlateCol.dataset.view = (mode === "3d") ? "3d" : "anatomy";
+      document.querySelectorAll("[data-wb-tool]").forEach(b => b.classList.toggle("is-on", b.dataset.wbTool === mode));
+      const svgEl = wbSlot.querySelector("svg");
+      if (svgEl) svgEl.dataset.wbMode = mode;
+      if (mode === "3d") {
+        if (!wb3d && wbActiveSpec) {
+          wb3d = buildWb3dScene(wbActiveSpec);
+          applyWb3dExplode(Number(wbExplode.value) / 100);
+        }
+        if (wb3d) wb3d.dirty = true;
+        wbHint.textContent = "Drag to orbit 3D · Shift+drag to pan · wheel to zoom · click X/Y/Z";
+      } else if (mode === "pan") {
+        renderWbTriad(isoTriadBasis(wbIsoDeg.az, wbIsoDeg.el), null, "ISO " + wbIsoDeg.az + "°·" + wbIsoDeg.el + "°");
+        wbHint.textContent = "Drag anywhere to move whole view · wheel to zoom · click X/Y/Z for 3D";
+      } else {
+        renderWbTriad(isoTriadBasis(wbIsoDeg.az, wbIsoDeg.el), null, "ISO " + wbIsoDeg.az + "°·" + wbIsoDeg.el + "°");
+        wbHint.textContent = "Drag component to move · drag canvas to pan · wheel to zoom";
+      }
+    }
+
+    function resetWorkbenchView() {
+      wbPanX = 0; wbPanY = 0; wbZoom = 1;
+      syncWbPanTransform();
+      const svgEl = wbSlot.querySelector("svg");
+      if (svgEl) {
+        svgEl.querySelectorAll(".it[data-dx]").forEach(el => {
+          delete el.dataset.dx;
+          delete el.dataset.dy;
+        });
+        applyExplode(svgEl, Number(wbExplode.value) / 100, 1.45);
+        renderWbTethers(svgEl);
+      }
+      if (wb3d) {
+        wb3d.yaw = Math.PI / 4;
+        wb3d.pitch = Math.PI / 6;
+        wb3d.dist = wb3d.maxDim * 1.42;
+        wb3d.panX = 0;
+        wb3d.panY = 0;
+        wb3d.dirty = true;
+      }
+      if (wbTool !== "3d") {
+        renderWbTriad(isoTriadBasis(wbIsoDeg.az, wbIsoDeg.el), null, "ISO 45°·30°");
+      }
+      if (wbActiveSpec) wbReadout.textContent = wbActiveSpec.lengthM + " m · " + wbActiveSpec.propulsion;
+    }
+
+    document.querySelectorAll("[data-wb-tool]").forEach(btn => {
+      btn.addEventListener("click", () => setWbTool(btn.dataset.wbTool));
+    });
+    document.getElementById("wb-reset").addEventListener("click", resetWorkbenchView);
+
+    /* Triad click-to-snap alignment & drag-to-orbit */
+    let triadDrag = null;
+    wbTriad.addEventListener("pointerdown", e => {
+      e.stopPropagation();
+      triadDrag = { sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, moved: false };
+      try { wbTriad.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    wbTriad.addEventListener("pointermove", e => {
+      if (!triadDrag) return;
+      const dx = e.clientX - triadDrag.lx, dy = e.clientY - triadDrag.ly;
+      if (Math.hypot(e.clientX - triadDrag.sx, e.clientY - triadDrag.sy) > 4) {
+        triadDrag.moved = true;
+        if (wbTool !== "3d") setWbTool("3d");
+        if (wb3d) {
+          wb3d.yaw -= dx * 0.018;
+          wb3d.pitch = Math.max(-1.42, Math.min(1.42, wb3d.pitch + dy * 0.018));
+          wb3d.dirty = true;
+        }
+      }
+      triadDrag.lx = e.clientX; triadDrag.ly = e.clientY;
+    });
+    wbTriad.addEventListener("pointerup", e => {
+      if (!triadDrag) return;
+      const wasMoved = triadDrag.moved;
+      triadDrag = null;
+      if (wasMoved) return;
+      const hit = e.target && e.target.closest ? e.target.closest("[data-snap-axis]") : null;
+      if (!hit) { resetWorkbenchView(); return; }
+      const ax = hit.dataset.snapAxis;
+      if (wbTool !== "3d") setWbTool("3d");
+      if (wb3d) {
+        if (ax === "X") { wb3d.yaw = Math.PI / 2; wb3d.pitch = 0.02; }
+        else if (ax === "Y") { wb3d.yaw = 0.001; wb3d.pitch = 1.40; }
+        else if (ax === "Z") { wb3d.yaw = 0; wb3d.pitch = 0.02; }
+        wb3d.dirty = true;
+        wbReadout.textContent = "Aligned to +" + ax + " axis";
+      }
+    });
+    wbTriad.addEventListener("pointercancel", () => { triadDrag = null; });
+
+    /* Unified stage pointer controller: drag components, pan whole view, orbit 3D, wheel zoom */
+    let wbDrag = null;
+    function screenDeltaToSvg(svgEl, dxPx, dyPx) {
+      try {
+        const ctm = svgEl.getScreenCTM();
+        if (ctm && ctm.a) {
+          return { x: dxPx / ctm.a, y: dyPx / ctm.d };
+        }
+      } catch (err) {}
+      return { x: dxPx / wbZoom, y: dyPx / wbZoom };
+    }
+
+    wbStage.addEventListener("pointerdown", e => {
+      if (e.button && e.button !== 0 && e.button !== 1 && e.button !== 2) return;
+      wbSuppressClick = false;
+      if (wbTool === "3d") {
+        const isPan3d = e.shiftKey || e.button === 1 || e.button === 2;
+        wbDrag = { kind: isPan3d ? "3d-pan" : "3d-orbit", sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, moved: false };
+        wbStage.classList.add("is-panning");
+        try { wbStage.setPointerCapture(e.pointerId); } catch (err) {}
+        return;
+      }
+      const svgEl = wbSlot.querySelector("svg");
+      const piece = (wbTool === "parts" && !e.shiftKey && e.button === 0 && e.target && e.target.closest)
+        ? e.target.closest(".it[data-piece]")
+        : null;
+      if (piece && piece.dataset.piece !== "plinth" && svgEl) {
+        const baseDx = parseFloat(piece.dataset.dx || "0");
+        const baseDy = parseFloat(piece.dataset.dy || "0");
+        wbDrag = { kind: "part", svgEl, piece, sx: e.clientX, sy: e.clientY, baseDx, baseDy, moved: false };
+        try { wbStage.setPointerCapture(e.pointerId); } catch (err) {}
+      } else {
+        wbDrag = { kind: "pan", sx: e.clientX, sy: e.clientY, baseX: wbPanX, baseY: wbPanY, moved: false };
+        wbStage.classList.add("is-panning");
+        try { wbStage.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+    });
+
+    wbStage.addEventListener("pointermove", e => {
+      if (!wbDrag) return;
+      const totalDist = Math.hypot(e.clientX - wbDrag.sx, e.clientY - wbDrag.sy);
+      if (totalDist > 4) wbDrag.moved = true;
+      if (!wbDrag.moved) return;
+      wbSuppressClick = true;
+
+      if (wbDrag.kind === "part") {
+        wbDrag.piece.classList.add("is-dragging");
+        const dSvg = screenDeltaToSvg(wbDrag.svgEl, e.clientX - wbDrag.sx, e.clientY - wbDrag.sy);
+        const ndx = wbDrag.baseDx + dSvg.x;
+        const ndy = wbDrag.baseDy + dSvg.y;
+        wbDrag.piece.dataset.dx = ndx.toFixed(1);
+        wbDrag.piece.dataset.dy = ndy.toFixed(1);
+        applyPieceTransform(wbDrag.piece, Number(wbExplode.value) / 100, 1.45);
+        renderWbTethers(wbDrag.svgEl);
+        /* Decompose screen drag onto isometric X & Y axes for alignment readout & triad highlight */
+        const isoX = (ndx / 1.4142) + (ndy / 0.7071);
+        const isoY = -(ndx / 1.4142) + (ndy / 0.7071);
+        const domAx = Math.abs(isoX) >= Math.abs(isoY) ? "X" : "Y";
+        renderWbTriad(isoTriadBasis(wbIsoDeg.az, wbIsoDeg.el), domAx, "Δ" + domAx + " " + Math.round(domAx === "X" ? isoX : isoY));
+        const sub = wbActiveSpec && wbActiveSpec.subsystems.find(x => x.id === wbDrag.piece.dataset.piece);
+        wbReadout.textContent = (sub ? sub.label : wbDrag.piece.dataset.piece) + " · ΔX " + (isoX >= 0 ? "+" : "") + Math.round(isoX) + " · ΔY " + (isoY >= 0 ? "+" : "") + Math.round(isoY);
+      } else if (wbDrag.kind === "pan") {
+        wbPanX = wbDrag.baseX + (e.clientX - wbDrag.sx);
+        wbPanY = wbDrag.baseY + (e.clientY - wbDrag.sy);
+        syncWbPanTransform();
+        wbReadout.textContent = "View Pan (" + Math.round(wbPanX) + ", " + Math.round(wbPanY) + ") · " + Math.round(wbZoom * 100) + "%";
+      } else if (wbDrag.kind === "3d-orbit" && wb3d) {
+        wb3d.yaw -= (e.clientX - wbDrag.lx) * 0.011;
+        wb3d.pitch = Math.max(-1.42, Math.min(1.42, wb3d.pitch + (e.clientY - wbDrag.ly) * 0.011));
+        wbDrag.lx = e.clientX; wbDrag.ly = e.clientY;
+        wb3d.dirty = true;
+      } else if (wbDrag.kind === "3d-pan" && wb3d) {
+        const scale = wb3d.dist * 0.0022;
+        wb3d.panX -= (e.clientX - wbDrag.lx) * scale;
+        wb3d.panY += (e.clientY - wbDrag.ly) * scale;
+        wbDrag.lx = e.clientX; wbDrag.ly = e.clientY;
+        wb3d.dirty = true;
+      }
+    });
+
+    function endWbDrag() {
+      if (!wbDrag) return;
+      if (wbDrag.kind === "part" && wbDrag.piece) {
+        wbDrag.piece.classList.remove("is-dragging");
+        renderWbTriad(isoTriadBasis(wbIsoDeg.az, wbIsoDeg.el), null, "ISO 45°·30°");
+      }
+      wbStage.classList.remove("is-panning");
+      wbDrag = null;
+      setTimeout(() => { wbSuppressClick = false; }, 30);
+    }
+    wbStage.addEventListener("pointerup", endWbDrag);
+    wbStage.addEventListener("pointercancel", endWbDrag);
+    wbStage.addEventListener("contextmenu", e => { if (wbTool === "3d") e.preventDefault(); });
+
+    wbStage.addEventListener("dblclick", e => {
+      if (wbTool === "3d") { resetWorkbenchView(); return; }
+      const piece = e.target && e.target.closest ? e.target.closest(".it[data-piece]") : null;
+      const svgEl = wbSlot.querySelector("svg");
+      if (piece && piece.dataset.piece !== "plinth" && svgEl) {
+        delete piece.dataset.dx;
+        delete piece.dataset.dy;
+        applyPieceTransform(piece, Number(wbExplode.value) / 100, 1.45);
+        renderWbTethers(svgEl);
+        wbReadout.textContent = "Component re-seated";
+      } else {
+        resetWorkbenchView();
+      }
+    });
+
+    wbStage.addEventListener("wheel", e => {
+      e.preventDefault();
+      if (wbTool === "3d" && wb3d) {
+        wb3d.dist = Math.max(wb3d.minDist, Math.min(wb3d.maxDist, wb3d.dist * (1 + e.deltaY * 0.0012)));
+        wb3d.dirty = true;
+      } else {
+        const nextZ = Math.max(0.55, Math.min(3.2, wbZoom * (1 - e.deltaY * 0.0012)));
+        wbZoom = nextZ;
+        syncWbPanTransform();
+        wbReadout.textContent = "Zoom " + Math.round(wbZoom * 100) + "%";
+      }
+    }, { passive: false });
 
     function openWorkbench(spec) {
       wbActiveSpec = spec;
       wbLockedSub = null;
+      wb3d = null;
+      wbPanX = 0; wbPanY = 0; wbZoom = 1;
+      syncWbPanTransform();
       wbFig.textContent = "Fig " + spec.fig;
       wbTr.textContent = spec.name;
       wbTitle.textContent = spec.name;
@@ -1048,6 +1623,7 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
       wbExplodePct.textContent = "0%";
 
       const svgEl = wbSlot.querySelector("svg");
+      setWbTool("parts");
       wbSpecs.innerHTML =
         '<div class="wb-spec-item"><span>Length</span><strong>' + spec.lengthM + " m</strong></div>" +
         '<div class="wb-spec-item"><span>Mass</span><strong>' + spec.massKt + " kt</strong></div>" +
@@ -1125,13 +1701,14 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
 
       if (svgEl) {
         svgEl.addEventListener("pointermove", e => {
-          if (wbLockedSub) return;
+          if (wbLockedSub || wbDrag) return;
           const g = e.target && e.target.closest ? e.target.closest(".it[data-piece]") : null;
           const pid = g && g.dataset.piece !== "plinth" ? g.dataset.piece : null;
           syncWbFocus(svgEl, pid);
         });
-        svgEl.addEventListener("pointerleave", () => { if (!wbLockedSub) syncWbFocus(svgEl, null); });
+        svgEl.addEventListener("pointerleave", () => { if (!wbLockedSub && !wbDrag) syncWbFocus(svgEl, null); });
         svgEl.addEventListener("click", e => {
+          if (wbSuppressClick) return;
           const g = e.target && e.target.closest ? e.target.closest(".it[data-piece]") : null;
           if (!g || g.dataset.piece === "plinth") { wbLockedSub = null; syncWbFocus(svgEl, null); return; }
           wbLockedSub = (wbLockedSub === g.dataset.piece) ? null : g.dataset.piece;
@@ -1157,7 +1734,10 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
     function setWorkbenchExplode(pct) {
       wbExplode.value = String(pct);
       wbExplodePct.textContent = pct + "%";
-      applyExplode(wbSlot.querySelector("svg"), pct / 100, 1.45);
+      const svgEl = wbSlot.querySelector("svg");
+      applyExplode(svgEl, pct / 100, 1.45);
+      renderWbTethers(svgEl);
+      applyWb3dExplode(pct / 100);
     }
     wbExplode.addEventListener("input", () => setWorkbenchExplode(Number(wbExplode.value)));
     document.querySelectorAll("[data-exp-set]").forEach(btn => {
@@ -1222,7 +1802,53 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
     let offW = 0, offH = 0;
     function tick() {
       requestAnimationFrame(tick);
-      if (wbBackdrop.classList.contains("open")) return;
+      if (wbBackdrop.classList.contains("open")) {
+        if (wbTool === "3d" && wb3d && wb3dCanvas && wb3dCtx) {
+          const cw = wbStage.clientWidth, ch = wbStage.clientHeight;
+          if (cw > 0 && ch > 0) {
+            const pw = Math.max(1, Math.round(cw * TARGET_DPR));
+            const ph = Math.max(1, Math.round(ch * TARGET_DPR));
+            if (wb3dCanvas.width !== pw || wb3dCanvas.height !== ph) {
+              wb3dCanvas.width = pw;
+              wb3dCanvas.height = ph;
+              wb3d.dirty = true;
+            }
+            if (offW !== cw || offH !== ch) {
+              offW = cw; offH = ch;
+              renderer.setSize(cw, ch, false);
+              wb3d.dirty = true;
+            }
+            if (wb3d.dirty) {
+              const cp = Math.cos(wb3d.pitch), sp = Math.sin(wb3d.pitch);
+              const dir = new THREE.Vector3(Math.sin(wb3d.yaw) * cp, sp, Math.cos(wb3d.yaw) * cp);
+              const target = new THREE.Vector3(0, 0, 0);
+              wb3d.cam.position.copy(dir).multiplyScalar(wb3d.dist);
+              wb3d.cam.lookAt(target);
+              wb3d.cam.updateMatrixWorld();
+              const right = new THREE.Vector3(1, 0, 0).applyQuaternion(wb3d.cam.quaternion);
+              const up = new THREE.Vector3(0, 1, 0).applyQuaternion(wb3d.cam.quaternion);
+              target.addScaledVector(right, wb3d.panX).addScaledVector(up, wb3d.panY);
+              wb3d.cam.position.copy(target).addScaledVector(dir, wb3d.dist);
+              wb3d.cam.lookAt(target);
+              wb3d.cam.aspect = cw / ch;
+              wb3d.cam.updateProjectionMatrix();
+              wb3d.cam.updateMatrixWorld();
+
+              renderer.setViewport(0, 0, cw, ch);
+              renderer.clear();
+              renderer.render(wb3d.sc, wb3d.cam);
+              wb3dCtx.clearRect(0, 0, pw, ph);
+              wb3dCtx.drawImage(offscreenCanvas, 0, 0, pw, ph);
+
+              const azDeg = Math.round(((wb3d.yaw * 180 / Math.PI) % 360 + 360) % 360);
+              const elDeg = Math.round(wb3d.pitch * 180 / Math.PI);
+              renderWbTriad(threeTriadBasis(wb3d.cam), null, azDeg + "° · " + elDeg + "°");
+              wb3d.dirty = false;
+            }
+          }
+        }
+        return;
+      }
       animatedParts.forEach(p => { p.mesh.rotation[p.axis] += p.speed; });
 
       for (let i = 0; i < scenes.length; i++) {
