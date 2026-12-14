@@ -42,9 +42,13 @@
         "--ease-in-out:cubic-bezier(0.77, 0, 0.175, 1);" +
         "--ease-drawer:"+EASE_DRAWER+";" +
       "}" +
-      /* Tactile press feedback (140ms ease-out, never transition: all) */
-      "button:not(:disabled){transition:transform 140ms var(--ease-out),background-color 160ms ease,border-color 160ms ease,color 160ms ease}" +
-      "button:not(:disabled):active{transform:scale(0.97)}" +
+      /* Tactile press-to-0.97 & release-to-1 for buttons and module cards (excludes selects & date controls) */
+      "button:not(:disabled),summary,.vol:not(.planned),.k-unit,.k-entry,.entry{" +
+        "transition:transform 160ms var(--ease-out),background-color 160ms ease,border-color 160ms ease,color 160ms ease" +
+      "}" +
+      ".k-unit,.k-entry,.entry{transform-origin:center top}" +
+      ".cx-pressed{transform:scale(0.97)!important;transition:transform 110ms var(--ease-out)!important}" +
+      "select,input[type='date'],.k-dinput,.dinput,.k-dl,.dl{transform:none!important}" +
       /* GPU-composited folio cross-fade veil for macOS/iPad Safari & WebGL smoothness */
       "#cx-veil{" +
         "position:fixed;inset:0;z-index:2147482000;pointer-events:none;" +
@@ -117,7 +121,7 @@
       ":root[data-motion='reduced'] #cx-veil,:root[data-motion='reduced'] .cx-fade-out,:root[data-motion='reduced'] .cx-fade-out-l,:root[data-motion='reduced'] .cx-fade-out-r,:root[data-motion='reduced'] .cx-fade-in,:root[data-motion='reduced'] .cx-fade-in-r,:root[data-motion='reduced'] .cx-fade-in-l,:root[data-motion='reduced'] .cx-room-in,:root[data-motion='reduced'] .cx-ink-write,:root[data-motion='reduced'] .cx-soft-rise,:root[data-motion='reduced'] .cx-hdr-in,:root[data-motion='reduced'] .cursus-fab-popover.open .cursus-fab-pop-item,:root[data-motion='reduced'] .cursus-fab-popover.open .cursus-sec-max,:root[data-motion='reduced'] .cx-folio-enter .desk-head-copy,:root[data-motion='reduced'] .cx-folio-enter .desk-codices,:root[data-motion='reduced'] .cx-folio-enter .vols .vol,:root[data-motion='reduced'] .cx-folio-enter .aids-sec{" +
         "animation-name:cxFadeOnly!important;animation-duration:140ms!important;animation-delay:0ms!important;transition-duration:140ms!important;transform:none!important;clip-path:none!important" +
       "}" +
-      ":root[data-motion='reduced'] button:not(:disabled):active{transform:none!important}" +
+      ":root[data-motion='reduced'] .cx-pressed{transform:none!important}" +
       "@media (prefers-reduced-motion: reduce){" +
         ":root:not([data-motion='full']) #cx-veil,:root:not([data-motion='full']) .cx-fade-out,:root:not([data-motion='full']) .cx-fade-out-l,:root:not([data-motion='full']) .cx-fade-out-r,:root:not([data-motion='full']) .cx-fade-in,:root:not([data-motion='full']) .cx-fade-in-r,:root:not([data-motion='full']) .cx-fade-in-l," +
         ":root:not([data-motion='full']) .cx-room-in,:root:not([data-motion='full']) .cx-ink-write,:root:not([data-motion='full']) .cx-soft-rise,:root:not([data-motion='full']) .cx-hdr-in," +
@@ -125,7 +129,7 @@
         ":root:not([data-motion='full']) .cx-folio-enter .desk-head-copy,:root:not([data-motion='full']) .cx-folio-enter .desk-codices,:root:not([data-motion='full']) .cx-folio-enter .vols .vol,:root:not([data-motion='full']) .cx-folio-enter .aids-sec{" +
           "animation-name:cxFadeOnly!important;animation-duration:140ms!important;animation-delay:0ms!important;transition-duration:140ms!important;transform:none!important;clip-path:none!important" +
         "}" +
-        ":root:not([data-motion='full']) button:not(:disabled):active{transform:none!important}" +
+        ":root:not([data-motion='full']) .cx-pressed{transform:none!important}" +
       "}";
     (document.head||document.documentElement).appendChild(s);
   }
@@ -611,8 +615,77 @@
     }catch(e){}
   }
 
+  /* ---------- Tactile press-to-0.97 & release-to-1 controller ---------- */
+  var NO_PRESS_SEL="select,input[type='date'],.k-dinput,.dinput,.k-dl,.dl,.sgex,.k-kdset,input[type='search'],input[type='text'],input[type='number'],textarea,[contenteditable='true'],.k-cells button,.log button";
+  var pressedEl=null, pressStartAt=0, releaseTimer=null;
+
+  function resolvePressTarget(raw){
+    if(!raw || !raw.closest) return null;
+    if(raw.closest(NO_PRESS_SEL)) return null;
+    /* Module / entry header taps scale the whole module card cleanly (never nested double-scale) */
+    var modBtn=raw.closest("button.k-utl, button.k-ttl, button.ttl");
+    if(modBtn && !modBtn.disabled){
+      var card=modBtn.closest(".k-unit, .k-entry, .entry");
+      return card || modBtn;
+    }
+    var btn=raw.closest("button:not(:disabled), summary, a.open");
+    if(btn) return btn;
+    var vol=raw.closest(".vol:not(.planned)");
+    if(vol) return vol;
+    return null;
+  }
+
+  function startPress(el){
+    if(!el || reduced()) return;
+    if(releaseTimer){ clearTimeout(releaseTimer); releaseTimer=null; }
+    if(pressedEl && pressedEl!==el) pressedEl.classList.remove("cx-pressed");
+    pressedEl=el;
+    pressStartAt=Date.now();
+    el.classList.add("cx-pressed");
+  }
+
+  function endPress(immediate){
+    if(!pressedEl) return;
+    var el=pressedEl;
+    var elapsed=Date.now()-pressStartAt;
+    var hold=immediate ? 0 : Math.max(0, 70 - elapsed);
+    if(releaseTimer){ clearTimeout(releaseTimer); releaseTimer=null; }
+    if(hold > 0){
+      releaseTimer=setTimeout(function(){
+        releaseTimer=null;
+        el.classList.remove("cx-pressed");
+        if(pressedEl===el) pressedEl=null;
+      }, hold);
+    } else {
+      el.classList.remove("cx-pressed");
+      pressedEl=null;
+    }
+  }
+
+  function wirePressFeedback(){
+    document.addEventListener("pointerdown", function(ev){
+      if(ev.button && ev.button!==0) return;
+      var target=resolvePressTarget(ev.target);
+      if(target) startPress(target);
+      else endPress(true);
+    }, { passive:true, capture:true });
+    document.addEventListener("pointerup", function(){ endPress(false); }, { passive:true, capture:true });
+    document.addEventListener("pointercancel", function(){ endPress(true); }, { passive:true, capture:true });
+    window.addEventListener("blur", function(){ endPress(true); });
+    document.addEventListener("keydown", function(ev){
+      if((ev.key==="Enter" || ev.key===" ") && !ev.repeat){
+        var target=resolvePressTarget(ev.target);
+        if(target) startPress(target);
+      }
+    }, true);
+    document.addEventListener("keyup", function(ev){
+      if(ev.key==="Enter" || ev.key===" ") endPress(false);
+    }, true);
+  }
+
   function boot(){
     addCSS();
+    wirePressFeedback();
     watchShellFrames();
     stampPopoverDelays();
     registerOfflineSW();
