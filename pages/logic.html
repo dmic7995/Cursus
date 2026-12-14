@@ -689,8 +689,25 @@ body:not(.pages-on) .edtoggle{display:none}
 /*lib*/.libref{margin:.35rem 0 .6rem}.libq{margin:.3rem 0;padding:.35rem .7rem;border-left:3px solid var(--crude);font-style:italic}.libpath{font-size:.78rem;color:var(--muted);overflow-wrap:anywhere}
 </style>
 <style id="cursus-liturgical-polish">
-html{scroll-behavior:smooth}
-body{background:var(--bg)!important;color:var(--ink)!important;padding-top:50px!important;transition:background-color .28s cubic-bezier(.22,1,.36,1),color .28s cubic-bezier(.22,1,.36,1)}
+html{scroll-behavior:smooth;overflow-x:clip}
+body{background:var(--bg)!important;color:var(--ink)!important;overflow-x:clip;padding-top:50px!important;transition:background-color .28s cubic-bezier(.22,1,.36,1),color .28s cubic-bezier(.22,1,.36,1)}
+body .k-wrap{padding-bottom:96px}
+.k-top-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:center}
+@media (min-width:960px){.k-top-grid{grid-template-columns:minmax(0,1.25fr) minmax(260px,360px);gap:24px}}
+.k-top-copy{min-width:0}
+.k-riffle{min-width:0;max-width:360px;width:100%}
+@media (max-width:959px){.k-riffle{max-width:340px}}
+.k-controls{gap:8px!important;align-items:stretch}
+.k-controls input[type="search"],.k-controls select,.k-controls .k-btn{min-height:40px;padding:8px 12px}
+.k-unit{margin:8px 0;transition:border-color .18s cubic-bezier(.22,1,.36,1),box-shadow .18s cubic-bezier(.22,1,.36,1)}
+.k-unit:hover{border-color:var(--rubric-soft)!important}
+.k-unit:has(.k-utl[aria-expanded="true"]){border-left:3px solid var(--rubric)!important}
+.k-utl{padding:14px 16px!important;gap:4px 12px!important}
+.k-car{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.k-frac{font:500 .8rem var(--sans);font-variant-numeric:tabular-nums;color:var(--mute)}
+.k-frac.has{color:var(--water)}
+.k-frac.all{color:var(--done)}
+.k-ubar{height:4px!important;border-radius:2px!important;background:var(--tint)!important}
 @keyframes cPaneIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 .k-pane:not([hidden]),.pane:not([hidden]),details[open]>*:not(summary){animation:cPaneIn .26s cubic-bezier(.22,1,.36,1) both}
 .k-top h1,.lg h1{font-family:var(--fraktur)!important;font-weight:400!important;letter-spacing:.01em;color:var(--ink)!important}
@@ -845,8 +862,13 @@ body.in-room > .cursus-fab-popover{display:none!important}
 <body>
 <div class="k-wrap">
   <header class="k-top">
-    <h1>Hugon’s <i>Logica</i>, cored</h1>
-    <p class="k-sub">Hugon, <i>Cursus Philosophiae Thomisticae</i> I, from the Prolegomena to the method of disputation, read with petroleum engineering, quantum mechanics and video games, beside the full Latin text. Every definition is tracked one by one and carries all three analogues; each quiz and exam has its own tab of questions from the Minor and Major study guides.</p>
+    <div class="k-top-grid">
+      <div class="k-top-copy">
+        <h1>Hugon’s <i>Logica</i>, cored</h1>
+        <p class="k-sub">Hugon, <i>Cursus Philosophiae Thomisticae</i> I, from the Prolegomena to the method of disputation, read with petroleum engineering, quantum mechanics and video games, beside the full Latin text. Every definition is tracked one by one and carries all three analogues; each quiz and exam has its own tab of questions from the Minor and Major study guides.</p>
+      </div>
+      <div class="k-riffle" id="logic-riffle"></div>
+    </div>
   </header>
 
   <div class="k-sticky" id="sticky">
@@ -882,6 +904,7 @@ body.in-room > .cursus-fab-popover{display:none!important}
       <select id="fx" aria-label="Filter by skipped in class"><option value="*">Skipped or not</option><option value="1">Skipped in class</option><option value="0">Not skipped in class</option></select>
       <select id="fk" aria-label="Filter by the study scope of a key date"><option value="*">Any key date</option></select>
       <select id="fp" aria-label="Filter by part"></select>
+      <button type="button" class="k-btn sm" id="fclear" hidden>Clear filters</button>
     </div>
     <div class="k-legend" id="legend"></div>
     <p class="k-note" id="listnote"></p>
@@ -1547,8 +1570,10 @@ function renderList(){
     if(filtering&&!xs.length&&!(q&&(u.title+" "+(u.en||"")).toLowerCase().indexOf(q)>=0)) return;
     if(u.part!==lastPart){ lastPart=u.part; h+=`<h2 class="k-h2" id="p-${esc(u.id)}">${esc(u.part)}</h2>`; }
     const a=unitAgg(u.id), open=filtering||!!UI.openU[u.id];
+    const doneN=(a.rev||0)+(a.done||0)+(a["class"]||0);
+    const fCls=a.n&&doneN>=a.n?" all":doneN>0?" has":"";
     shown+=xs.length;
-    h+=`<section class="k-unit" id="u-${esc(u.id)}"><button type="button" class="k-utl" data-unit="${esc(u.id)}" aria-expanded="${open}"><span class="k-ut" lang="la">${esc(u.title)}</span><span class="k-car">${open?"Close":"Open"}</span><span class="k-um" data-um="${esc(u.id)}">${unitMeta(u,a)}</span>${unitBar(a)}</button>`;
+    h+=`<section class="k-unit" id="u-${esc(u.id)}"><button type="button" class="k-utl" data-unit="${esc(u.id)}" aria-expanded="${open}"><span class="k-ut" lang="la">${esc(u.title)}</span><span class="k-car"><span class="k-frac${fCls}">${doneN}/${a.n}</span><span>${open?"Close":"Open"}</span></span><span class="k-um" data-um="${esc(u.id)}">${unitMeta(u,a)}</span>${unitBar(a)}</button>`;
     if(open){
       h+=`<div class="k-ubody">`;
       if(HTU[u.id]) h+=`<div class="k-chips" style="margin:4px 0"><button type="button" class="k-btn sm" data-read="${esc(u.id)}">Read Hugon’s full Latin text of this article</button></div>`;
@@ -1562,6 +1587,9 @@ function renderList(){
     h+=`</section>`;
   });
   $("#list").innerHTML=h||`<p class="k-note">Nothing matches. Clear the search or filters.</p>`;
+  const anyFilter=!!(q||fs!=="*"||fx!=="*"||fp!=="*"||KS);
+  const fcb=$("#fclear"); if(fcb) fcb.hidden=!anyFilter;
+  if(typeof syncLogicRiffle==="function") syncLogicRiffle();
   $("#listnote").textContent=filtering?`${shown} ${shown===1?"entry matches":"entries match"}; articles with matches are opened.`:"Tap an article to open it; tap an entry’s title to read it.";
 }
 function refreshUnitHead(uid){ const u=units().find(v=>v.id===uid); if(!u) return; const a=unitAgg(uid);
@@ -2284,8 +2312,46 @@ document.addEventListener("click",async ev=>{ const t=ev.target.closest&&ev.targ
   if(d.offclose){ UI.offOpen=false; renderOffSwitch(); return; }
   if(d.offhow){ UI.offOpen=false; renderOffSwitch(); show("src"); const el=$("#offbox"); if(el) el.scrollIntoView({block:"start"}); return; } });
 
+/* ---------- Hairline 8-part Logica folio riffle ---------- */
+let logicRiffle=null;
+function partStats(){
+  const M=model();
+  return PARTS.map(([name,short])=>{
+    let total=0, done=0;
+    units().forEach(u=>{
+      if(u.part!==name) return;
+      (M.byU[u.id]||[]).forEach(x=>{
+        total++;
+        const s=state.st[x.id];
+        if(s==="rev"||s==="done"||s==="class") done++;
+      });
+    });
+    const label=name.replace(/^Logica (Minor|Major) · Tract\. [IVX]+:\s*/,"");
+    return {name,short,label,done,total};
+  });
+}
+function syncLogicRiffle(){
+  const host=$("#logic-riffle");
+  if(!host||!window.__CURSUS_HAIRLINE) return;
+  const stats=partStats(), cur=$("#fp")?$("#fp").value:"*";
+  if(!logicRiffle){
+    logicRiffle=window.__CURSUS_HAIRLINE.mountLogicRiffle(host,stats,partName=>{
+      if($("#fp")){ $("#fp").value=partName||"*"; }
+      show("track");
+      renderList();
+    });
+  }
+  logicRiffle.update(stats,cur);
+}
+if($("#fclear")){
+  $("#fclear").addEventListener("click",()=>{
+    $("#q").value=""; $("#fs").value="*"; $("#fx").value="*"; $("#fk").value="*"; $("#fp").value="*";
+    renderList();
+  });
+}
+
 /* ---------- wiring ---------- */
-function renderAll(){ invalidate(); renderKd(); renderQz(); renderLog(); renderList(); renderDep(); renderDates(); renderBars(); renderGloss(); renderQGloss(); renderQuantum(); renderEdits(); if($("#v-vg").classList.contains("on")) renderVG(); if($("#v-read").classList.contains("on")) renderReader(); }
+function renderAll(){ invalidate(); renderKd(); renderQz(); renderLog(); renderList(); syncLogicRiffle(); renderDep(); renderDates(); renderBars(); renderGloss(); renderQGloss(); renderQuantum(); renderEdits(); if($("#v-vg").classList.contains("on")) renderVG(); if($("#v-read").classList.contains("on")) renderReader(); }
 function show(v){ markTabs(v);
   document.querySelectorAll("section.k-view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));
   document.body.classList.toggle("pages-on",v==="tri"||v==="life"); }

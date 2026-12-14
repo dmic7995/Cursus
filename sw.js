@@ -21,6 +21,8 @@ var CORE_URLS = [
   "./assets/transitions.js",
   "./assets/perf-3d.js",
   "./assets/cursus-progress-ui.js",
+  "./assets/fab-nav.js",
+  "./assets/hairline-cursus.js",
   "./pages/logic.html",
   "./pages/natural.html",
   "./pages/cosmos.html",
