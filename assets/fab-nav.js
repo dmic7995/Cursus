@@ -1,13 +1,14 @@
-/* Cursus unified FAB navigation & top-level scroll bridge.
+/* Cursus unified FAB navigation, collapsible header sync & top-level scroll bridge.
    Injected into embedded subpages (logic, natural, cosmos, ships) by assets/loader.js.
    When running inside the Cursus shell (window.parent !== window):
    1. Hides the subpage's duplicate bottom-right FAB dock/popover (the shell owns it).
-   2. Removes the legacy 50px top padding that used to clear #room .bar.
-   3. For scrollable HTML trackers (logic, natural), auto-reports true document height
-      so the outer browser window scrolls natively (allowing mobile browser toolbars
-      to minimize on scroll down).
-   4. Syncs the tracker's internal tab select (#k-tab-select / #tab-select) to the
-      shell's bottom-right circle-with-bars popover and handles tab-switch commands. */
+   2. On desktop/iPad (>= 680px), upgrades Logica & Natural Philosophy's sticky top bar with
+      a 1-tap horizontal rubricated tab strip alongside the Minimize Header button.
+   3. When the header is minimized (body.k-hdr-collapsed / body.hdr-collapsed), collapses the
+      sticky top bar cleanly and notifies the parent shell so the dedicated Section/Header
+      circle appears to the left of the main FAB circle at the bottom right.
+   4. Reports document height for native window scroll and handles parent commands:
+      select-tab, select-section, maximize-header, toggle-header, sync-nav, scroll-top. */
 (function(){
   "use strict";
   if(window.__cursusFabNavLoaded) return;
@@ -18,14 +19,15 @@
   if(!embedded) return;
 
   function detectPageId(){
+    if(document.getElementById("k-tab-select") || document.getElementById("k-hdr-toggle")) return "logic";
+    if(document.getElementById("tab-select") || document.getElementById("hdr-toggle")) return "natural";
     var s = document.querySelectorAll("script");
     for(var i = 0; i < s.length; i++){
+      if(s[i].id === "cursus-fab-nav") continue;
       var txt = s[i].textContent || "";
-      var m = /op:"alive",id:"([^"]+)"/.exec(txt);
+      var m = /op:"alive",id:"([a-z0-9_-]+)"/.exec(txt);
       if(m) return m[1];
     }
-    if(document.getElementById("k-tab-select")) return "logic";
-    if(document.getElementById("tab-select")) return "natural";
     return "";
   }
 
@@ -47,8 +49,22 @@
       "body{padding-top:env(safe-area-inset-top,0px)!important;}";
     if(scrollable){
       css +=
-        "html{height:auto!important;min-height:0!important;overflow-y:hidden!important;}" +
-        "body{height:auto!important;min-height:0!important;overflow-y:hidden!important;padding-bottom:88px!important;}";
+        "html{height:auto!important;min-height:0!important;overflow-y:hidden!important;overflow-x:clip!important;}" +
+        "body{height:auto!important;min-height:0!important;overflow-y:hidden!important;overflow-x:clip!important;padding-bottom:96px!important;}" +
+        /* When header is minimized, hide the entire sticky bar so the reading canvas is 100% clean
+           and the new bottom-right Section/Header circle takes over maximize + tab/section jumping. */
+        "body.k-hdr-collapsed .k-sticky,body.hdr-collapsed .sticky{display:none!important;}" +
+        "body.k-hdr-collapsed header.k-top,body.hdr-collapsed header.top{display:none!important;}" +
+        /* Desktop & iPad landscape (>= 680px): 1-tap horizontal rubricated tab strip in the sticky bar */
+        "@media (min-width:680px){" +
+        "  .k-navrow,.navrow{flex-wrap:wrap;gap:6px 8px;align-items:flex-start}" +
+        "  .k-tab-drop-wrap,.tab-drop-wrap{display:none!important}" +
+        "  .k-tabs,.tabs{display:flex!important;flex-wrap:wrap;gap:4px;margin-top:0!important;flex:1;min-width:0;overflow:visible}" +
+        "  .k-tabs button,.tabs button{flex:0 0 auto;border:1px solid var(--line,#d9cbae);background:var(--panel,#fbf7ed);color:var(--ink,#22190f);border-radius:2px;padding:5px 9px;font:500 .78rem var(--sans,system-ui,sans-serif);line-height:1.2;min-height:36px;transition:border-color .16s ease,background-color .16s ease,color .16s ease}" +
+        "  .k-tabs button:hover,.tabs button:hover{border-color:var(--rubric,#a11a1e);color:var(--rubric,#a11a1e);background:var(--rubric-bg,#f4e5e0)}" +
+        "  .k-tabs button[aria-selected='true'],.tabs button[aria-selected='true']{background:var(--rubric,#a11a1e)!important;border-color:var(--rubric,#a11a1e)!important;color:#fbf7ed!important;font-family:var(--serif,Georgia,serif)!important;font-variant:small-caps;letter-spacing:.04em}" +
+        "  :root[data-theme='dark'] .k-tabs button[aria-selected='true'],:root[data-theme='dark'] .tabs button[aria-selected='true']{background:#9b1f23!important;border-color:#e05a5d!important;color:#fbf7ed!important}" +
+        "}";
     }
     var st = document.createElement("style");
     st.id = "cursus-embed-fab-css";
@@ -60,10 +76,33 @@
     return document.getElementById("k-tab-select") || document.getElementById("tab-select");
   }
 
+  function getHeaderToggle(){
+    return document.getElementById("k-hdr-toggle") || document.getElementById("hdr-toggle");
+  }
+
+  function isCollapsed(){
+    return document.body.classList.contains("k-hdr-collapsed") || document.body.classList.contains("hdr-collapsed");
+  }
+
+  function collectSections(pageId){
+    var sel = pageId === "logic" ? document.getElementById("fp") : document.getElementById("ft");
+    if(!sel || !sel.options) return [];
+    var out = [];
+    for(var i = 0; i < sel.options.length; i++){
+      var opt = sel.options[i];
+      out.push({
+        value: opt.value,
+        label: opt.textContent || opt.value,
+        active: opt.value === sel.value
+      });
+    }
+    return out;
+  }
+
   function sendTabs(pageId){
     var sel = getTabSelect();
     if(!sel || !sel.options || !sel.options.length){
-      postParent({ op: "tabs", id: pageId, title: "", items: [] });
+      postParent({ op: "tabs", id: pageId, title: "", items: [], sections: collectSections(pageId), collapsed: isCollapsed() });
       return;
     }
     var title = pageId === "logic" ? "Logica Tabs"
@@ -78,13 +117,60 @@
         active: opt.value === sel.value
       });
     }
-    postParent({ op: "tabs", id: pageId, title: title, items: items });
+    postParent({
+      op: "tabs",
+      id: pageId,
+      title: title,
+      items: items,
+      sections: collectSections(pageId),
+      collapsed: isCollapsed()
+    });
+  }
+
+  function sendHeaderState(pageId){
+    postParent({
+      op: "header-state",
+      id: pageId,
+      collapsed: isCollapsed(),
+      sections: collectSections(pageId)
+    });
+  }
+
+  function setHeaderCollapsed(pageId, wantCollapsed){
+    var btn = getHeaderToggle();
+    if(isCollapsed() !== !!wantCollapsed){
+      if(btn){
+        btn.click();
+      } else {
+        document.body.classList.toggle("k-hdr-collapsed", !!wantCollapsed);
+        document.body.classList.toggle("hdr-collapsed", !!wantCollapsed);
+      }
+    }
+    setTimeout(function(){
+      sendHeaderState(pageId);
+      sendTabs(pageId);
+    }, 30);
   }
 
   function boot(){
     var pageId = detectPageId();
     var scrollable = isScrollableRoom(pageId);
     injectEmbedStyle(scrollable);
+
+    /* Move .k-tabs / .tabs directly inside .k-navrow / .navrow so the Minimize Header button
+       and the 1-tap desktop tab strip sit cleanly on one aligned bar. */
+    if(scrollable){
+      var navRow = document.querySelector(".k-navrow") || document.querySelector(".navrow");
+      var tabsEl = document.querySelector(".k-tabs") || document.querySelector(".tabs");
+      if(navRow && tabsEl && tabsEl.parentNode !== navRow){
+        navRow.appendChild(tabsEl);
+      }
+      /* Clarify toggle label to "Minimize header" when expanded */
+      var lbl = document.getElementById("k-hdr-lbl") || document.getElementById("hdr-lbl");
+      if(lbl && /Hide header/i.test(lbl.textContent || "")){
+        lbl.textContent = "Minimize header";
+      }
+    }
 
     var lastH = 0;
     var rafId = 0;
@@ -118,36 +204,69 @@
       }
       if(typeof MutationObserver === "function" && document.body){
         try {
+          var lastCol = isCollapsed();
           var mo = new MutationObserver(function(){
             scheduleMeasure(false);
+            var nowCol = isCollapsed();
+            if(nowCol !== lastCol){
+              lastCol = nowCol;
+              sendHeaderState(pageId);
+              sendTabs(pageId);
+            }
           });
           mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden", "open", "style"] });
         } catch(e) {}
       }
-      window.addEventListener("load", function(){ scheduleMeasure(true); });
+      window.addEventListener("load", function(){ scheduleMeasure(true); sendHeaderState(pageId); sendTabs(pageId); });
       window.addEventListener("resize", function(){ scheduleMeasure(true); });
-      document.addEventListener("click", function(){ setTimeout(function(){ scheduleMeasure(false); sendTabs(pageId); }, 40); }, true);
+      document.addEventListener("click", function(){ setTimeout(function(){ scheduleMeasure(false); sendTabs(pageId); sendHeaderState(pageId); }, 40); }, true);
       scheduleMeasure(true);
-      setTimeout(function(){ scheduleMeasure(true); }, 250);
-      setTimeout(function(){ scheduleMeasure(true); }, 900);
+      setTimeout(function(){ scheduleMeasure(true); sendHeaderState(pageId); sendTabs(pageId); }, 250);
+      setTimeout(function(){ scheduleMeasure(true); sendHeaderState(pageId); sendTabs(pageId); }, 900);
     }
 
     function wireSelect(){
       var sel = getTabSelect();
-      if(!sel) return;
-      if(!sel.__cursusFabWired){
+      if(sel && !sel.__cursusFabWired){
         sel.__cursusFabWired = true;
         sel.addEventListener("change", function(){
           sendTabs(pageId);
           setTimeout(function(){ scheduleMeasure(true); }, 40);
         });
       }
+      var partSel = pageId === "logic" ? document.getElementById("fp") : document.getElementById("ft");
+      if(partSel && !partSel.__cursusSecWired){
+        partSel.__cursusSecWired = true;
+        partSel.addEventListener("change", function(){
+          sendTabs(pageId);
+          setTimeout(function(){ scheduleMeasure(true); }, 40);
+        });
+      }
       sendTabs(pageId);
+      sendHeaderState(pageId);
     }
 
     wireSelect();
     setTimeout(wireSelect, 300);
     setTimeout(wireSelect, 1000);
+
+    /* Desktop keyboard shortcuts: "/" focuses search, Escape clears search or minimizes/closes */
+    if(scrollable){
+      document.addEventListener("keydown", function(ev){
+        if(ev.key === "/" && !ev.metaKey && !ev.ctrlKey && !ev.altKey){
+          var tag = (ev.target && ev.target.tagName) || "";
+          if(tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (ev.target && ev.target.isContentEditable)) return;
+          var q = document.getElementById("q");
+          if(q){
+            ev.preventDefault();
+            var sel = getTabSelect();
+            if(sel && sel.value !== "track"){ sel.value = "track"; sel.dispatchEvent(new Event("change", { bubbles: true })); }
+            q.focus();
+            q.select && q.select();
+          }
+        }
+      });
+    }
 
     window.addEventListener("message", function(ev){
       if(!ev || ev.source !== window.parent) return;
@@ -161,8 +280,31 @@
         }
         sendTabs(pageId);
         setTimeout(function(){ scheduleMeasure(true); }, 50);
+      } else if(m.op === "select-section"){
+        var sel2 = getTabSelect();
+        if(sel2 && sel2.value !== "track"){
+          sel2.value = "track";
+          sel2.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        var partSel = pageId === "logic" ? document.getElementById("fp") : document.getElementById("ft");
+        if(partSel && typeof m.value === "string"){
+          partSel.value = m.value;
+          partSel.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        sendTabs(pageId);
+        setTimeout(function(){ scheduleMeasure(true); }, 60);
+      } else if(m.op === "maximize-header"){
+        setHeaderCollapsed(pageId, false);
+        setTimeout(function(){ scheduleMeasure(true); }, 60);
+      } else if(m.op === "minimize-header"){
+        setHeaderCollapsed(pageId, true);
+        setTimeout(function(){ scheduleMeasure(true); }, 60);
+      } else if(m.op === "toggle-header"){
+        setHeaderCollapsed(pageId, !isCollapsed());
+        setTimeout(function(){ scheduleMeasure(true); }, 60);
       } else if(m.op === "sync-nav"){
         sendTabs(pageId);
+        sendHeaderState(pageId);
         if(scrollable) scheduleMeasure(true);
       } else if(m.op === "scroll-top"){
         window.scrollTo({ top: 0, behavior: "smooth" });

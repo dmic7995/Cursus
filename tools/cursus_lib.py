@@ -73,12 +73,19 @@ def pages(root, with_progress=True):
             assert "</script" not in trans.lower()
             for pid in out:
                 out[pid] = inject(out[pid], trans, "cursus-view-transitions")
+        app_path = os.path.join(root, "assets/cursus-appearance.js")
+        if os.path.isfile(app_path):
+            app = read(root, "assets/cursus-appearance.js")
+            assert "</script" not in app.lower()
+            for pid in out:
+                out[pid] = inject(out[pid], app, "cursus-appearance")
         hl_path = os.path.join(root, "assets/hairline-cursus.js")
         if os.path.isfile(hl_path):
             hl = read(root, "assets/hairline-cursus.js")
             assert "</script" not in hl.lower()
-            if "logic" in out:
-                out["logic"] = inject(out["logic"], hl, "cursus-hairline")
+            for pid in ("logic", "natural"):
+                if pid in out:
+                    out[pid] = inject(out[pid], hl, "cursus-hairline")
         perf_path = os.path.join(root, "assets/perf-3d.js")
         if os.path.isfile(perf_path):
             perf = read(root, "assets/perf-3d.js")
@@ -121,6 +128,12 @@ def single_file(root, with_progress=True):
         trans = read(root, "assets/transitions.js")
         assert "</script" not in trans.lower()
         trans_tag = '<script id="cursus-view-transitions">' + trans + "</script>\n"
+    app_tag = ""
+    app_path = os.path.join(root, "assets/cursus-appearance.js")
+    if with_progress and os.path.isfile(app_path):
+        app = read(root, "assets/cursus-appearance.js")
+        assert "</script" not in app.lower()
+        app_tag = '<script id="cursus-appearance">' + app + "</script>\n"
     hl_tag = ""
     hl_path = os.path.join(root, "assets/hairline-cursus.js")
     if with_progress and os.path.isfile(hl_path):
@@ -128,7 +141,7 @@ def single_file(root, with_progress=True):
         assert "</script" not in hl.lower()
         hl_tag = '<script id="cursus-hairline">' + hl + "</script>\n"
     # the blank lines before the loader tag are where the page tags stood in the single file
-    out = re.sub(r"\n+" + re.escape(LOADER_TAG), lambda m: "\n" + tags + trans_tag + hl_tag + BOOT_TAG, idx, count=1)
+    out = re.sub(r"\n+" + re.escape(LOADER_TAG), lambda m: "\n" + tags + trans_tag + app_tag + hl_tag + BOOT_TAG, idx, count=1)
     if SYNC_TAG in out:
         code = read(root, "assets/sync.js")
         assert "</script" not in code.lower()

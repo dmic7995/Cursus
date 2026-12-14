@@ -231,8 +231,29 @@ body.hdr-collapsed .logmeta{display:none!important}
 body.hdr-collapsed .sticky{padding:6px 0}
 </style>
 <style id="cursus-liturgical-polish">
-html{scroll-behavior:smooth}
-body{background:var(--bg)!important;color:var(--ink)!important;padding-top:50px!important;transition:background-color .28s cubic-bezier(.22,1,.36,1),color .28s cubic-bezier(.22,1,.36,1)}
+html{scroll-behavior:smooth;overflow-x:clip}
+body{background:var(--bg)!important;color:var(--ink)!important;overflow-x:clip;padding-top:50px!important;transition:background-color .28s cubic-bezier(.22,1,.36,1),color .28s cubic-bezier(.22,1,.36,1)}
+.wrap{padding-bottom:96px}
+.top-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:center}
+@media (min-width:960px){.top-grid{grid-template-columns:minmax(0,1.25fr) minmax(260px,360px);gap:24px}}
+.top-copy{min-width:0}
+.nat-riffle{min-width:0;max-width:360px;width:100%}
+@media (max-width:959px){.nat-riffle{max-width:340px}}
+.loghover{font:400 .78rem var(--sans);color:var(--mute);min-height:1.25em;margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.controls{gap:8px!important;align-items:stretch}
+.controls input[type="search"],.controls select,.controls .btn{min-height:40px;padding:8px 12px}
+.sec-head-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sec-frac{font:500 .8rem var(--sans);font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.sec-frac.has{color:var(--water)}
+.sec-frac.all{color:var(--done)}
+/* Parallel 2-column reading room inside opened entries on wide viewports */
+.entry.open .ecols{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.entry.open .ec:first-child{max-width:68ch}
+.entry.open .ec:last-child{border-top:1px dashed var(--line);padding-top:10px}
+@media (min-width:1080px){
+  .entry.open .ecols{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px;align-items:start}
+  .entry.open .ec:last-child{border-top:0;border-left:1px solid var(--line);padding-top:0;padding-left:20px}
+}
 @keyframes cPaneIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 .pane:not([hidden]),.tab-pane:not([hidden]),section.view:not([hidden]),details[open]>*:not(summary){animation:cPaneIn .26s cubic-bezier(.22,1,.36,1) both}
 h1{font-family:var(--fraktur)!important;font-weight:400!important;letter-spacing:.01em;color:var(--ink)!important}
@@ -387,15 +408,21 @@ body.in-room > .cursus-fab-popover{display:none!important}
 <body>
 <div class="wrap">
   <header class="top">
-    <h1>Hugon, <i>Philosophia Naturalis</i></h1>
-    <p class="sub">Cosmologia from the Prolegomena to Tract. III, Q. III, Art. 2 (Utrum fini naturæ conveniat an repugnet evolutionismus, to p. 311), and Biologia et Psychologia (161 entries so far), read alongside reservoir engineering. Articles not yet mapped are listed at the foot of the Tracker.</p>
+    <div class="top-grid">
+      <div class="top-copy">
+        <h1>Hugon, <i>Philosophia Naturalis</i></h1>
+        <p class="sub">Cosmologia from the Prolegomena to Tract. III, Q. III, Art. 2 (Utrum fini naturæ conveniat an repugnet evolutionismus, to p. 311), and Biologia et Psychologia (161 entries so far), read alongside reservoir engineering. Articles not yet mapped are listed at the foot of the Tracker.</p>
+      </div>
+      <div class="nat-riffle" id="nat-riffle"></div>
+    </div>
   </header>
 
   <div class="sticky">
     <div class="log" id="log" role="group" aria-label="Progress strip, one cell per entry in text order"></div>
+    <div class="loghover" id="log-hover" aria-live="polite"></div>
     <div class="logmeta"><span id="count"></span><span id="save"></span></div>
     <div class="navrow">
-      <button type="button" class="hdr-toggle" id="hdr-toggle" aria-expanded="true" aria-controls="log"><span class="hdr-chev" aria-hidden="true">▾</span><span class="hdr-lbl" id="hdr-lbl">Hide header</span></button>
+      <button type="button" class="hdr-toggle" id="hdr-toggle" aria-expanded="true" aria-controls="log"><span class="hdr-chev" aria-hidden="true">▾</span><span class="hdr-lbl" id="hdr-lbl">Minimize header</span></button>
       <div class="tab-drop-wrap">
         <select id="tab-select" class="tab-select" aria-label="Choose section">
           <option value="track">Tracker</option>
@@ -423,10 +450,12 @@ body.in-room > .cursus-fab-popover{display:none!important}
 
   <section class="view on" id="v-track">
     <div class="controls">
-      <input type="search" id="q" placeholder="Search Latin, English or petroleum term" aria-label="Search">
+      <input type="search" id="q" placeholder="Search Latin, English or petroleum term (press /)" aria-label="Search">
+      <select id="ft" aria-label="Filter by tract"></select>
       <select id="fs" aria-label="Filter by status"></select>
       <select id="fx" aria-label="Filter by skipped in class"><option value="*">Skipped or not</option><option value="1">Skipped in class</option><option value="0">Not skipped in class</option></select>
       <select id="fk" aria-label="Filter by kind"></select>
+      <button type="button" class="btn sm" id="fclear" hidden>Clear filters</button>
     </div>
     <div class="legend" id="legend"></div>
     <div id="list"></div>
@@ -736,12 +765,56 @@ function entryHTML(e,m,g){
       ${statusSelect(e.id)}
     </div>${body}</article>`;
 }
+const NAT_TRACTS=[
+  {name:"Prol.",short:"Prol.",label:"Prolegomena",match:s=>/^Prolegomena\b/i.test(s.ref||"")},
+  {name:"Cosm. I",short:"Cosm. I",label:"Cosmologia · Tract. I",match:s=>s.vol==="cosmo"&&/^Tract\.\s*I\b/i.test(s.ref||"")},
+  {name:"Cosm. II",short:"Cosm. II",label:"Cosmologia · Tract. II",match:s=>s.vol==="cosmo"&&/^Tract\.\s*II\b/i.test(s.ref||"")},
+  {name:"Cosm. III",short:"Cosm. III",label:"Cosmologia · Tract. III",match:s=>s.vol==="cosmo"&&/^Tract\.\s*III\b/i.test(s.ref||"")},
+  {name:"Bio. I",short:"Bio. I",label:"Biologia · Tract. I",match:s=>s.vol==="psych"&&/Tract\.\s*I\b/i.test(s.ref||"")&&!/Tract\.\s*II/i.test(s.ref||"")},
+  {name:"Bio. II",short:"Bio. II",label:"Biologia · Tract. II",match:s=>s.vol==="psych"&&/Tract\.\s*II\b/i.test(s.ref||"")&&!/Tract\.\s*III/i.test(s.ref||"")},
+  {name:"Bio. III",short:"Bio. III",label:"Biologia · Tract. III",match:s=>s.vol==="psych"&&/Tract\.\s*III\b/i.test(s.ref||"")}
+];
+function tractOf(S){ const t=NAT_TRACTS.find(x=>x.match(S)); return t?t.name:"Cosm. I"; }
+let natRiffleApi=null;
+function natTractStats(){
+  const E=all(), secTr={}; SECTIONS.forEach(s=>{ secTr[s.id]=tractOf(s); });
+  return NAT_TRACTS.map(t=>{
+    let done=0, total=0;
+    E.forEach(e=>{
+      if(secTr[e.sec]!==t.name) return;
+      total++;
+      const s=state.st[e.id]||"";
+      if(s==="rev"||s==="done") done++;
+    });
+    return {name:t.name,short:t.short,label:t.label,done,total};
+  });
+}
+function syncNatRiffle(){
+  const host=document.getElementById("nat-riffle");
+  if(!host||!window.__CURSUS_HAIRLINE||!window.__CURSUS_HAIRLINE.mountLogicRiffle) return;
+  const ftEl=$("#ft");
+  const cur=ftEl?ftEl.value:"*";
+  const stats=natTractStats();
+  if(!natRiffleApi){
+    natRiffleApi=window.__CURSUS_HAIRLINE.mountLogicRiffle(host,stats,function(tractName){
+      const selEl=$("#ft");
+      if(selEl){ selEl.value=tractName||"*"; selEl.dispatchEvent(new Event("change",{bubbles:true})); }
+      show("track");
+      renderList();
+    },{ariaLabel:"Interactive isometric folio tray of the seven tracts of Hugon Philosophia Naturalis; move across to inspect progress or click a folio to filter the tracker"});
+  }
+  natRiffleApi.update(stats,cur);
+}
 const openSet=new Set();
 function renderList(){
-  const g=graph(), m=byId(), q=$("#q").value.trim().toLowerCase(), fs=$("#fs").value, fk=$("#fk").value, fx=$("#fx").value;
+  const g=graph(), m=byId(), q=$("#q").value.trim().toLowerCase(), ft=$("#ft")?$("#ft").value:"*", fs=$("#fs").value, fk=$("#fk").value, fx=$("#fx").value;
+  const fclear=$("#fclear");
+  if(fclear) fclear.hidden=!(q||ft!=="*"||fs!=="*"||fk!=="*"||fx!=="*");
   let h="";
   SECTIONS.forEach(S=>{
-    const items=g.E.filter(e=>e.sec===S.id).filter(e=>{
+    if(ft!=="*" && tractOf(S)!==ft) return;
+    const secAll=g.E.filter(e=>e.sec===S.id);
+    const items=secAll.filter(e=>{
       if(fs!=="*" && (state.st[e.id]||"")!==fs) return false;
       if(fx!=="*" && (state.sk[e.id]?"1":"0")!==fx) return false;
       if(fk!=="*" && e.kind!==fk) return false;
@@ -749,10 +822,13 @@ function renderList(){
       return true;
     });
     if(!items.length) return;
-    h+=`<h2 id="${S.id}"><span lang="la">${esc(S.la)}</span><small>${esc(S.ref)}, pp. ${esc(S.pg)}. ${esc(S.en)}</small></h2>`;
+    const doneCnt=secAll.filter(e=>{ const s=state.st[e.id]||""; return s==="rev"||s==="done"; }).length;
+    const fracCls=doneCnt>=secAll.length&&secAll.length?" all":doneCnt>0?" has":"";
+    h+=`<h2 id="${S.id}"><span class="sec-head-row"><span lang="la">${esc(S.la)}</span><span class="sec-frac${fracCls}">${doneCnt}/${secAll.length}</span></span><small>${esc(S.ref)}, pp. ${esc(S.pg)}. ${esc(S.en)}</small></h2>`;
     h+=items.map(e=>entryHTML(e,m,g)).join("");
   });
   $("#list").innerHTML=h||`<p class="note">Nothing matches. Clear the search or filters.</p>`;
+  syncNatRiffle();
 }
 function renderOutline(){
   $("#outline").innerHTML=OUTLINE.map(G=>`<h3 lang="la">${esc(G.g)}</h3>`+G.items.map(([id,ref,la,en,pg])=>
@@ -840,10 +916,10 @@ function renderSrc(){
 }
 
 /* ---------- wiring ---------- */
-function renderAll(){ renderLog(); renderList(); renderOutline(); renderRec(); renderDep(); renderDates(); if(typeof renderSG==="function") renderSG(); }
+function renderAll(){ renderLog(); renderList(); renderOutline(); renderRec(); renderDep(); renderDates(); if(typeof renderSG==="function") renderSG(); syncNatRiffle(); }
 function show(v){ document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===v)); var ts=document.getElementById("tab-select"); if(ts&&ts.value!==v) ts.value=v; document.querySelectorAll("section.view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v)); }
 function go(id){
-  show("track"); $("#q").value=""; $("#fs").value="*"; $("#fk").value="*"; $("#fx").value="*"; openSet.add(id); renderList();
+  show("track"); $("#q").value=""; if($("#ft")) $("#ft").value="*"; $("#fs").value="*"; $("#fk").value="*"; $("#fx").value="*"; openSet.add(id); renderList();
   const el=document.getElementById("e-"+id); if(el) el.scrollIntoView({block:"start"});
 }
 document.addEventListener("click",ev=>{
@@ -864,6 +940,7 @@ document.addEventListener("click",ev=>{
     if(!t.dataset.armed){ t.dataset.armed="1"; t.textContent="Tap again to delete"; return; }
     const id=t.dataset.del, nm=labelOf(id); logHx(id,"del",nm,"");
     state.cu=state.cu.filter(c=>c.id!==id); delete state.st[id]; delete state.sk[id]; delete state.nt[id]; delete state.dt[id]; shut.delete(id); if(sel===id) sel=null; queueSave(); renderAll(); return; }
+  if(t.id==="fclear"){ $("#q").value=""; if($("#ft")){ $("#ft").value="*"; $("#ft").dispatchEvent(new Event("change",{bubbles:true})); } $("#fs").value="*"; $("#fk").value="*"; $("#fx").value="*"; renderList(); return; }
   if(t.id==="shut"){ if(!sel) return; shut.has(sel)?shut.delete(sel):shut.add(sel); renderDep(); renderLog(); return; }
   if(t.id==="reset"){ shut.clear(); renderDep(); renderLog(); return; }
 });
@@ -879,7 +956,7 @@ document.addEventListener("change",ev=>{
     if(v===old) return;
     setDate(id,f,v); logHx(id,f==="s"?"ds":"dk",old,v); syncDate(id,f,t); queueSave(); renderHx(); return; }
   if(t.id==="dsort"){ renderDateTable(); return; }
-  if(t.id==="fs"||t.id==="fk"||t.id==="fx"){ renderList(); return; }
+  if(t.id==="ft"||t.id==="fs"||t.id==="fk"||t.id==="fx"){ renderList(); return; }
   if(t.id==="lsel"){ const el=document.getElementById("lk-"+t.value); if(el) el.scrollIntoView({block:"start"}); t.value=""; return; }
   if(t.id==="dsel"){ sel=t.value||null; renderDep(); renderLog(); return; }
 });
@@ -899,8 +976,14 @@ $("#addf").addEventListener("submit",ev=>{
   logHx(id,"add"); ev.target.reset(); queueSave(); openSet.add(id); renderAll(); go(id);
 });
 
+$("#ft").innerHTML=`<option value="*">All tracts (7)</option>`+NAT_TRACTS.map(t=>`<option value="${esc(t.name)}">${esc(t.short)} · ${esc(t.label)}</option>`).join("");
 $("#fs").innerHTML=`<option value="*">Any status</option>`+STAT.map(([v,l])=>`<option value="${v}">${l}</option>`).join("");
 $("#fk").innerHTML=`<option value="*">Any kind</option>`+Object.keys(KINDS).map(k=>`<option value="${k}">${KINDS[k]} (${KIND_EN[k]})</option>`).join("");
+const _natLog=$("#log"), _natHover=$("#log-hover");
+if(_natLog&&_natHover){
+  _natLog.addEventListener("pointerover",ev=>{ const b=ev.target.closest&&ev.target.closest("button[data-go]"); if(b&&b.title) _natHover.textContent=b.title; });
+  _natLog.addEventListener("pointerleave",()=>{ _natHover.textContent=""; });
+}
 $("#addsec").innerHTML=SECTIONS.map(s=>`<option value="${s.id}">${esc(s.ref)}</option>`).join("");
 $("#legend").innerHTML=`<span><i style="background:var(--panel)"></i>not started</span><span><i style="background:var(--oil)"></i>in progress</span><span><i style="background:var(--water)"></i>reviewed</span><span><i style="background:var(--master)"></i>mastered</span><span><i class="hatch"></i>hatching: skipped in class, on top of any status</span>`;
 /* ---------- Cosmology study guide: question bank, 1st-trimester exam set, practice ---------- */
@@ -1012,7 +1095,7 @@ loadLocal(); migrate(); renderAll(); renderLake(); renderWho(); renderSrc(); set
   function setCollapsed(on){
     document.body.classList.toggle("hdr-collapsed",!!on);
     if(btn) btn.setAttribute("aria-expanded",on?"false":"true");
-    if(lbl) lbl.textContent=on?shortSummary():"Hide header";
+    if(lbl) lbl.textContent=on?shortSummary():"Minimize header";
     try{ localStorage.setItem(K,on?"1":"0"); }catch(e){}
   }
   if(btn){

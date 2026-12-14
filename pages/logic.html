@@ -708,6 +708,19 @@ body .k-wrap{padding-bottom:96px}
 .k-frac.has{color:var(--water)}
 .k-frac.all{color:var(--done)}
 .k-ubar{height:4px!important;border-radius:2px!important;background:var(--tint)!important}
+/* Progress strip polish: taller hit rows + live hover preview */
+.k-log{gap:2px!important}
+.k-row{gap:6px!important}
+.k-cells{height:7px!important}
+.k-loghover{font:400 .78rem var(--sans);color:var(--mute);min-height:1.25em;margin:3px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Parallel 2-column reading room inside opened entries on desktop/iPad landscape */
+.k-ecols{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:1080px){.k-ecols{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px;align-items:start}}
+.k-ecol{min-width:0}
+.k-ecol-hugon{max-width:68ch}
+.k-ecol-analog{border-top:1px dashed var(--line);padding-top:10px}
+@media (min-width:1080px){.k-ecol-analog{border-top:0;border-left:1px solid var(--line);padding-top:0;padding-left:20px}}
+.k-read{max-width:72ch}
 @keyframes cPaneIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 .k-pane:not([hidden]),.pane:not([hidden]),details[open]>*:not(summary){animation:cPaneIn .26s cubic-bezier(.22,1,.36,1) both}
 .k-top h1,.lg h1{font-family:var(--fraktur)!important;font-weight:400!important;letter-spacing:.01em;color:var(--ink)!important}
@@ -874,11 +887,12 @@ body.in-room > .cursus-fab-popover{display:none!important}
   <div class="k-sticky" id="sticky">
     <button type="button" class="k-fold" id="foldbtn" aria-expanded="false" aria-controls="log" hidden><span id="foldtxt"></span><span class="k-foldi" aria-hidden="true">▾</span></button>
     <div class="k-log" id="log" role="group" aria-label="Progress strip: one row per part of the book, one cell per entry in text order"></div>
+    <div class="k-loghover" id="log-hover" aria-live="polite"></div>
     <div class="k-kdban" id="kdban" hidden></div>
     <div class="k-offpanel" id="offpanel" hidden></div>
     <div class="k-logmeta"><span id="count"></span><span><button type="button" class="k-offbtn" id="offbtn" aria-pressed="false" aria-expanded="false" aria-controls="offpanel">Offline</button> <button type="button" class="k-lnk" data-v="src" id="save" style="color:inherit;text-decoration:none"></button> · <button type="button" id="slim" aria-pressed="false">Hide strip</button></span></div>
     <div class="k-navrow">
-      <button type="button" class="k-hdr-toggle" id="k-hdr-toggle" aria-expanded="true" aria-controls="log"><span class="k-hdr-chev" aria-hidden="true">▾</span><span class="k-hdr-lbl" id="k-hdr-lbl">Hide header</span></button>
+      <button type="button" class="k-hdr-toggle" id="k-hdr-toggle" aria-expanded="true" aria-controls="log"><span class="k-hdr-chev" aria-hidden="true">▾</span><span class="k-hdr-lbl" id="k-hdr-lbl">Minimize header</span></button>
       <div class="k-tab-drop-wrap">
         <select id="k-tab-select" class="k-tab-select" aria-label="Choose section"></select>
       </div>
@@ -899,7 +913,7 @@ body.in-room > .cursus-fab-popover{display:none!important}
 
   <section class="k-view on" id="v-track">
     <div class="k-controls">
-      <input type="search" id="q" placeholder="Search Latin, English, petroleum, quantum or video-game term, or your notes" aria-label="Search">
+      <input type="search" id="q" placeholder="Search Latin, English, petroleum, quantum or video-game term (press /)" aria-label="Search">
       <select id="fs" aria-label="Filter by status"></select>
       <select id="fx" aria-label="Filter by skipped in class"><option value="*">Skipped or not</option><option value="1">Skipped in class</option><option value="0">Not skipped in class</option></select>
       <select id="fk" aria-label="Filter by the study scope of a key date"><option value="*">Any key date</option></select>
@@ -1505,8 +1519,12 @@ function entryBody(x){
   if(ed) h+=`<div class="edmark">Corrected by you${ed.src?" · source: "+esc(ed.src):""} <button type="button" class="linkbtn" data-orig="${esc(k)}">${showOrig[k]?"Hide original":"Show original"}</button></div>`;
   if(ed&&showOrig[k]) h+=`<div class="origbox"><div class="lbl h">Original in the tracker</div>${e0.la?`<p class="la" lang="la">${esc(e0.la)}</p>`:""}<p>${e0.h}</p><p>${e0.p}</p>${e0.x?`<p>${e0.x}</p>`:""}</div>`;
   if(editOpen[k]) h+=editForm(x,ed);
+  h+=`<div class="k-ecols"><div class="k-ecol k-ecol-hugon">`;
   if(e.la) h+=`<div class="lbl h">Hugon, Latin <span class="ocr">(${esc(verifLabel(x,e,ed))})</span></div><p class="la" lang="la">${ed&&ed.la!=null?safe(e.la):esc(e.la)}</p>`;
   if(e.h) h+=`<div class="lbl h">Hugon, in English</div><p>${e.h}</p>`;
+  if(e.cites) h+=e.cites.map(c=>`<div class="srcnote"><div class="lbl" style="color:var(--construct)">From the project sources</div><p>${c[2]}</p><p class="cite">${esc(srcShort(c[0]))}, ${esc(c[1])}</p></div>`).join("");
+  if(!x.user) h+=`<div class="rel"><button type="button" class="edbtn" data-edit="${esc(k)}" aria-expanded="${!!editOpen[k]}">${editOpen[k]?"Close editor":"Correct this text"}</button>${HTU[x.u]?` <button type="button" class="edbtn" data-readat="${esc(x.u)}|${x.i}">${(HTU[x.u].e||[]).some(z=>z[0]===x.i)?"Read in context in Hugon’s full text":"Read the whole article in Hugon’s text"}</button>`:""}</div>`;
+  h+=`</div><div class="k-ecol k-ecol-analog">`;
   if(e.p) h+=`<div class="lbl p">In petroleum terms</div><p>${e.p}</p>`;
   h+=libL(LIB.e[x.id]);
   if(e.x) h+=`<div class="ex">${e.x}</div>`;
@@ -1518,9 +1536,7 @@ function entryBody(x){
   if(e.vg){ h+=`<div class="lbl vg">In video-game terms</div><p>${e.vg}</p>`;
     if(e.vgc) h+=`<div class="cv">${e.vgc}</div>`;
     if(e.vgg&&e.vgg.length) h+=`<div class="rel">Game terms: ${e.vgg.filter(g=>VL[g]).map(g=>`<button type="button" class="gchip vchip" data-g="v:${g}" aria-expanded="false">${esc(plain(VL[g].t).split(/[;(,]/)[0].trim())}</button>`).join("")}</div><div class="gbox vbox" hidden></div>`; }
-  if(e.cites) h+=e.cites.map(c=>`<div class="srcnote"><div class="lbl" style="color:var(--construct)">From the project sources</div><p>${c[2]}</p><p class="cite">${esc(srcShort(c[0]))}, ${esc(c[1])}</p></div>`).join("");
-  if(!x.user) h+=`<div class="rel"><button type="button" class="edbtn" data-edit="${esc(k)}" aria-expanded="${!!editOpen[k]}">${editOpen[k]?"Close editor":"Correct this text"}</button>${HTU[x.u]?` <button type="button" class="edbtn" data-readat="${esc(x.u)}|${x.i}">${(HTU[x.u].e||[]).some(z=>z[0]===x.i)?"Read in context in Hugon’s full text":"Read the whole article in Hugon’s text"}</button>`:""}</div>`;
-  h+=`</div>`;
+  h+=`</div></div></div>`;
   const rel=(e.r||[]).filter(r=>UBY[r[0]]);
   if(rel.length) h+=`<h4>Related</h4><div class="k-chips">${rel.map(r=>`<button type="button" class="k-chip" data-gou="${esc(r[0])}">${esc(r[1])} · ${esc(unitShort(UBY[r[0]]))}</button>`).join("")}</div>`;
   const pg=pagesFor(x.id);
@@ -2349,6 +2365,13 @@ if($("#fclear")){
     renderList();
   });
 }
+if($("#log")&&$("#log-hover")){
+  $("#log").addEventListener("pointerover",ev=>{
+    const b=ev.target.closest&&ev.target.closest("button");
+    if(b&&b.title) $("#log-hover").textContent=b.title;
+  });
+  $("#log").addEventListener("pointerleave",()=>{ $("#log-hover").textContent=""; });
+}
 
 /* ---------- wiring ---------- */
 function renderAll(){ invalidate(); renderKd(); renderQz(); renderLog(); renderList(); syncLogicRiffle(); renderDep(); renderDates(); renderBars(); renderGloss(); renderQGloss(); renderQuantum(); renderEdits(); if($("#v-vg").classList.contains("on")) renderVG(); if($("#v-read").classList.contains("on")) renderReader(); }
@@ -2653,7 +2676,7 @@ renderOffSwitch(); setInterval(renderOffSwitch,30000);
   function setCollapsed(on){
     document.body.classList.toggle("k-hdr-collapsed",!!on);
     if(btn) btn.setAttribute("aria-expanded",on?"false":"true");
-    if(lbl) lbl.textContent=on?shortSummary():"Hide header";
+    if(lbl) lbl.textContent=on?shortSummary():"Minimize header";
     try{ localStorage.setItem(K,on?"1":"0"); }catch(e){}
   }
   function syncDrop(){

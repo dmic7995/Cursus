@@ -772,14 +772,14 @@ var HL = (() => {
     return {far:far,near:near};
   }
 
-  /* ---------- 1. Logica 8-Part Folio Riffle (pages/logic.html) ---------- */
-  function mountLogicRiffle(host, parts, onSelect){
+  /* ---------- 1. Book-Part Folio Riffle (Logica 8 parts & Natural Philosophy 7 tracts) ---------- */
+  function mountLogicRiffle(host, parts, onSelect, opts){
     injectCursusHairlineCss();
     host.innerHTML="";
     var wrap=document.createElement("div"); wrap.className="chl-wrap";
     var stage=document.createElement("div"); stage.className="chl-stage"; stage.tabIndex=0;
     stage.setAttribute("role","group");
-    stage.setAttribute("aria-label","Interactive isometric folio tray of the eight parts of Hugon Logica; move across to inspect progress or click a folio to filter the tracker");
+    stage.setAttribute("aria-label",(opts&&opts.ariaLabel)||"Interactive isometric folio tray of Hugon Cursus parts; move across to inspect progress or click a folio to filter the tracker");
     var svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
     svg.setAttribute("viewBox","0 0 400 250");
     svg.setAttribute("aria-hidden","true");
