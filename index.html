@@ -247,6 +247,7 @@ body.room-cosmos #desk-fab-top{display:none!important}
   -webkit-tap-highlight-color:transparent;
 }
 .cursus-fab-btn svg{width:20px;height:20px;display:block;pointer-events:none}
+.cursus-fab-menu svg{width:23px;height:23px}
 .cursus-fab-menu{
   background:var(--panel,#fbf7ed);
   color:var(--rubric,#a11a1e);
@@ -383,6 +384,16 @@ body.room-cosmos #desk-fab-top{display:none!important}
   font:500 .86rem var(--serif,Georgia,serif);letter-spacing:.05em;font-variant:small-caps;cursor:pointer;
   transition:background-color .16s ease,border-color .16s ease,transform .16s ease;
 }
+.cursus-sec-max.is-min{
+  background:var(--bg,#f7f0de);color:var(--ink,#22190f);border-color:var(--line,#d9cbae);
+}
+.cursus-sec-max.is-min:hover{
+  background:var(--rubric-bg,#f4e5e0);color:var(--rubric,#a11a1e);border-color:var(--rubric,#a11a1e);
+}
+.cursus-fab-sec.hdr-min{
+  border-color:var(--rubric,#a11a1e);
+  box-shadow:inset 0 0 0 3px var(--panel,#fbf7ed),inset 0 0 0 4px var(--rubric-soft,#cb847d),0 6px 18px rgba(34,25,15,.2);
+}
 .cursus-sec-max:hover{background:var(--rubric-hover,#831417);border-color:var(--rubric-hover,#831417)}
 .cursus-sec-max svg{width:15px;height:15px;flex:none}
 /* Curated Pre-1955 Appearance drawer inside main FAB popover */
@@ -476,11 +487,22 @@ body.room-cosmos #desk-fab-top{display:none!important}
   <div id="desk-fab-content"></div>
 </div>
 <div class="cursus-fab-dock" id="desk-fab-dock" aria-label="Quick navigation">
-  <button type="button" class="cursus-fab-btn cursus-fab-sec" id="desk-fab-section" aria-label="Maximize header or jump to module section" aria-expanded="false" aria-controls="desk-sec-pop" title="Header & sections" hidden>
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="5" rx="1"/><path d="M12 13v7M8.5 16.5 12 13l3.5 3.5"/></svg>
+  <button type="button" class="cursus-fab-btn cursus-fab-sec" id="desk-fab-section" aria-label="Open module sections and header controls" aria-expanded="false" aria-controls="desk-sec-pop" title="Module sections & header" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4.5" y1="7" x2="19.5" y2="7"/><line x1="4.5" y1="12" x2="19.5" y2="12"/><line x1="4.5" y1="17" x2="15" y2="17"/></svg>
   </button>
-  <button type="button" class="cursus-fab-btn cursus-fab-menu" id="desk-fab-menu" aria-label="Open tabs menu" aria-expanded="false" aria-controls="desk-fab-pop" title="Tabs menu">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+  <button type="button" class="cursus-fab-btn cursus-fab-menu" id="desk-fab-menu" aria-label="Open Cursus Pages menu" aria-expanded="false" aria-controls="desk-fab-pop" title="Cursus Pages & appearance">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 1.7v2.3M10.9 2.7h2.2"/>
+      <path d="M4.3 9.7 12 4.3l7.7 5.4"/>
+      <path d="M12 4.3 8.1 9.7M12 4.3v5.4M12 4.3l3.9 5.4"/>
+      <path d="M4.3 9.7q1.9 1.55 3.8 0 1.95 1.55 3.9 0 1.95 1.55 3.9 0 1.9 1.55 3.8 0"/>
+      <path d="M7.6 18.7 16.6 12.2"/>
+      <path d="M16.4 18.7 7.4 12.2"/>
+      <path d="M15.1 13.3l1.2 1.6M16.6 12.2l1.2 1.6"/>
+      <path d="M8.9 13.3 7.7 14.9M7.4 12.2 6.2 13.8"/>
+      <circle cx="6.2" cy="19.8" r="1.75"/>
+      <circle cx="17.8" cy="19.8" r="1.75"/>
+    </svg>
   </button>
   <button type="button" class="cursus-fab-btn cursus-fab-top" id="desk-fab-top" aria-label="Go to top" title="Go to top">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
@@ -598,8 +620,11 @@ var roomTabs={}, headerCollapsed={}, renderShellFab=function(){}, syncSectionCir
   }
   syncSectionCircle=function(){
     if(!secBtn) return;
-    var showSec=!!(current&&(current==="logic"||current==="natural")&&headerCollapsed[current]);
+    var showSec=!!(current&&(current==="logic"||current==="natural"));
+    var isCol=!!(showSec&&headerCollapsed[current]);
     secBtn.hidden=!showSec;
+    secBtn.classList.toggle("hdr-min",isCol);
+    secBtn.title=isCol?"Sections & maximize header":"Module sections & header";
     if(!showSec) closeSec();
     else if(secPop&&secPop.classList.contains("open")) renderSecPop();
   };
@@ -607,21 +632,25 @@ var roomTabs={}, headerCollapsed={}, renderShellFab=function(){}, syncSectionCir
     if(!secHost||!current) return;
     secHost.innerHTML="";
     var curTabs=roomTabs[current]||{};
-    var maxBtn=document.createElement("button");
-    maxBtn.type="button";
-    maxBtn.className="cursus-sec-max";
-    maxBtn.innerHTML='<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3" width="13" height="4" rx="1"/><path d="M9 15V9.5M6 12l3-2.5L12 12"/></svg><span>Maximize Header</span>';
-    maxBtn.addEventListener("click",function(){
+    var isCol=!!headerCollapsed[current];
+    var hdrBtn=document.createElement("button");
+    hdrBtn.type="button";
+    hdrBtn.className="cursus-sec-max"+(isCol?"":" is-min");
+    hdrBtn.innerHTML=isCol
+      ?'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3" width="13" height="4" rx="1"/><path d="M9 15V9.5M6 12l3-2.5L12 12"/></svg><span>Maximize Header</span>'
+      :'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3" width="13" height="4" rx="1"/><path d="M9 9.5V15M6 12.5 9 15l3-2.5"/></svg><span>Minimize Header</span>';
+    hdrBtn.addEventListener("click",function(){
       closeSec();
       var f=frames[current];
+      var op=isCol?"maximize-header":"minimize-header";
       if(f&&f.contentWindow){
-        try{ f.contentWindow.postMessage({__cursus:1,op:"maximize-header"},"*"); }catch(e){}
+        try{ f.contentWindow.postMessage({__cursus:1,op:op},"*"); }catch(e){}
       }
-      headerCollapsed[current]=false;
+      headerCollapsed[current]=!isCol;
       syncSectionCircle();
-      window.scrollTo({top:0,behavior:"smooth"});
+      if(isCol) window.scrollTo({top:0,behavior:"smooth"});
     });
-    secHost.appendChild(maxBtn);
+    secHost.appendChild(hdrBtn);
 
     if(curTabs.items&&curTabs.items.length){
       addHead(secHost,"✠ "+(curTabs.title||"Module Tabs"));
@@ -674,32 +703,6 @@ var roomTabs={}, headerCollapsed={}, renderShellFab=function(){}, syncSectionCir
   }
   function renderPop(){
     host.innerHTML="";
-    var curTabs=current&&roomTabs[current];
-    if(curTabs&&curTabs.items&&curTabs.items.length){
-      addHead(host,"✠ "+(curTabs.title||"Sections"));
-      var ul1=document.createElement("ul");
-      ul1.className="cursus-fab-pop-list";
-      curTabs.items.forEach(function(it){
-        var li=document.createElement("li");
-        var b=document.createElement("button");
-        b.type="button";
-        b.className="cursus-fab-pop-item"+(it.active?" active":"");
-        b.innerHTML='<span class="cursus-fab-pop-dot" aria-hidden="true"></span><span></span>';
-        b.lastChild.textContent=it.label;
-        b.addEventListener("click",function(){
-          closePop();
-          var f=frames[current];
-          if(f&&f.contentWindow){
-            try{ f.contentWindow.postMessage({__cursus:1,op:"select-tab",value:it.value},"*"); }catch(e){}
-          }
-          window.scrollTo({top:0,behavior:"smooth"});
-        });
-        li.appendChild(b); ul1.appendChild(li);
-      });
-      host.appendChild(ul1);
-      addSep(host);
-    }
-
     addHead(host,"✠ Cursus Pages");
     var onRefs=!current&&$("#t-refs")&&$("#t-refs").getAttribute("aria-selected")==="true";
     var navItems=[
