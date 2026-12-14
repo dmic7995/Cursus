@@ -42,11 +42,10 @@
         "--ease-in-out:cubic-bezier(0.77, 0, 0.175, 1);" +
         "--ease-drawer:"+EASE_DRAWER+";" +
       "}" +
-      /* Tactile press-to-0.97 & release-to-1 for buttons and module cards (excludes selects & date controls) */
-      "button:not(:disabled),summary,.vol:not(.planned),.k-unit,.k-entry,.entry{" +
+      /* Tactile press-to-0.97 & release-to-1 for buttons and dashboard cards (excludes selects, date controls, and collapsible module buttons) */
+      "button:not(:disabled):not(.k-utl):not(.k-ttl):not(.ttl):not([data-unit]):not([data-open]):not([data-qzopen]):not([data-sgopen]),.vol:not(.planned){" +
         "transition:transform 160ms var(--ease-out),background-color 160ms ease,border-color 160ms ease,color 160ms ease" +
       "}" +
-      ".k-unit,.k-entry,.entry{transform-origin:center top}" +
       ".cx-pressed{transform:scale(0.97)!important;transition:transform 110ms var(--ease-out)!important}" +
       "select,input[type='date'],.k-dinput,.dinput,.k-dl,.dl{transform:none!important}" +
       /* GPU-composited folio cross-fade veil for macOS/iPad Safari & WebGL smoothness */
@@ -616,19 +615,13 @@
   }
 
   /* ---------- Tactile press-to-0.97 & release-to-1 controller ---------- */
-  var NO_PRESS_SEL="select,input[type='date'],.k-dinput,.dinput,.k-dl,.dl,.sgex,.k-kdset,input[type='search'],input[type='text'],input[type='number'],textarea,[contenteditable='true'],.k-cells button,.log button";
+  var NO_PRESS_SEL="select,input[type='date'],.k-dinput,.dinput,.k-dl,.dl,.sgex,.k-kdset,input[type='search'],input[type='text'],input[type='number'],textarea,[contenteditable='true'],.k-cells button,.log button,button.k-utl,button.k-ttl,button.ttl,button[data-unit],button[data-open],button[data-qzopen],button[data-sgopen],summary,.k-fold,#foldbtn";
   var pressedEl=null, pressStartAt=0, releaseTimer=null;
 
   function resolvePressTarget(raw){
     if(!raw || !raw.closest) return null;
     if(raw.closest(NO_PRESS_SEL)) return null;
-    /* Module / entry header taps scale the whole module card cleanly (never nested double-scale) */
-    var modBtn=raw.closest("button.k-utl, button.k-ttl, button.ttl");
-    if(modBtn && !modBtn.disabled){
-      var card=modBtn.closest(".k-unit, .k-entry, .entry");
-      return card || modBtn;
-    }
-    var btn=raw.closest("button:not(:disabled), summary, a.open");
+    var btn=raw.closest("button:not(:disabled), a.open");
     if(btn) return btn;
     var vol=raw.closest(".vol:not(.planned)");
     if(vol) return vol;
