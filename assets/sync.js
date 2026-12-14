@@ -8,6 +8,9 @@
        the trackers merge it with this browser's copy exactly as they do with the account.
      - set(): is kept here, not sent. Each change restarts an idle timer; when it runs out,
        the changes are committed. Nothing runs while nothing changes.
+     - pushDevice(): manual device -> GitHub push that reads this browser's saved progress
+       directly (Logica + edits + Natural Philosophy), fetches fresh SHAs, and commits at once.
+       Also triggered by opening ?sync=push when sync is enabled on that device.
      - leaving: hiding or closing the tab sends waiting changes at once; closing with
        changes still waiting also asks the browser to confirm leaving.
      - returning: coming back after a long time away checks the repo once and reloads the
@@ -16,6 +19,7 @@
 (function(){
   "use strict";
   var CFG_KEY="cursus-sync-v1", PEND_KEY="cursus-sync-pending-v1";
+  var LOGIC_KEY="hugon-logica-merged-v1", NAT_KEY="hugon-natphil-v1";
   var REPO="dmic7995/Cursus", BRANCH="main", API="https://api.github.com/repos/"+REPO+"/contents/";
   var FILES={ tracker:{path:"data/progress/logic-tracker.json",wrap:true},
               edits:{path:"data/progress/logic-edits.json",wrap:true},
@@ -28,8 +32,48 @@
   function saveJSON(k,v){ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
   var cfg=loadJSON(CFG_KEY,{}); if(!cfg.delay) cfg.delay=15;
   var pending=loadJSON(PEND_KEY,{});         /* doc -> file text waiting to be committed */
-  var shas={}, remote={}, loaded=null, timer=null, dueAt=0, busy=null, last=cfg.last||null, err="", hiddenAt=0;
+  var shas={}, remote={}, loaded=null, timer=null, dueAt=0, busy=null, last=cfg.last||null, err="", statusMsg="", hiddenAt=0;
   var on=!!cfg.token;
+
+  /* ---------- direct device storage inspection ---------- */
+  function countObj(o){ return o&&typeof o==="object"?Object.keys(o).length:0; }
+  function hasData(doc,o){
+    if(!o||typeof o!=="object") return false;
+    if(doc==="tracker"||doc==="natphil") return countObj(o.st)>0||countObj(o.sk)>0||countObj(o.nt)>0||(Array.isArray(o.hx)&&o.hx.length>0);
+    if(doc==="edits") return countObj(o.edits)>0||countObj(o.gedits)>0||countObj(o.pe)>0;
+    return false;
+  }
+  function readDeviceRecords(){
+    var out={};
+    var lg=loadJSON(LOGIC_KEY,null);
+    if(lg&&typeof lg==="object"){
+      if(lg.s&&hasData("tracker",lg.s)) out.tracker=lg.s;
+      if(lg.e&&hasData("edits",lg.e)) out.edits=lg.e;
+    }
+    var np=loadJSON(NAT_KEY,null);
+    if(np&&hasData("natphil",np)) out.natphil=np;
+    return out;
+  }
+  function parseRemote(doc){
+    if(!remote[doc]) return null;
+    try{ return JSON.parse(remote[doc]); }catch(e){ return null; }
+  }
+  function summaryLine(rec){
+    if(!rec) return "none";
+    var st=countObj(rec.st), hx=Array.isArray(rec.hx)?rec.hx.length:0;
+    return st+" entries"+(hx?" ("+hx+" log)":"");
+  }
+  function deviceAhead(){
+    var dev=readDeviceRecords(), ahead=[];
+    ["tracker","edits","natphil"].forEach(function(doc){
+      if(!dev[doc]) return;
+      var rem=parseRemote(doc);
+      var lt=dev[doc].t||0, rt=(rem&&rem.t)||0;
+      var lc=countObj(dev[doc].st), rc=rem?countObj(rem.st):0;
+      if(!rem||lt>rt||lc>rc) ahead.push(doc);
+    });
+    return ahead;
+  }
 
   /* ---------- GitHub ---------- */
   function b64(s){ var u=new TextEncoder().encode(s), out="", i; for(i=0;i<u.length;i+=0x8000) out+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(out); }
@@ -62,7 +106,17 @@
       pending[doc]=JSON.stringify(o); saveJSON(PEND_KEY,pending); changed(); return Promise.resolve(); }
   }; }}; }};
   if(on){
-    loaded=fetchAll().then(function(){ err=""; paint(); },function(e){ err=e.message||String(e); paint(); throw e; });
+    loaded=fetchAll().then(function(){
+      err="";
+      /* If this browser already holds newer local progress from before sync was enabled,
+         queue it automatically so "Sync now" is immediately available. */
+      var dev=readDeviceRecords();
+      deviceAhead().forEach(function(doc){
+        if(!pending[doc]&&dev[doc]){ pending[doc]=JSON.stringify(dev[doc]); }
+      });
+      if(waiting()){ saveJSON(PEND_KEY,pending); changed(); }
+      paint();
+    },function(e){ err=e.message||String(e); paint(); throw e; });
     loaded.catch(function(){});
     var user={id:function(){ return Promise.resolve("github"); }};
     var shim={use:function(n){ return Promise.resolve(n==="db"?db:n==="user"?user:null); }};
@@ -87,10 +141,60 @@
         if(pending[doc]===text){ delete pending[doc]; saveJSON(PEND_KEY,pending); }
       }); }); },Promise.resolve())
     .then(function(){ err=""; last=Date.now(); cfg.last=last; saveJSON(CFG_KEY,cfg); },
-          function(e){ err=(e.status===409||e.status===422)?"Another device synced first: reload this page to merge, then it syncs again.":(e.message||String(e)); })
+          function(e){ err=(e.status===409||e.status===422)?"Another device synced first (or stale SHA): tap Push this device → GitHub to refresh SHAs and push.":(e.message||String(e)); })
     .then(function(){ busy=null; paint(); if(waiting()&&!err) changed(); });
     paint(); return busy;
   }
+
+  /* Manual push: refreshes SHAs from GitHub first, reads this device's saved progress directly
+     from localStorage (never overwriting GitHub with empty records), and commits immediately. */
+  function pushDevice(why){
+    if(!on){ err="Turn on Sync with a GitHub PAT first."; paint(); return Promise.resolve(false); }
+    if(busy) return busy;
+    err=""; statusMsg="Reading this device & checking GitHub…"; paint();
+    var dev=readDeviceRecords();
+    var docs=Object.keys(dev);
+    if(!docs.length){
+      statusMsg="";
+      err="No local Cursus progress found in this browser (open Logica or Natural Philosophy first).";
+      paint();
+      return Promise.resolve(false);
+    }
+    var job=fetchAll().then(function(){
+      var queued=0;
+      docs.forEach(function(doc){
+        var o=JSON.parse(JSON.stringify(dev[doc]));
+        var rem=parseRemote(doc);
+        var rt=(rem&&rem.t)||0;
+        o.t=Math.max(o.t||0, Date.now(), rt+1);
+        pending[doc]=JSON.stringify(o);
+        queued++;
+      });
+      /* Persist bumped timestamps locally so this device stays in step */
+      if(dev.tracker||dev.edits){
+        var lg=loadJSON(LOGIC_KEY,{});
+        if(pending.tracker) lg.s=JSON.parse(pending.tracker);
+        if(pending.edits) lg.e=JSON.parse(pending.edits);
+        saveJSON(LOGIC_KEY,lg);
+      }
+      if(pending.natphil) saveJSON(NAT_KEY,JSON.parse(pending.natphil));
+      saveJSON(PEND_KEY,pending);
+      statusMsg="Pushing "+queued+" record"+(queued===1?"":"s")+" to GitHub…";
+      paint();
+      return flush(why||"manual device push",false);
+    }).then(function(){
+      statusMsg=err?"":"Pushed "+docs.join(", ")+" to GitHub ("+stamp()+").";
+      paint();
+      return !err;
+    },function(e){
+      statusMsg="";
+      err=e.message||String(e);
+      paint();
+      return false;
+    });
+    return job;
+  }
+
   document.addEventListener("visibilitychange",function(){
     if(document.visibilityState==="hidden"){ hiddenAt=Date.now(); if(waiting()) flush("left the page",true); return; }
     if(!on||!hiddenAt||Date.now()-hiddenAt<AWAY_CHECK_MIN*60000||waiting()||busy) return;
@@ -107,7 +211,7 @@
   function label(){
     if(!on) return "Sync: off";
     if(err) return "Sync: problem";
-    if(busy) return "Syncing…";
+    if(busy||statusMsg.indexOf("Pushing")===0||statusMsg.indexOf("Reading")===0) return "Syncing…";
     if(waiting()) return "Changes waiting · sync in "+Math.max(1,Math.ceil((dueAt-Date.now())/60000))+" min";
     return "Synced "+ago(last);
   }
@@ -118,28 +222,37 @@
     if(!el) return; el.querySelector("span").textContent=label(); el.classList.toggle("warn",!!err); if(panel&&!panel.hidden) fillPanel(); }
   function css(){
     var s=document.createElement("style");
-    s.textContent=".cx-sync{position:fixed;left:12px;bottom:12px;z-index:2147483000;font:12px/1.3 system-ui,-apple-system,sans-serif}"+
-      ".cx-sync>button{border:1px solid rgba(120,100,70,.35);background:rgba(251,247,237,.92);color:#3a2d1c;border-radius:999px;padding:5px 10px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.12)}"+
+    s.textContent=".cx-sync{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:2147483000;font:12px/1.35 system-ui,-apple-system,sans-serif}"+
+      ".cx-sync>button{border:1px solid rgba(120,100,70,.35);background:rgba(251,247,237,.92);color:#3a2d1c;border-radius:999px;padding:6px 11px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.12)}"+
       ".cx-sync.warn>button{border-color:#a33;color:#8a1f1f}"+
       "[data-theme=dark] .cx-sync>button{background:rgba(30,26,22,.92);color:#eadfca;border-color:rgba(234,223,202,.3)}"+
-      ".cx-sync .cx-p{position:absolute;left:0;bottom:34px;width:300px;max-width:calc(100vw - 24px);background:#fbf7ed;color:#22190f;border:1px solid rgba(120,100,70,.35);border-radius:10px;padding:12px;box-shadow:0 6px 24px rgba(0,0,0,.18)}"+
+      ".cx-sync .cx-p{position:absolute;left:0;bottom:38px;width:320px;max-width:calc(100vw - 24px);background:#fbf7ed;color:#22190f;border:1px solid rgba(120,100,70,.35);border-radius:10px;padding:12px;box-shadow:0 6px 24px rgba(0,0,0,.18)}"+
       "[data-theme=dark] .cx-sync .cx-p{background:#1e1a16;color:#eadfca}"+
       ".cx-sync .cx-p p{margin:0 0 8px}.cx-sync .cx-p label{display:block;margin:8px 0 3px;font-weight:600}"+
-      ".cx-sync .cx-p input,.cx-sync .cx-p select{width:100%;box-sizing:border-box;padding:5px;font:inherit}"+
-      ".cx-sync .cx-row{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.cx-sync .cx-row button{padding:5px 9px;cursor:pointer;font:inherit}"+
-      ".cx-sync .cx-err{color:#a33}";
+      ".cx-sync .cx-p input,.cx-sync .cx-p select{width:100%;box-sizing:border-box;padding:6px;font:inherit}"+
+      ".cx-sync .cx-row{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.cx-sync .cx-row button{padding:6px 10px;cursor:pointer;font:inherit}"+
+      ".cx-sync .cx-stat{font-size:11px;opacity:.85;padding:6px 8px;border-radius:6px;background:rgba(120,100,70,.08);margin-bottom:8px}"+
+      "[data-theme=dark] .cx-sync .cx-stat{background:rgba(234,223,202,.08)}"+
+      ".cx-sync .cx-ok{color:#1f6f3e}[data-theme=dark] .cx-sync .cx-ok{color:#6be0a0}"+
+      ".cx-sync .cx-err{color:#a33}[data-theme=dark] .cx-sync .cx-err{color:#ff7b7b}";
     document.head.appendChild(s);
   }
   function fillPanel(){
-    var h="";
+    var h="", dev=readDeviceRecords(), remL=parseRemote("tracker"), remN=parseRemote("natphil");
     if(on){
       h+="<p><b>"+esc(label())+"</b></p>";
-      h+="<p>Progress is saved to <code>"+REPO+"/data/progress</code> after "+esc(delayName(cfg.delay))+" without changes, and when you leave or close this page.</p>";
+      h+="<div class='cx-stat'><b>This device:</b> Logica "+esc(summaryLine(dev.tracker))+" · NatPhil "+esc(summaryLine(dev.natphil))+"<br>"+
+         "<b>GitHub repo:</b> Logica "+esc(summaryLine(remL))+" · NatPhil "+esc(summaryLine(remN))+"</div>";
+      h+="<p>Progress saves to <code>"+REPO+"/data/progress</code> after "+esc(delayName(cfg.delay))+" without changes, on leaving, or when pushed manually below.</p>";
+      if(statusMsg) h+="<p class='cx-ok'>"+esc(statusMsg)+"</p>";
       if(err) h+="<p class='cx-err'>"+esc(err)+"</p>";
       h+="<label for='cx-d'>Sync after no changes for</label><select id='cx-d'>"+DELAYS.map(function(d){ return "<option value='"+d[0]+"'"+(d[0]===cfg.delay?" selected":"")+">"+d[1]+"</option>"; }).join("")+"</select>";
-      h+="<div class='cx-row'><button type='button' data-a='now'"+(waiting()?"":" disabled")+">Sync now</button><button type='button' data-a='off'>Turn off on this device</button><button type='button' data-a='close'>Close</button></div>";
+      h+="<div class='cx-row'><button type='button' data-a='push'"+(busy?" disabled":"")+">Push this device → GitHub</button>";
+      if(waiting()) h+="<button type='button' data-a='now'"+(busy?" disabled":"")+">Flush queued</button>";
+      h+="<button type='button' data-a='off'>Turn off</button><button type='button' data-a='close'>Close</button></div>";
     } else {
       h+="<p><b>Progress sync is off in this browser.</b> Progress is kept on this device only.</p>";
+      h+="<div class='cx-stat'><b>This device:</b> Logica "+esc(summaryLine(dev.tracker))+" · NatPhil "+esc(summaryLine(dev.natphil))+"</div>";
       h+="<p>To keep it in the repo, create a GitHub fine-grained token for <code>"+REPO+"</code> only, with <i>Contents: Read and write</i>, and paste it here. It stays in this browser; every site on dmic7995.github.io can read it, so keep it limited to this repo and give it an expiry.</p>";
       h+="<label for='cx-t'>Token</label><input id='cx-t' type='password' autocomplete='off' spellcheck='false'>";
       h+="<label for='cx-d'>Sync after no changes for</label><select id='cx-d'>"+DELAYS.map(function(d){ return "<option value='"+d[0]+"'"+(d[0]===cfg.delay?" selected":"")+">"+d[1]+"</option>"; }).join("")+"</select>";
@@ -149,6 +262,7 @@
   }
   function delayName(m){ for(var i=0;i<DELAYS.length;i++) if(DELAYS[i][0]===m) return DELAYS[i][1]; return m+" minutes"; }
   function esc(s){ return String(s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function openPanel(){ if(!panel||!el) return; panel.hidden=false; el.querySelector("button").setAttribute("aria-expanded","true"); fillPanel(); }
   function mount(){
     css(); el=document.createElement("div"); el.className="cx-sync";
     el.innerHTML="<button type='button' aria-expanded='false' title='Progress sync'><span></span></button><div class='cx-p' hidden></div>";
@@ -159,6 +273,7 @@
     panel.addEventListener("click",function(e){ var a=e.target.getAttribute&&e.target.getAttribute("data-a"); if(!a) return;
       if(a==="close"){ panel.hidden=true; btn.setAttribute("aria-expanded","false"); }
       if(a==="now") flush("Sync now");
+      if(a==="push") pushDevice("manual device push");
       if(a==="off"){ flush("turned off").then(function(){ delete cfg.token; saveJSON(CFG_KEY,cfg); location.reload(); }); }
       if(a==="on"){ var t=(panel.querySelector("#cx-t").value||"").trim(); if(!t) return; cfg.token=t; saveJSON(CFG_KEY,cfg); location.reload(); }
     });
@@ -167,7 +282,22 @@
     if(acct&&on){ var want="Progress syncs to GitHub ("+REPO+") from this browser: after a pause in your changes, and when you leave the page.";
       var fix=function(){ if(acct.textContent!==want) acct.textContent=want; };
       fix(); new MutationObserver(fix).observe(acct,{childList:true,characterData:true,subtree:true}); }
+    /* One-tap manual sync link: opening ?sync=push with sync enabled opens the panel and pushes immediately */
+    try{
+      var sp=new URLSearchParams(location.search);
+      if(sp.get("sync")==="push"){
+        sp.delete("sync");
+        var clean=location.pathname+(sp.toString()?"?"+sp.toString():"")+location.hash;
+        try{ history.replaceState(null,"",clean); }catch(e){}
+        openPanel();
+        if(on) pushDevice("manual link push");
+      }
+    }catch(e){}
   }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",mount); else mount();
-  window.__cursusSync={flush:function(){ return flush("Sync now"); },state:function(){ return {on:on,waiting:Object.keys(pending),last:last,err:err,dueAt:dueAt}; }};
+  window.__cursusSync={
+    flush:function(){ return flush("Sync now"); },
+    pushDevice:function(why){ return pushDevice(why||"manual console push"); },
+    state:function(){ return {on:on,waiting:Object.keys(pending),last:last,err:err,dueAt:dueAt,ahead:deviceAhead()}; }
+  };
 })();
