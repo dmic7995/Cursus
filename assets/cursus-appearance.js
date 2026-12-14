@@ -9,7 +9,12 @@
   if (window.__CURSUS_APPEARANCE) return;
 
   var KEY = "cursus-appearance-v1";
-  var DEFAULTS = { palette: "lethielleux", font: "garamond", size: 100, lh: 1.58 };
+  var DEFAULTS = { palette: "lethielleux", font: "garamond", size: 100, lh: 1.58, motion: "full" };
+  var MOTIONS = [
+    { id: "full", name: "Dynamic (Full)" },
+    { id: "system", name: "Match OS" },
+    { id: "reduced", name: "Reduced (Fade only)" }
+  ];
 
   var PALETTES = [
     {
@@ -123,7 +128,8 @@
         palette: PALETTES.some(function (p) { return p.id === o.palette; }) ? o.palette : DEFAULTS.palette,
         font: FONTS.some(function (f) { return f.id === o.font; }) ? o.font : DEFAULTS.font,
         size: Math.max(90, Math.min(120, Number(o.size) || DEFAULTS.size)),
-        lh: Math.max(1.42, Math.min(1.85, Math.round((Number(o.lh) || DEFAULTS.lh) * 100) / 100))
+        lh: Math.max(1.42, Math.min(1.85, Math.round((Number(o.lh) || DEFAULTS.lh) * 100) / 100)),
+        motion: MOTIONS.some(function (m) { return m.id === o.motion; }) ? o.motion : DEFAULTS.motion
       };
     } catch (e) {
       return Object.assign({}, DEFAULTS);
@@ -182,6 +188,7 @@
 
     ensureStyleTag().textContent = rules.join("\n");
     root.setAttribute("data-palette", pal.id);
+    root.setAttribute("data-motion", state.motion || DEFAULTS.motion);
     return state;
   }
 
@@ -210,6 +217,7 @@
   window.__CURSUS_APPEARANCE = {
     PALETTES: PALETTES,
     FONTS: FONTS,
+    MOTIONS: MOTIONS,
     get: function () { return Object.assign({}, state); },
     set: set,
     apply: apply,

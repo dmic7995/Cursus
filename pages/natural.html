@@ -255,7 +255,7 @@ body{background:var(--bg)!important;color:var(--ink)!important;overflow-x:clip;p
   .entry.open .ec:last-child{border-top:0;border-left:1px solid var(--line);padding-top:0;padding-left:20px}
 }
 @keyframes cPaneIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-.pane:not([hidden]),.tab-pane:not([hidden]),section.view:not([hidden]),details[open]>*:not(summary){animation:cPaneIn .26s cubic-bezier(.22,1,.36,1) both}
+.pane:not([hidden]),.tab-pane:not([hidden]),section.view:not([hidden]){animation:cPaneIn .24s cubic-bezier(0.23,1,0.32,1) both}
 h1{font-family:var(--fraktur)!important;font-weight:400!important;letter-spacing:.01em;color:var(--ink)!important}
 header.top h1 i{font-style:normal;color:var(--rubric)!important}
 h2,h3,.sec>summary h2,.sec h2{font-family:var(--serif)!important;color:var(--rubric)!important}
@@ -284,7 +284,9 @@ table{border-collapse:collapse}
 table thead th{font-family:var(--serif);font-variant:small-caps;letter-spacing:.06em;border-top:1.5px solid var(--ink);border-bottom:1px solid var(--ink)}
 table td{border-bottom:1px solid var(--line)}
 :focus-visible{outline:2px solid var(--rubric)!important;outline-offset:2px}
-@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
+:root[data-motion="reduced"]{scroll-behavior:auto}
+:root[data-motion="reduced"] *,:root[data-motion="reduced"] *::before,:root[data-motion="reduced"] *::after{animation:none!important;transition-duration:.01ms!important}
+@media (prefers-reduced-motion: reduce){:root:not([data-motion="full"]){scroll-behavior:auto}:root:not([data-motion="full"]) *,:root:not([data-motion="full"]) *::before,:root:not([data-motion="full"]) *::after{animation:none!important;transition-duration:.01ms!important}}
 
 /* ---------- Floating Bottom-Right Dock (Tabs Circle + Go-to-Top Circle) ---------- */
 .cursus-fab-dock{
@@ -400,7 +402,7 @@ body.in-room > .cursus-fab-popover{display:none!important}
   background:var(--rubric,#a11a1e);
 }
 @media (prefers-reduced-motion: reduce){
-  .cursus-fab-btn,.cursus-fab-popover{transition-duration:.01ms!important}
+  :root:not([data-motion="full"]) .cursus-fab-btn,:root:not([data-motion="full"]) .cursus-fab-popover{transition-duration:.01ms!important}
 }
 
 </style>
@@ -933,7 +935,7 @@ document.addEventListener("click",ev=>{
   if(t.dataset.go){ go(t.dataset.go); return; }
   if(t.dataset.lake){ show("lake"); const el=document.getElementById("lk-"+t.dataset.lake); if(el) el.scrollIntoView({block:"start"}); return; }
   if(t.dataset.who){ show("who"); const el=document.getElementById("w-"+t.dataset.who); if(el) el.scrollIntoView({block:"start"}); return; }
-  if(t.dataset.open){ const id=t.dataset.open; openSet.has(id)?openSet.delete(id):openSet.add(id); renderList(); const el=document.getElementById("e-"+id); if(el&&openSet.has(id)) el.querySelector(".ttl").focus(); return; }
+  if(t.dataset.open){ const id=t.dataset.open; openSet.has(id)?openSet.delete(id):openSet.add(id); renderList(); const el=document.getElementById("e-"+id); if(el&&openSet.has(id)) el.querySelector(".ttl").focus({preventScroll:true}); return; }
   if(t.dataset.sel){ sel=t.dataset.sel===sel?null:t.dataset.sel; renderDep(); renderLog(); return; }
   if(t.dataset.dep){ sel=t.dataset.dep; show("dep"); renderDep(); renderLog(); window.scrollTo(0,0); return; }
   if(t.dataset.del){

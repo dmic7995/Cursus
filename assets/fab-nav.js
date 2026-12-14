@@ -290,6 +290,12 @@
         if(partSel && typeof m.value === "string"){
           partSel.value = m.value;
           partSel.dispatchEvent(new Event("change", { bubbles: true }));
+          var listEl = document.getElementById("list");
+          if(listEl){
+            listEl.classList.remove("cx-soft-rise");
+            void listEl.offsetWidth;
+            listEl.classList.add("cx-soft-rise");
+          }
         }
         sendTabs(pageId);
         setTimeout(function(){ scheduleMeasure(true); }, 60);
