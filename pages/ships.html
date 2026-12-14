@@ -851,7 +851,7 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
           </div>
         </div>
         <div class="wb-stage" id="wb-stage">
-          <div class="wb-triad" id="wb-triad" title="3-D X–Y–Z alignment axis (click X/Y/Z to snap; drag to orient)">
+          <div class="wb-triad" id="wb-triad" title="3-D X–Y–Z alignment axis (drag or Cmd/Ctrl+drag to rotate freely; click X/Y/Z or Cmd/Ctrl+click for -X/-Y/-Z)">
             <svg id="wb-triad-svg" viewBox="-40 -40 80 80" role="img" aria-label="3D X Y Z alignment axes"></svg>
             <span class="wb-triad-meta" id="wb-triad-meta">45° · 30°</span>
           </div>
@@ -1277,13 +1277,54 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
       return { x: proj(1, 0, 0), y: proj(0, 1, 0), z: proj(0, 0, 1) };
     }
 
-    function threeTriadBasis(cam) {
-      const invQ = cam.quaternion.clone().invert();
+    function threeTriadBasis(quat) {
+      const invQ = quat.clone().invert();
       const proj = (vx, vy, vz) => {
         const v = new THREE.Vector3(vx, vy, vz).applyQuaternion(invQ);
         return { sx: v.x, sy: v.y, depth: v.z };
       };
       return { x: proj(1, 0, 0), y: proj(0, 1, 0), z: proj(0, 0, 1) };
+    }
+
+    function isoCamQuaternion(azRad, elRad) {
+      const cp = Math.cos(elRad), sp = Math.sin(elRad);
+      const m = new THREE.Matrix4().lookAt(
+        new THREE.Vector3(Math.sin(azRad) * cp, sp, Math.cos(azRad) * cp),
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(0, 1, 0)
+      );
+      return new THREE.Quaternion().setFromRotationMatrix(m);
+    }
+
+    function rotateWb3dFree(dx, dy, rollMode) {
+      if (!wb3d) return;
+      const q = wb3d.camQuat;
+      if (rollMode) {
+        const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
+        const dqRoll = new THREE.Quaternion().setFromAxisAngle(fwd, dx * 0.012);
+        q.premultiply(dqRoll).normalize();
+      } else {
+        const up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+        const right = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
+        const dqYaw = new THREE.Quaternion().setFromAxisAngle(up, -dx * 0.011);
+        const dqPitch = new THREE.Quaternion().setFromAxisAngle(right, -dy * 0.011);
+        q.premultiply(dqYaw).premultiply(dqPitch).normalize();
+      }
+      wb3d.dirty = true;
+    }
+
+    function adjustWb3dFov(deltaDeg) {
+      if (!wb3d) return;
+      const oldFov = wb3d.fov;
+      const nextFov = Math.max(16, Math.min(68, oldFov + deltaDeg));
+      if (Math.abs(nextFov - oldFov) < 0.05) return;
+      /* Constant-size dolly-zoom so changing FOV adjusts perspective depth smoothly */
+      const oldTan = Math.tan((oldFov * Math.PI) / 360);
+      const newTan = Math.tan((nextFov * Math.PI) / 360);
+      wb3d.dist = Math.max(wb3d.minDist * 0.5, Math.min(wb3d.maxDist * 2.4, wb3d.dist * (oldTan / newTan)));
+      wb3d.fov = nextFov;
+      wb3d.dirty = true;
+      wbReadout.textContent = "Field of View · " + Math.round(wb3d.fov) + "°";
     }
 
     function syncWbPanTransform() {
@@ -1369,10 +1410,11 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
         parts.push({ obj: ch, base: ch.position.clone(), dir: dir });
       }
       const maxDim = Math.max(0.08, size.length());
-      const cam = new THREE.PerspectiveCamera(34, 1, 0.01, 80);
+      const cam = new THREE.PerspectiveCamera(34, 1, 0.01, 120);
       return {
         sc, cam, pivot, parts, maxDim,
-        yaw: Math.PI / 4, pitch: Math.PI / 6,
+        camQuat: isoCamQuaternion(Math.PI / 4, Math.PI / 6),
+        fov: 34,
         dist: maxDim * 1.42, minDist: maxDim * 0.55, maxDist: maxDim * 3.6,
         panX: 0, panY: 0, dirty: true
       };
@@ -1404,13 +1446,13 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
           applyWb3dExplode(Number(wbExplode.value) / 100);
         }
         if (wb3d) wb3d.dirty = true;
-        wbHint.textContent = "Drag to orbit 3D · Shift+drag to pan · wheel to zoom · click X/Y/Z";
+        wbHint.textContent = "Drag or Cmd/Ctrl+drag to rotate freely · +Shift to roll · Cmd/Ctrl+wheel for FOV";
       } else if (mode === "pan") {
         renderWbTriad(isoTriadBasis(wbIsoDeg.az, wbIsoDeg.el), null, "ISO " + wbIsoDeg.az + "°·" + wbIsoDeg.el + "°");
-        wbHint.textContent = "Drag anywhere to move whole view · wheel to zoom · click X/Y/Z for 3D";
+        wbHint.textContent = "Drag to pan · Cmd/Ctrl+drag to rotate 3D freely · wheel to zoom";
       } else {
         renderWbTriad(isoTriadBasis(wbIsoDeg.az, wbIsoDeg.el), null, "ISO " + wbIsoDeg.az + "°·" + wbIsoDeg.el + "°");
-        wbHint.textContent = "Drag component to move · drag canvas to pan · wheel to zoom";
+        wbHint.textContent = "Drag parts · drag canvas to pan · Cmd/Ctrl+drag to rotate 3D freely";
       }
     }
 
@@ -1427,8 +1469,8 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
         renderWbTethers(svgEl);
       }
       if (wb3d) {
-        wb3d.yaw = Math.PI / 4;
-        wb3d.pitch = Math.PI / 6;
+        wb3d.camQuat.copy(isoCamQuaternion(Math.PI / 4, Math.PI / 6));
+        wb3d.fov = 34;
         wb3d.dist = wb3d.maxDim * 1.42;
         wb3d.panX = 0;
         wb3d.panY = 0;
@@ -1445,11 +1487,13 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
     });
     document.getElementById("wb-reset").addEventListener("click", resetWorkbenchView);
 
-    /* Triad click-to-snap alignment & drag-to-orbit */
+    /* Triad click-to-snap alignment (+X/+Y/+Z, or Cmd/Ctrl+click for -X/-Y/-Z) & free 3D drag rotation */
     let triadDrag = null;
+    wbTriad.addEventListener("contextmenu", e => { e.preventDefault(); });
     wbTriad.addEventListener("pointerdown", e => {
       e.stopPropagation();
-      triadDrag = { sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, moved: false };
+      if (e.ctrlKey || e.metaKey) e.preventDefault();
+      triadDrag = { sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, mod: !!(e.metaKey || e.ctrlKey) };
       try { wbTriad.setPointerCapture(e.pointerId); } catch (err) {}
     });
     wbTriad.addEventListener("pointermove", e => {
@@ -1458,17 +1502,14 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
       if (Math.hypot(e.clientX - triadDrag.sx, e.clientY - triadDrag.sy) > 4) {
         triadDrag.moved = true;
         if (wbTool !== "3d") setWbTool("3d");
-        if (wb3d) {
-          wb3d.yaw -= dx * 0.018;
-          wb3d.pitch = Math.max(-1.42, Math.min(1.42, wb3d.pitch + dy * 0.018));
-          wb3d.dirty = true;
-        }
+        rotateWb3dFree(dx * 1.45, dy * 1.45, !!(e.shiftKey && (e.metaKey || e.ctrlKey)));
       }
       triadDrag.lx = e.clientX; triadDrag.ly = e.clientY;
     });
     wbTriad.addEventListener("pointerup", e => {
       if (!triadDrag) return;
       const wasMoved = triadDrag.moved;
+      const neg = triadDrag.mod || e.metaKey || e.ctrlKey;
       triadDrag = null;
       if (wasMoved) return;
       const hit = e.target && e.target.closest ? e.target.closest("[data-snap-axis]") : null;
@@ -1476,16 +1517,24 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
       const ax = hit.dataset.snapAxis;
       if (wbTool !== "3d") setWbTool("3d");
       if (wb3d) {
-        if (ax === "X") { wb3d.yaw = Math.PI / 2; wb3d.pitch = 0.02; }
-        else if (ax === "Y") { wb3d.yaw = 0.001; wb3d.pitch = 1.40; }
-        else if (ax === "Z") { wb3d.yaw = 0; wb3d.pitch = 0.02; }
+        const s = neg ? -1 : 1;
+        let eye, upVec = new THREE.Vector3(0, 1, 0);
+        if (ax === "X") { eye = new THREE.Vector3(s, 0, 0); }
+        else if (ax === "Y") { eye = new THREE.Vector3(0, s, 0); upVec = new THREE.Vector3(0, 0, -s); }
+        else { eye = new THREE.Vector3(0, 0, s); }
+        const m = new THREE.Matrix4().lookAt(eye, new THREE.Vector3(0, 0, 0), upVec);
+        wb3d.camQuat.setFromRotationMatrix(m);
         wb3d.dirty = true;
-        wbReadout.textContent = "Aligned to +" + ax + " axis";
+        wbReadout.textContent = "Aligned to " + (neg ? "−" : "+") + ax + " axis";
       }
     });
     wbTriad.addEventListener("pointercancel", () => { triadDrag = null; });
 
-    /* Unified stage pointer controller: drag components, pan whole view, orbit 3D, wheel zoom */
+    /* Unified stage pointer controller:
+       - Cmd/Ctrl + drag (from ANY mode): free 360° 3D rotation of ship & X-Y-Z axis (+Shift to roll)
+       - Drag component (Drag Parts mode): move component 1:1 with dashed tether
+       - Drag canvas / Move View mode: pan whole view
+       - Wheel: zoom; Cmd/Ctrl + wheel: adjust live 3D camera Field of View (16°–68°) */
     let wbDrag = null;
     function screenDeltaToSvg(svgEl, dxPx, dyPx) {
       try {
@@ -1500,6 +1549,15 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
     wbStage.addEventListener("pointerdown", e => {
       if (e.button && e.button !== 0 && e.button !== 1 && e.button !== 2) return;
       wbSuppressClick = false;
+      const modRotate = !!(e.metaKey || e.ctrlKey);
+      if (modRotate) {
+        e.preventDefault();
+        if (wbTool !== "3d") setWbTool("3d");
+        wbDrag = { kind: e.shiftKey ? "3d-roll" : "3d-orbit", sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, moved: false };
+        wbStage.classList.add("is-panning");
+        try { wbStage.setPointerCapture(e.pointerId); } catch (err) {}
+        return;
+      }
       if (wbTool === "3d") {
         const isPan3d = e.shiftKey || e.button === 1 || e.button === 2;
         wbDrag = { kind: isPan3d ? "3d-pan" : "3d-orbit", sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, moved: false };
@@ -1551,11 +1609,10 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
         wbPanY = wbDrag.baseY + (e.clientY - wbDrag.sy);
         syncWbPanTransform();
         wbReadout.textContent = "View Pan (" + Math.round(wbPanX) + ", " + Math.round(wbPanY) + ") · " + Math.round(wbZoom * 100) + "%";
-      } else if (wbDrag.kind === "3d-orbit" && wb3d) {
-        wb3d.yaw -= (e.clientX - wbDrag.lx) * 0.011;
-        wb3d.pitch = Math.max(-1.42, Math.min(1.42, wb3d.pitch + (e.clientY - wbDrag.ly) * 0.011));
+      } else if ((wbDrag.kind === "3d-orbit" || wbDrag.kind === "3d-roll") && wb3d) {
+        const dx = e.clientX - wbDrag.lx, dy = e.clientY - wbDrag.ly;
+        rotateWb3dFree(dx, dy, wbDrag.kind === "3d-roll" || !!(e.shiftKey && (e.metaKey || e.ctrlKey)));
         wbDrag.lx = e.clientX; wbDrag.ly = e.clientY;
-        wb3d.dirty = true;
       } else if (wbDrag.kind === "3d-pan" && wb3d) {
         const scale = wb3d.dist * 0.0022;
         wb3d.panX -= (e.clientX - wbDrag.lx) * scale;
@@ -1577,7 +1634,7 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
     }
     wbStage.addEventListener("pointerup", endWbDrag);
     wbStage.addEventListener("pointercancel", endWbDrag);
-    wbStage.addEventListener("contextmenu", e => { if (wbTool === "3d") e.preventDefault(); });
+    wbStage.addEventListener("contextmenu", e => { e.preventDefault(); });
 
     wbStage.addEventListener("dblclick", e => {
       if (wbTool === "3d") { resetWorkbenchView(); return; }
@@ -1596,6 +1653,11 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
 
     wbStage.addEventListener("wheel", e => {
       e.preventDefault();
+      if (e.metaKey || e.ctrlKey) {
+        if (wbTool !== "3d") setWbTool("3d");
+        adjustWb3dFov(e.deltaY * 0.045);
+        return;
+      }
       if (wbTool === "3d" && wb3d) {
         wb3d.dist = Math.max(wb3d.minDist, Math.min(wb3d.maxDist, wb3d.dist * (1 + e.deltaY * 0.0012)));
         wb3d.dirty = true;
@@ -1819,17 +1881,17 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
               wb3d.dirty = true;
             }
             if (wb3d.dirty) {
-              const cp = Math.cos(wb3d.pitch), sp = Math.sin(wb3d.pitch);
-              const dir = new THREE.Vector3(Math.sin(wb3d.yaw) * cp, sp, Math.cos(wb3d.yaw) * cp);
-              const target = new THREE.Vector3(0, 0, 0);
-              wb3d.cam.position.copy(dir).multiplyScalar(wb3d.dist);
-              wb3d.cam.lookAt(target);
-              wb3d.cam.updateMatrixWorld();
-              const right = new THREE.Vector3(1, 0, 0).applyQuaternion(wb3d.cam.quaternion);
-              const up = new THREE.Vector3(0, 1, 0).applyQuaternion(wb3d.cam.quaternion);
-              target.addScaledVector(right, wb3d.panX).addScaledVector(up, wb3d.panY);
+              const q = wb3d.camQuat;
+              const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+              const right = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
+              const up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+              const target = new THREE.Vector3(0, 0, 0)
+                .addScaledVector(right, wb3d.panX)
+                .addScaledVector(up, wb3d.panY);
               wb3d.cam.position.copy(target).addScaledVector(dir, wb3d.dist);
-              wb3d.cam.lookAt(target);
+              wb3d.cam.up.copy(up);
+              wb3d.cam.quaternion.copy(q);
+              wb3d.cam.fov = wb3d.fov;
               wb3d.cam.aspect = cw / ch;
               wb3d.cam.updateProjectionMatrix();
               wb3d.cam.updateMatrixWorld();
@@ -1840,9 +1902,10 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
               wb3dCtx.clearRect(0, 0, pw, ph);
               wb3dCtx.drawImage(offscreenCanvas, 0, 0, pw, ph);
 
-              const azDeg = Math.round(((wb3d.yaw * 180 / Math.PI) % 360 + 360) % 360);
-              const elDeg = Math.round(wb3d.pitch * 180 / Math.PI);
-              renderWbTriad(threeTriadBasis(wb3d.cam), null, azDeg + "° · " + elDeg + "°");
+              const azDeg = Math.round(((Math.atan2(dir.x, dir.z) * 180 / Math.PI) % 360 + 360) % 360);
+              const elDeg = Math.round(Math.asin(Math.max(-1, Math.min(1, dir.y))) * 180 / Math.PI);
+              const fovTag = Math.abs(wb3d.fov - 34) > 0.6 ? (" · " + Math.round(wb3d.fov) + "°") : "";
+              renderWbTriad(threeTriadBasis(q), null, azDeg + "°·" + elDeg + "°" + fovTag);
               wb3d.dirty = false;
             }
           }
