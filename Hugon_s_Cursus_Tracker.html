@@ -416,6 +416,19 @@ h1 i{font-style:normal;color:var(--rubric)}
 .vol.planned{background:transparent;border-style:dashed;border-color:var(--line);box-shadow:none}
 .vol.planned .ord,.vol.planned h2{color:var(--mute)}
 .plan{font-size:.96rem;color:var(--mute);margin:0;max-width:none;font-style:italic;line-height:1.52}
+
+/* ---------- Interactive Learning Aids section ---------- */
+.aids-sec{display:grid;gap:clamp(.75rem,1.2vw,1.1rem);padding-top:clamp(.9rem,1.5vw,1.35rem);border-top:1px solid var(--line)}
+.aids-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.aids-title{font-family:var(--serif);font-weight:600;font-size:1.22rem;letter-spacing:.08em;font-variant:small-caps;text-transform:uppercase;color:var(--rubric);margin:0;display:inline-flex;align-items:center;gap:8px}
+.aids-title::before{content:"✠";font-size:.86rem;opacity:.85}
+.aids-sub{font:400 .9rem var(--serif);font-style:italic;color:var(--mute);margin:0}
+.aids{display:grid;gap:clamp(1rem,1.4vw,1.45rem);list-style:none;margin:0;padding:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));align-items:stretch}
+.aid .ord{display:flex;align-items:flex-start;justify-content:center;padding-top:4px}
+.aid .ord svg{width:2rem;height:2rem;color:var(--rubric);display:block}
+.aid .body{display:flex;flex-direction:column;gap:7px}
+.aid .row{margin-top:auto;padding-top:6px}
+
 .foot{font:400 .88rem var(--serif);color:var(--mute);border-top:1px solid var(--line);padding-top:12px;margin:auto 0 0}
 
 /* ---------- reading a tracker (GPU-composited floating bar: never resizes iframe mid-scroll) ---------- */
@@ -646,6 +659,13 @@ body.room-cosmos #desk-fab-top{display:none!important}
     </div>
     <div class="dpanel" id="p-vols" role="tabpanel" aria-labelledby="t-vols">
     <ol class="vols" id="vols"></ol>
+    <section class="aids-sec" aria-labelledby="aids-heading">
+      <div class="aids-head">
+        <h2 class="aids-title" id="aids-heading">Interactive Learning Aids</h2>
+        <p class="aids-sub">3D visual companions to the Cursus trackers</p>
+      </div>
+      <ul class="aids" id="aids"></ul>
+    </section>
     <p class="foot"><span id="acct">Checking your account connection…</span> The figures on this page come from each tracker’s own summary line.</p>
     </div>
     <div class="dpanel" id="p-refs" role="tabpanel" aria-labelledby="t-refs" hidden>
@@ -706,8 +726,8 @@ var VOLS=[
     plan:"Reserved for next academic year. When it starts, its tracker opens from here the same way, with its own progress kept separately from Logic and Natural Philosophy."}
 ];
 var STANDALONE=[
-  {id:"cosmos", la:"Cosmos Model", fullTitle:"Arbor Porphyriana Cosmos", file:"arbor_porphyriana_cosmos.html", ready:true, docs:[]},
-  {id:"ships",  la:"Ship Preview", fullTitle:"Fleet & Station Preview",  file:"arbor_fleet_preview.html",      ready:true, docs:[]}
+  {id:"cosmos", la:"Cosmos Model", fullTitle:"Arbor Porphyriana Cosmos", badge:"3D Scene", en:"Interactive 3D Arbor Porphyriana cosmos mapping Logic and Natural Philosophy nodes, orbital tiers, and study-guide connections.", file:"arbor_porphyriana_cosmos.html", ready:true, docs:[]},
+  {id:"ships",  la:"Ship Preview", fullTitle:"Fleet & Station Preview",  badge:"3D Fleet & Anatomy", en:"Modular 3D preview of all 27 Cosmos vessels, proportional station docking zones, and isometric Anatomy blueprint plates.", file:"arbor_fleet_preview.html", ready:true, docs:[]}
 ];
 var ALL_ROOMS=VOLS.concat(STANDALONE);
 var aliveMap={}, blobUrls={};
@@ -895,6 +915,26 @@ function card(v,i){
   li.appendChild(ord); li.appendChild(b); return li;
 }
 VOLS.forEach(function(v,i){ $("#vols").appendChild(card(v,i)); });
+
+var AID_ICONS={
+  cosmos:'<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="3.2"/><ellipse cx="14" cy="14" rx="11.5" ry="4.6" transform="rotate(-28 14 14)"/><ellipse cx="14" cy="14" rx="11.5" ry="4.6" transform="rotate(28 14 14)"/><circle cx="22.5" cy="9.5" r="1.4" fill="currentColor" stroke="none"/></svg>',
+  ships:'<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4 21 15l-7 3-7-3 7-11Z"/><path d="M14 4v14"/><path d="M7 15 4.5 21 14 18l9.5 3L21 15"/><path d="M10.5 22.5h7"/></svg>'
+};
+function aidCard(a){
+  var li=document.createElement("li"); li.className="vol aid"; li.id="card-"+a.id;
+  var ord=document.createElement("div"); ord.className="ord"; ord.innerHTML=AID_ICONS[a.id]||"";
+  var b=document.createElement("div"); b.className="body";
+  var h=document.createElement("h3"); h.style.cssText="font-family:var(--serif);font-weight:600;font-size:1.45rem;line-height:1.15;margin:0;color:var(--ink)"; h.textContent=a.la;
+  if(a.badge){ var t=document.createElement("span"); t.className="term now"; t.textContent=a.badge; h.appendChild(t); }
+  var en=document.createElement("p"); en.className="en"; en.textContent=a.en||a.fullTitle||"";
+  var row=document.createElement("div"); row.className="row";
+  var go=document.createElement("button"); go.type="button"; go.className="open"; go.textContent="Open "+a.la; go.id="go-"+a.id;
+  go.addEventListener("click",function(){ navigate(a.id); });
+  row.appendChild(go);
+  b.appendChild(h); b.appendChild(en); b.appendChild(row);
+  li.appendChild(ord); li.appendChild(b); return li;
+}
+if($("#aids")) STANDALONE.forEach(function(a){ if(a.ready) $("#aids").appendChild(aidCard(a)); });
 
 /* summary line from the tracker itself, e.g. "41 of 312 entries reviewed or mastered (12 mastered), …" */
 function paint(id){
