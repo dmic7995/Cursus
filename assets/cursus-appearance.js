@@ -4,12 +4,13 @@
    - 6 WCAG-AA curated pre-1955 palettes (each with Light & Dark modes) inspired by
      Lethielleux, Ditchling Woodcut Press, Choir Stall & Beeswax, and Liturgical vestments.
    - Independent Body Font, Reading Size (90%–120%), Line Height (1.45–1.80), Motion,
-     Liquid-Glass Modular Housing ("on" | "subtle" | "off"), and Renaissance Art Backdrop
-     ("on" | "static" | "off")—all controllable from the bottom-right Appearance drawer.
+     Liquid-Glass Modular Housing ("on" | "subtle" | "off"), Glass Blur slider (0–28px),
+     and Renaissance Art Backdrop ("on" | "static" | "off")—all controllable from the
+     bottom-right Appearance drawer.
    - Full-bleed edge-to-edge public-domain Renaissance & pre-modern art slideshow (oversized
      116% viewport bleed with max-width/height unlocked so zero borders or frames ever appear),
-     visible continuously through translucent, gently blurred Liquid-Glass module buttons and
-     cards across Dashboard, Logica, Cosmologia, and Biologia et Psychologia.
+     visible continuously through translucent, user-adjustable blurred Liquid-Glass module
+     buttons and cards across Dashboard, Logica, Cosmologia, and Biologia et Psychologia.
    - Persisted in localStorage["cursus-appearance-v1"]; never touches progress keys or data-theme.
    - Syncs from shell -> iframes via postMessage({ __cursus: 1, op: "appearance", cfg }). */
 (function () {
@@ -24,6 +25,7 @@
     lh: 1.58,
     motion: "full",
     glass: "on",
+    blur: 14,
     art: "on"
   };
   var MOTIONS = [
@@ -303,6 +305,12 @@
     gilt: "--gilt", oil: "--oil", oilBg: "--oil-bg", water: "--water", waterBg: "--water-bg", track: "--track"
   };
 
+  function clampBlur(v) {
+    var n = Number(v);
+    if (isNaN(n)) return DEFAULTS.blur;
+    return Math.max(0, Math.min(28, Math.round(n)));
+  }
+
   function load() {
     try {
       var o = JSON.parse(localStorage.getItem(KEY) || "null");
@@ -314,6 +322,7 @@
         lh: Math.max(1.42, Math.min(1.85, Math.round((Number(o.lh) || DEFAULTS.lh) * 100) / 100)),
         motion: MOTIONS.some(function (m) { return m.id === o.motion; }) ? o.motion : DEFAULTS.motion,
         glass: GLASS_MODES.some(function (g) { return g.id === o.glass; }) ? o.glass : DEFAULTS.glass,
+        blur: typeof o.blur === "number" && !isNaN(o.blur) ? clampBlur(o.blur) : DEFAULTS.blur,
         art: ART_MODES.some(function (a) { return a.id === o.art; }) ? o.art : DEFAULTS.art
       };
     } catch (e) {
@@ -402,8 +411,7 @@
     var s = document.createElement("style");
     s.id = "cursus-liquid-glass-css";
     s.textContent =
-      /* Optical Liquid-Glass tokens: translucent frosted lenses so the painting flows continuously
-         behind and gently blurred through every module button, card, and header plaque */
+      /* Optical Liquid-Glass tokens: translucent frosted lenses controlled live by --lg-blur */
       ":root,:root[data-theme=\"light\"]{" +
         "--lg-surface:color-mix(in srgb,var(--panel,#fbf7ed) 54%,transparent);" +
         "--lg-surface-read:color-mix(in srgb,var(--panel,#fbf7ed) 74%,transparent);" +
@@ -433,11 +441,18 @@
         "--lg-bot-tint:rgba(0,0,0,.22);" +
         "--lg-shadow:rgba(0,0,0,.52);" +
         "--lg-shadow-hover:rgba(0,0,0,.70);" +
-        "--lg-blur:15px;" +
+        "--lg-blur:14px;" +
         "--cx-art-op:.92;" +
         "--cx-art-filter:brightness(.76) saturate(1.0) contrast(1.06);" +
         "--cx-art-veil:radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--bg,#15110d) 18%,transparent) 0%,color-mix(in srgb,var(--bg,#15110d) 54%,transparent) 100%);" +
       "}" +
+
+      /* Appearance Drawer Blur Slider styling (Apple HIG touch & keyboard floor) */
+      ".cursus-aes-blur-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font:500 .74rem var(--sans,system-ui,sans-serif);color:var(--mute)}" +
+      ".cursus-aes-blur-ctl{display:inline-flex;align-items:center;gap:6px;flex:1;justify-content:flex-end;min-width:0}" +
+      "#cursus-aes-blur{width:100%;max-width:118px;min-height:28px;margin:0;accent-color:var(--rubric,#a11a1e);cursor:pointer;touch-action:pan-x}" +
+      "#cursus-aes-blur:focus-visible{outline:2px solid var(--rubric,#a11a1e);outline-offset:2px;border-radius:4px}" +
+      "@media (pointer:coarse){#cursus-aes-blur{min-height:44px}}" +
 
       /* Full-Viewport Renaissance Art Cinematographic Stage (116% bleed, max-width unlocked so zero borders show) */
       "#cx-art-stage{" +
@@ -551,7 +566,7 @@
       "}" +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .chl-stage{" +
         "background-color:color-mix(in srgb,var(--panel,#fbf7ed) 48%,transparent)!important;" +
-        "backdrop-filter:blur(12px) saturate(140%);-webkit-backdrop-filter:blur(12px) saturate(140%);" +
+        "backdrop-filter:blur(var(--lg-blur)) saturate(140%);-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(140%);" +
         "border-radius:8px;" +
       "}" +
 
@@ -563,7 +578,7 @@
         "border:1px solid color-mix(in srgb,var(--rubric-soft,#cb847d) 65%,var(--line,#d9cbae));" +
         "background-color:var(--lg-surface-float);" +
         "background-image:radial-gradient(180px circle at var(--lg-x,50%) var(--lg-y,0%),var(--lg-spot) 0%,transparent 75%),linear-gradient(160deg,var(--lg-top-sheen) 0%,transparent 50%);" +
-        "backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);" +
+        "backdrop-filter:blur(var(--lg-blur)) saturate(150%);-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(150%);" +
         "box-shadow:inset 0 1px 0 var(--lg-rim-top),0 8px 22px -6px var(--lg-shadow-hover);" +
         "font-family:var(--sans,\"IBM Plex Sans\",system-ui,sans-serif);font-size:12px;color:var(--ink,#22190f);" +
         "transition:opacity 240ms ease,transform 240ms ease;" +
@@ -633,8 +648,8 @@
         "background-image:" +
           "radial-gradient(300px circle at var(--lg-x,50%) var(--lg-y,-20%),var(--lg-spot) 0%,var(--lg-halo) 36%,transparent 70%)," +
           "linear-gradient(170deg,var(--lg-top-sheen) 0%,transparent 28%);" +
-        "backdrop-filter:blur(16px) saturate(138%);" +
-        "-webkit-backdrop-filter:blur(16px) saturate(138%);" +
+        "backdrop-filter:blur(var(--lg-blur)) saturate(138%);" +
+        "-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(138%);" +
         "box-shadow:" +
           "inset 0 1px 0 var(--lg-rim-top)," +
           "0 4px 14px -4px var(--lg-shadow);" +
@@ -651,8 +666,8 @@
         "background-image:" +
           "radial-gradient(240px circle at var(--lg-x,50%) var(--lg-y,0%),var(--lg-spot) 0%,var(--lg-halo) 44%,transparent 75%)," +
           "linear-gradient(160deg,var(--lg-top-sheen) 0%,transparent 48%,var(--lg-bot-tint) 100%);" +
-        "backdrop-filter:blur(18px) saturate(155%);" +
-        "-webkit-backdrop-filter:blur(18px) saturate(155%);" +
+        "backdrop-filter:blur(var(--lg-blur)) saturate(155%);" +
+        "-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(155%);" +
         "box-shadow:" +
           "inset 0 1px 0 var(--lg-rim-top)," +
           "inset 0 0 0 3px color-mix(in srgb,var(--panel,#fbf7ed) 32%,transparent)," +
@@ -979,7 +994,7 @@
     }
   }
 
-  /* ---------- Dashboard Shell Enhancements: Housing & Art Selectors + Full-Card Module Tap/Click ---------- */
+  /* ---------- Dashboard Shell Enhancements: Housing, Blur Slider & Art Selectors + Clickable Cards ---------- */
   function injectAppearanceControls() {
     var fabHost = document.getElementById("desk-fab-content");
     if (!fabHost) return;
@@ -1005,6 +1020,42 @@
         broadcastConfigToFrames(nextCfg);
       });
       body.appendChild(gsel);
+    }
+
+    if (!body.querySelector("#cursus-aes-blur")) {
+      var curBlur = clampBlur(state.blur);
+      var brow = document.createElement("div");
+      brow.className = "cursus-aes-blur-row";
+      var blbl = document.createElement("label");
+      blbl.setAttribute("for", "cursus-aes-blur");
+      blbl.textContent = "Glass blur";
+      var bctl = document.createElement("span");
+      bctl.className = "cursus-aes-blur-ctl";
+      var bin = document.createElement("input");
+      bin.type = "range";
+      bin.id = "cursus-aes-blur";
+      bin.min = "0";
+      bin.max = "28";
+      bin.step = "1";
+      bin.value = String(curBlur);
+      bin.setAttribute("aria-label", "Glass blur amount in pixels");
+      var bval = document.createElement("span");
+      bval.id = "cursus-aes-blur-val";
+      bval.className = "cursus-aes-val";
+      bval.textContent = curBlur + "px";
+
+      bin.addEventListener("input", function () {
+        var nextBlur = clampBlur(bin.value);
+        bval.textContent = nextBlur + "px";
+        var nextCfg = set({ blur: nextBlur });
+        broadcastConfigToFrames(nextCfg);
+      });
+
+      bctl.appendChild(bin);
+      bctl.appendChild(bval);
+      brow.appendChild(blbl);
+      brow.appendChild(bctl);
+      body.appendChild(brow);
     }
 
     if (!body.querySelector("#cursus-aes-art")) {
@@ -1108,6 +1159,8 @@
     var root = document.documentElement;
     var pal = PALETTES.filter(function (p) { return p.id === state.palette; })[0] || PALETTES[0];
     var fnt = FONTS.filter(function (f) { return f.id === state.font; })[0] || FONTS[0];
+    var blurPx = clampBlur(state.blur);
+    state.blur = blurPx;
     ensureFont(fnt);
     ensureLiquidGlassCSS();
 
@@ -1133,10 +1186,19 @@
     root.setAttribute("data-motion", state.motion || DEFAULTS.motion);
     root.setAttribute("data-glass", state.glass || DEFAULTS.glass);
     root.setAttribute("data-art", state.art || DEFAULTS.art);
+    root.style.setProperty("--lg-blur", blurPx + "px");
 
     var gsel = document.getElementById("cursus-aes-glass");
     if (gsel && gsel.value !== (state.glass || DEFAULTS.glass)) {
       gsel.value = state.glass || DEFAULTS.glass;
+    }
+    var bin = document.getElementById("cursus-aes-blur");
+    if (bin && bin.value !== String(blurPx)) {
+      bin.value = String(blurPx);
+    }
+    var bval = document.getElementById("cursus-aes-blur-val");
+    if (bval) {
+      bval.textContent = blurPx + "px";
     }
     var asel = document.getElementById("cursus-aes-art");
     if (asel && asel.value !== (state.art || DEFAULTS.art)) {
