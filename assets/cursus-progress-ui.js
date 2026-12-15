@@ -8,7 +8,8 @@
         Liquid-Glass "big tile" (.cx-nat-sec).
       - Each sub-tile bears a translucent tint of its completion-status color
         (--oil In progress, --water Done in Class, --rev2 Reviewed, --master Mastered)
-        with clean Tract/Question/Article/Number/Page metadata.
+        with clean Tract/Question/Article/Number/Page metadata (ignoring hidden
+        "skipped in class" spans inside native entry headers).
       - Clicking/tapping any sub-tile unfolds it downward into the full native module
         contents from that tile's horizontal origin, smoothly expanding the encompassing
         big tile and pushing the rest of the list down.
@@ -216,7 +217,6 @@
         "border-bottom-left-radius:4px;border-bottom-right-radius:4px;" +
         "box-shadow:inset 0 1px 0 var(--lg-rim-top,rgba(255,254,250,.75)),0 0 0 1px var(--rubric),0 10px 24px -8px var(--lg-shadow-hover,rgba(0,0,0,.35));" +
       "}" +
-      /* Illuminated connector pointer linking the opened sub-tile directly into the expanded module below */
       ".cx-tile.is-open::after{" +
         "content:\"\";position:absolute;left:50%;bottom:-8px;width:13px;height:13px;" +
         "background:var(--rubric);transform:translateX(-50%) rotate(45deg);border-radius:1px;pointer-events:none;z-index:2;" +
@@ -389,59 +389,92 @@
     return m ? m[1].trim() : "";
   }
 
-  function cleanRefText(raw){
+  function cleanMetaText(raw){
     return (raw || "")
-      .replace(/\s*skipped in class\b/gi, "")
+      .replace(/\s*[·•,|–—-]?\s*skipped\s+in\s+class\b/gi, "")
+      .replace(/skipped\s+in\s+class/gi, "")
       .replace(/\s+/g, " ")
       .replace(/[·,\s]+$/, "")
       .trim();
+  }
+
+  /* Extract only direct/non-badge visible text from a node, skipping hidden "skipped in class" spans */
+  function extractCleanNodeText(node, skipBadgeSelectors){
+    if(!node) return "";
+    var out=[];
+    for(var i=0;i<node.childNodes.length;i++){
+      var cn=node.childNodes[i];
+      if(cn.nodeType===3){
+        out.push(cn.nodeValue || "");
+      } else if(cn.nodeType===1){
+        if(cn.hidden || cn.getAttribute("aria-hidden")==="true") continue;
+        var cls=(cn.className || "").toString().toLowerCase();
+        if(/skip|sktag|skmark|badge|kind|ktag|\btag\b/.test(cls)) continue;
+        if(skipBadgeSelectors && cn.matches && cn.matches(skipBadgeSelectors)) continue;
+        var txt=(cn.textContent || "").trim();
+        if(/^skipped(\s+in\s+class)?$/i.test(txt)) continue;
+        try{
+          var cs=window.getComputedStyle(cn);
+          if(cs && (cs.display==="none" || cs.visibility==="hidden")) continue;
+        }catch(e){}
+        out.push(extractCleanNodeText(cn, skipBadgeSelectors));
+      }
+    }
+    return cleanMetaText(out.join(" "));
   }
 
   function extractEntryMeta(art, tractPrefix){
     var ttl=art.querySelector(".ttl");
     var ref="", kind="", la="", en="";
     if(ttl){
-      var kindEl=ttl.querySelector(".kind, .ktag, .badge, .tag, em");
-      if(kindEl && !/skipped/i.test(kindEl.textContent || "")) kind=(kindEl.textContent || "").trim();
+      var kindCandidates=ttl.querySelectorAll(".kind, .ktag, .badge, .tag, em");
+      for(var ki=0;ki<kindCandidates.length;ki++){
+        var kt=(kindCandidates[ki].textContent || "").trim();
+        if(kt && !/skipped/i.test(kt)){
+          kind=kt;
+          break;
+        }
+      }
 
       var refEl=ttl.querySelector(".ref, .er, .meta, .eref");
       if(refEl){
-        var rc=refEl.cloneNode(true);
-        rc.querySelectorAll(".kind, .ktag, .badge, .tag, .sktag, .skip, .sk, [class*='skip'], em").forEach(function(n){ n.remove(); });
-        ref=cleanRefText(rc.textContent);
+        ref=extractCleanNodeText(refEl, ".kind, .ktag, .badge, .tag, em");
       }
 
       var laEl=ttl.querySelector('[lang="la"], .la, .ela, strong, b');
-      if(laEl) la=(laEl.textContent || "").trim();
+      if(laEl) la=cleanMetaText(laEl.textContent);
 
       var enEl=ttl.querySelector(".en, .een, .sub, small");
-      if(enEl && enEl!==refEl && enEl!==laEl) en=(enEl.textContent || "").trim();
+      if(enEl && enEl!==refEl && enEl!==laEl) en=cleanMetaText(enEl.textContent);
 
       if(!ref || !la){
         var lines=[];
         for(var i=0;i<ttl.children.length;i++){
           var ch=ttl.children[i];
-          var txt=(ch.textContent || "").trim();
+          var txt=cleanMetaText(ch.textContent);
           if(txt) lines.push({el: ch, txt: txt});
         }
         if(!ref && lines.length>=1){
-          var c0=lines[0].el.cloneNode(true);
-          c0.querySelectorAll(".sktag, .skip, .sk, [class*='skip']").forEach(function(n){ n.remove(); });
-          var k0=c0.querySelector(".kind, .ktag, .badge, .tag, span:last-child");
-          if(k0 && !kind && c0.children.length>0){
-            var kt=(k0.textContent || "").trim();
-            if(kt.length<=22 && !/skipped/i.test(kt)){ kind=kt; k0.remove(); }
+          if(!kind){
+            var k0=lines[0].el.querySelector(".kind, .ktag, .badge, .tag");
+            if(k0){
+              var kt0=(k0.textContent || "").trim();
+              if(kt0 && !/skipped/i.test(kt0)) kind=kt0;
+            }
           }
-          ref=cleanRefText(c0.textContent);
+          ref=extractCleanNodeText(lines[0].el, ".kind, .ktag, .badge, .tag, em");
         }
         if(!la && lines.length>=2) la=lines[1].txt;
         if(!en && lines.length>=3) en=lines[2].txt;
       }
     }
 
+    ref=cleanMetaText(ref);
+    la=cleanMetaText(la);
+    en=cleanMetaText(en);
+
     var fullRef=ref;
     if(tractPrefix && fullRef){
-      /* Avoid duplicating "Q. II" when ref already starts with "Q. II" */
       var qMatch=/^(Tract\.[^,]+),\s*(Q\.[^,]+)$/i.exec(tractPrefix);
       if(qMatch && fullRef.toLowerCase().indexOf(qMatch[2].toLowerCase())===0){
         fullRef=qMatch[1].trim() + ", " + fullRef;
@@ -451,7 +484,7 @@
     } else if(!fullRef){
       fullRef=tractPrefix || (art.id || "").replace(/^e-/, "");
     }
-    return { ref: fullRef, kind: kind, la: la || (art.id || "").replace(/^e-/, ""), en: en };
+    return { ref: cleanMetaText(fullRef), kind: cleanMetaText(kind), la: la || (art.id || "").replace(/^e-/, ""), en: en };
   }
 
   function statusColorVar(sKey){
