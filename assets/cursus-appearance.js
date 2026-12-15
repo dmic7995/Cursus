@@ -1,14 +1,16 @@
 /* Cursus Curated Pre-1955 Appearance Engine + Dynamically Illuminated Liquid-Glass Housing
-   + Clickable Dashboard Module Cards + Multi-Perspective Renaissance Art Backdrop Slideshow
+   + Clickable Dashboard Module Cards + Full-Bleed Multi-Perspective Renaissance Art Backdrop
    (shell + all embedded iframes).
    - 6 WCAG-AA curated pre-1955 palettes (each with Light & Dark modes) inspired by
      Lethielleux, Ditchling Woodcut Press, Choir Stall & Beeswax, and Liturgical vestments.
    - Independent Body Font, Reading Size (90%–120%), Line Height (1.45–1.80), Motion,
      Liquid-Glass Modular Housing ("on" | "subtle" | "off"), and Renaissance Art Backdrop
      ("on" | "static" | "off")—all controllable from the bottom-right Appearance drawer.
-   - Multi-perspective, dynamically lit public-domain Renaissance & pre-modern art decks
-     (10 plates on Dashboard with interactive Prev/Next/Pause pill; tailored decks for Logica,
-     Cosmologia, and Biologia et Psychologia; disabled on live WebGL 3D rooms).
+   - Full-bleed, full-viewport public-domain Renaissance & pre-modern art slideshow
+     (12 plates on Dashboard with interactive Prev/Next/Pause pill; tailored decks for Logica,
+     Cosmologia, and Biologia et Psychologia; disabled on live WebGL 3D rooms) with solid
+     backgrounds removed so translucent Liquid-Glass modules and essential frosted headers
+     float gently over the dynamic artwork.
    - Persisted in localStorage["cursus-appearance-v1"]; never touches progress keys or data-theme.
    - Syncs from shell -> iframes via postMessage({ __cursus: 1, op: "appearance", cfg }). */
 (function () {
@@ -370,10 +372,12 @@
     return "other";
   }
 
-  /* ---------- Dynamically Illuminated Liquid-Glass Modular Housing + Art Backdrop CSS ---------- */
+  /* ---------- Dynamically Illuminated Liquid-Glass Modular Housing + Full-Bleed Art Backdrop ---------- */
   var HOUSING_SELECTOR = [
-    ".vol:not(.planned)",
+    ".vol",
     ".rf-card",
+    ".desk-head",
+    ".aids-head",
     ".cursus-fab-popover",
     ".cursus-fab-btn",
     ".k-unit",
@@ -381,6 +385,8 @@
     ".k-sticky",
     ".k-kdban",
     ".k-offpanel",
+    "header.k-top",
+    "header.top",
     ".cx-unit",
     ".entry",
     ".sticky",
@@ -397,45 +403,45 @@
     var s = document.createElement("style");
     s.id = "cursus-liquid-glass-css";
     s.textContent =
-      /* Optical Liquid-Glass tokens (adapt to Light/Dark & all pre-1955 palettes via color-mix) */
+      /* Optical Liquid-Glass tokens tuned for vivid full-bleed painting behind modules */
       ":root,:root[data-theme=\"light\"]{" +
-        "--lg-surface:color-mix(in srgb,var(--panel,#fbf7ed) 82%,rgba(255,253,247,.54));" +
-        "--lg-surface-read:color-mix(in srgb,var(--panel,#fbf7ed) 91%,rgba(255,253,247,.40));" +
-        "--lg-surface-float:color-mix(in srgb,var(--panel,#fbf7ed) 78%,rgba(255,253,247,.60));" +
-        "--lg-rim-top:rgba(255,254,250,.88);" +
-        "--lg-rim-inner:color-mix(in srgb,var(--gilt,#866a2a) 22%,rgba(255,255,255,.45));" +
-        "--lg-spot:rgba(255,253,246,.62);" +
-        "--lg-halo:color-mix(in srgb,var(--gilt,#866a2a) 13%,transparent);" +
-        "--lg-top-sheen:rgba(255,253,248,.52);" +
-        "--lg-bot-tint:color-mix(in srgb,var(--rubric,#a11a1e) 5%,transparent);" +
-        "--lg-shadow:rgba(34,25,15,.11);" +
-        "--lg-shadow-hover:rgba(34,25,15,.17);" +
-        "--lg-blur:13px;" +
-        "--cx-art-op:.22;" +
-        "--cx-art-filter:saturate(.86) contrast(1.03) sepia(.12);" +
-        "--cx-art-veil:radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--bg,#f7f0de) 58%,transparent) 0%,color-mix(in srgb,var(--bg,#f7f0de) 86%,transparent) 88%);" +
+        "--lg-surface:color-mix(in srgb,var(--panel,#fbf7ed) 74%,rgba(255,253,247,.32));" +
+        "--lg-surface-read:color-mix(in srgb,var(--panel,#fbf7ed) 86%,rgba(255,253,247,.28));" +
+        "--lg-surface-float:color-mix(in srgb,var(--panel,#fbf7ed) 76%,rgba(255,253,247,.36));" +
+        "--lg-rim-top:rgba(255,254,250,.92);" +
+        "--lg-rim-inner:color-mix(in srgb,var(--gilt,#866a2a) 26%,rgba(255,255,255,.52));" +
+        "--lg-spot:rgba(255,253,246,.68);" +
+        "--lg-halo:color-mix(in srgb,var(--gilt,#866a2a) 16%,transparent);" +
+        "--lg-top-sheen:rgba(255,253,248,.58);" +
+        "--lg-bot-tint:color-mix(in srgb,var(--rubric,#a11a1e) 6%,transparent);" +
+        "--lg-shadow:rgba(24,16,8,.18);" +
+        "--lg-shadow-hover:rgba(24,16,8,.26);" +
+        "--lg-blur:18px;" +
+        "--cx-art-op:.94;" +
+        "--cx-art-filter:brightness(1.03) saturate(.98) contrast(1.02);" +
+        "--cx-art-veil:radial-gradient(ellipse at 50% 42%,color-mix(in srgb,var(--bg,#f7f0de) 14%,transparent) 0%,color-mix(in srgb,var(--bg,#f7f0de) 42%,transparent) 100%);" +
       "}" +
       ":root[data-theme=\"dark\"]{" +
-        "--lg-surface:color-mix(in srgb,var(--panel,#1e1812) 80%,rgba(255,238,200,.06));" +
-        "--lg-surface-read:color-mix(in srgb,var(--panel,#1e1812) 90%,rgba(255,238,200,.04));" +
-        "--lg-surface-float:color-mix(in srgb,var(--panel,#1e1812) 76%,rgba(255,238,200,.08));" +
-        "--lg-rim-top:rgba(255,244,218,.22);" +
-        "--lg-rim-inner:color-mix(in srgb,var(--gilt,#d4ae5a) 24%,rgba(255,255,255,.06));" +
-        "--lg-spot:color-mix(in srgb,var(--gilt,#d4ae5a) 20%,rgba(255,248,230,.12));" +
-        "--lg-halo:color-mix(in srgb,var(--rubric,#e05a5d) 10%,transparent);" +
-        "--lg-top-sheen:rgba(255,245,222,.09);" +
-        "--lg-bot-tint:rgba(0,0,0,.18);" +
-        "--lg-shadow:rgba(0,0,0,.42);" +
-        "--lg-shadow-hover:rgba(0,0,0,.58);" +
-        "--lg-blur:15px;" +
-        "--cx-art-op:.28;" +
-        "--cx-art-filter:brightness(.56) saturate(.92) contrast(1.08);" +
-        "--cx-art-veil:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--bg,#15110d) 46%,transparent) 0%,color-mix(in srgb,var(--bg,#15110d) 88%,transparent) 88%);" +
+        "--lg-surface:color-mix(in srgb,var(--panel,#1e1812) 72%,rgba(255,238,200,.06));" +
+        "--lg-surface-read:color-mix(in srgb,var(--panel,#1e1812) 85%,rgba(255,238,200,.04));" +
+        "--lg-surface-float:color-mix(in srgb,var(--panel,#1e1812) 74%,rgba(255,238,200,.08));" +
+        "--lg-rim-top:rgba(255,244,218,.26);" +
+        "--lg-rim-inner:color-mix(in srgb,var(--gilt,#d4ae5a) 28%,rgba(255,255,255,.08));" +
+        "--lg-spot:color-mix(in srgb,var(--gilt,#d4ae5a) 22%,rgba(255,248,230,.14));" +
+        "--lg-halo:color-mix(in srgb,var(--rubric,#e05a5d) 12%,transparent);" +
+        "--lg-top-sheen:rgba(255,245,222,.11);" +
+        "--lg-bot-tint:rgba(0,0,0,.22);" +
+        "--lg-shadow:rgba(0,0,0,.48);" +
+        "--lg-shadow-hover:rgba(0,0,0,.66);" +
+        "--lg-blur:18px;" +
+        "--cx-art-op:.88;" +
+        "--cx-art-filter:brightness(.74) saturate(.98) contrast(1.06);" +
+        "--cx-art-veil:radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--bg,#15110d) 24%,transparent) 0%,color-mix(in srgb,var(--bg,#15110d) 62%,transparent) 100%);" +
       "}" +
 
-      /* Renaissance Art Cinematographic Backdrop Stage */
+      /* Full-Viewport Renaissance Art Cinematographic Stage */
       "#cx-art-stage{" +
-        "position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;" +
+        "position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:0;pointer-events:none;overflow:hidden;" +
         "opacity:1;transition:opacity 520ms ease;" +
       "}" +
       ":root[data-art=\"off\"] #cx-art-stage," +
@@ -446,38 +452,100 @@
         "position:absolute;inset:-4%;width:108%;height:108%;" +
         "object-fit:cover;opacity:0;will-change:transform,opacity;" +
         "filter:var(--cx-art-filter);" +
-        "transition:opacity 2200ms cubic-bezier(.22,1,.36,1);" +
+        "transition:opacity 2000ms cubic-bezier(.22,1,.36,1);" +
       "}" +
-      ":root[data-theme=\"light\"] #cx-art-stage .cx-art-layer{mix-blend-mode:multiply}" +
       "#cx-art-stage .cx-art-layer.is-live{opacity:var(--cx-art-op)}" +
       "#cx-art-stage .cx-art-veil{" +
         "position:absolute;inset:0;background:var(--cx-art-veil);" +
       "}" +
       "@keyframes cxLightSweep{" +
-        "0%{transform:translate3d(-6%,-4%,0) scale(1);opacity:.45}" +
-        "50%{transform:translate3d(6%,5%,0) scale(1.08);opacity:.78}" +
-        "100%{transform:translate3d(-6%,-4%,0) scale(1);opacity:.45}" +
+        "0%{transform:translate3d(-6%,-4%,0) scale(1);opacity:.38}" +
+        "50%{transform:translate3d(6%,5%,0) scale(1.08);opacity:.68}" +
+        "100%{transform:translate3d(-6%,-4%,0) scale(1);opacity:.38}" +
       "}" +
       "#cx-art-stage .cx-art-light{" +
         "position:absolute;inset:-12%;" +
-        "background:radial-gradient(48% 44% at 32% 24%,color-mix(in srgb,var(--gilt,#866a2a) 16%,transparent) 0%,transparent 72%);" +
+        "background:radial-gradient(50% 45% at 32% 24%,color-mix(in srgb,var(--gilt,#866a2a) 18%,transparent) 0%,transparent 72%);" +
         "animation:cxLightSweep 22s ease-in-out infinite;" +
       "}" +
       ":root[data-art=\"static\"] #cx-art-stage .cx-art-light," +
-      ":root[data-motion=\"reduced\"] #cx-art-stage .cx-art-light{animation:none!important;opacity:.45}" +
-      /* Let dashboard folio frame & tracker wrappers reveal the softly veiled art behind Liquid Glass */
-      ":root:not([data-art=\"off\"]):not([data-glass=\"off\"]) #desk," +
-      ":root:not([data-art=\"off\"]):not([data-glass=\"off\"]) .wrap," +
-      ":root:not([data-art=\"off\"]):not([data-glass=\"off\"]) .k-wrap{" +
-        "position:relative;z-index:1;" +
+      ":root[data-motion=\"reduced\"] #cx-art-stage .cx-art-light{animation:none!important;opacity:.38}" +
+
+      /* Remove solid outer backgrounds so the dynamic painting occupies the entire screen */
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) body{" +
+        "background:transparent!important;background-color:transparent!important;" +
       "}" +
-      ":root:not([data-art=\"off\"]):not([data-glass=\"off\"]) #desk .folio-frame," +
-      ":root:not([data-art=\"off\"]):not([data-glass=\"off\"]) #desk .inner{" +
-        "background:color-mix(in srgb,var(--bg,#f7f0de) 70%,transparent)!important;" +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) #desk," +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .wrap," +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .k-wrap{" +
+        "position:relative;z-index:1;background:transparent!important;" +
       "}" +
-      ":root[data-theme=\"dark\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) #desk .folio-frame," +
-      ":root[data-theme=\"dark\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) #desk .inner{" +
-        "background:color-mix(in srgb,var(--bg,#15110d) 66%,transparent)!important;" +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) #desk .folio-frame," +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) #desk .inner{" +
+        "background:transparent!important;background-color:transparent!important;" +
+      "}" +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) #desk .folio-frame{" +
+        "border-color:color-mix(in srgb,var(--rubric,#a11a1e) 58%,transparent);" +
+      "}" +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) #desk .inner{" +
+        "border-color:color-mix(in srgb,var(--rubric-soft,#cb847d) 44%,transparent);" +
+      "}" +
+
+      /* Gently overlay essential headers, section titles, tabs & footer as frosted Liquid-Glass plaques */
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .desk-head," +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) header.k-top," +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) header.top{" +
+        "background-color:var(--lg-surface-float);" +
+        "background-image:" +
+          "radial-gradient(420px circle at var(--lg-x,50%) var(--lg-y,0%),var(--lg-spot) 0%,var(--lg-halo) 42%,transparent 75%)," +
+          "linear-gradient(164deg,var(--lg-top-sheen) 0%,transparent 46%);" +
+        "backdrop-filter:blur(var(--lg-blur)) saturate(150%);" +
+        "-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(150%);" +
+        "border:1px solid color-mix(in srgb,var(--rubric-soft,#cb847d) 55%,var(--line,#d9cbae));" +
+        "border-radius:10px;" +
+        "padding:clamp(14px,1.8vw,22px) clamp(16px,2.2vw,26px)!important;" +
+        "box-shadow:inset 0 1px 0 var(--lg-rim-top),0 10px 28px -8px var(--lg-shadow);" +
+      "}" +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) header.k-top," +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) header.top{" +
+        "margin-top:12px;margin-bottom:10px;" +
+      "}" +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .aids-sec{" +
+        "border-top:0;padding-top:4px;" +
+      "}" +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .aids-head{" +
+        "background-color:var(--lg-surface-float);" +
+        "background-image:linear-gradient(164deg,var(--lg-top-sheen) 0%,transparent 52%);" +
+        "backdrop-filter:blur(16px) saturate(145%);" +
+        "-webkit-backdrop-filter:blur(16px) saturate(145%);" +
+        "border:1px solid color-mix(in srgb,var(--rubric-soft,#cb847d) 50%,var(--line,#d9cbae));" +
+        "border-radius:8px;padding:10px 16px;" +
+        "box-shadow:inset 0 1px 0 var(--lg-rim-top),0 6px 18px -6px var(--lg-shadow);" +
+      "}" +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .foot," +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .legend{" +
+        "background-color:var(--lg-surface-float);" +
+        "backdrop-filter:blur(14px) saturate(140%);" +
+        "-webkit-backdrop-filter:blur(14px) saturate(140%);" +
+        "border:1px solid color-mix(in srgb,var(--line,#d9cbae) 70%,transparent);" +
+        "border-radius:8px;padding:9px 14px!important;" +
+        "box-shadow:inset 0 1px 0 var(--lg-rim-top),0 4px 14px -6px var(--lg-shadow);" +
+      "}" +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .dtabs{" +
+        "border-bottom-color:transparent;gap:6px;" +
+      "}" +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .dtabs button{" +
+        "background:var(--lg-surface-float);border-radius:999px;border:1px solid color-mix(in srgb,var(--rubric-soft,#cb847d) 55%,var(--line,#d9cbae));" +
+        "backdrop-filter:blur(14px) saturate(145%);-webkit-backdrop-filter:blur(14px) saturate(145%);" +
+        "margin-bottom:0;box-shadow:inset 0 1px 0 var(--lg-rim-top),0 4px 14px -6px var(--lg-shadow);" +
+      "}" +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .dtabs button[aria-selected=\"true\"]{" +
+        "background:var(--rubric,#a11a1e);color:#fbf7ed;border-color:var(--rubric,#a11a1e);" +
+      "}" +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .vol.planned{" +
+        "background-color:color-mix(in srgb,var(--panel,#fbf7ed) 58%,transparent);" +
+        "backdrop-filter:blur(14px) saturate(135%);-webkit-backdrop-filter:blur(14px) saturate(135%);" +
+        "border-radius:8px;" +
       "}" +
 
       /* Dashboard Interactive Art Caption & Plate Stepper Pill (bottom-left, clear of right FAB dock) */
@@ -488,7 +556,7 @@
         "border:1px solid color-mix(in srgb,var(--rubric-soft,#cb847d) 65%,var(--line,#d9cbae));" +
         "background-color:var(--lg-surface-float);" +
         "background-image:radial-gradient(180px circle at var(--lg-x,50%) var(--lg-y,0%),var(--lg-spot) 0%,transparent 75%),linear-gradient(160deg,var(--lg-top-sheen) 0%,transparent 50%);" +
-        "backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);" +
+        "backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);" +
         "box-shadow:inset 0 1px 0 var(--lg-rim-top),0 8px 22px -6px var(--lg-shadow-hover);" +
         "font-family:var(--sans,\"IBM Plex Sans\",system-ui,sans-serif);font-size:12px;color:var(--ink,#22190f);" +
         "transition:opacity 240ms ease,transform 240ms ease;" +
@@ -527,14 +595,14 @@
         "background-image:" +
           "radial-gradient(340px circle at var(--lg-x,50%) var(--lg-y,-15%),var(--lg-spot) 0%,var(--lg-halo) 40%,transparent 74%)," +
           "linear-gradient(162deg,var(--lg-top-sheen) 0%,transparent 36%,transparent 78%,var(--lg-bot-tint) 100%);" +
-        "backdrop-filter:blur(var(--lg-blur)) saturate(134%);" +
-        "-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(134%);" +
+        "backdrop-filter:blur(var(--lg-blur)) saturate(152%);" +
+        "-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(152%);" +
         "box-shadow:" +
           "inset 0 1px 0 var(--lg-rim-top)," +
-          "inset 0 0 0 3px color-mix(in srgb,var(--panel,#fbf7ed) 78%,transparent)," +
+          "inset 0 0 0 3px color-mix(in srgb,var(--panel,#fbf7ed) 58%,transparent)," +
           "inset 0 0 0 4px var(--lg-rim-inner)," +
-          "0 6px 20px -6px var(--lg-shadow);" +
-        "border-radius:6px;" +
+          "0 10px 28px -8px var(--lg-shadow);" +
+        "border-radius:8px;" +
       "}" +
 
       "@media (hover:hover) and (pointer:fine){" +
@@ -544,23 +612,25 @@
         ":root:not([data-glass=\"off\"]) .k-unit:hover{" +
           "box-shadow:" +
             "inset 0 1px 0 var(--lg-rim-top)," +
-            "inset 0 0 0 3px color-mix(in srgb,var(--panel,#fbf7ed) 72%,transparent)," +
-            "inset 0 0 0 4px color-mix(in srgb,var(--rubric,#a11a1e) 42%,var(--lg-rim-inner))," +
-            "0 12px 28px -8px var(--lg-shadow-hover);" +
+            "inset 0 0 0 3px color-mix(in srgb,var(--panel,#fbf7ed) 64%,transparent)," +
+            "inset 0 0 0 4px color-mix(in srgb,var(--rubric,#a11a1e) 48%,var(--lg-rim-inner))," +
+            "0 16px 34px -8px var(--lg-shadow-hover);" +
         "}" +
       "}" +
 
-      /* 2. Read-Mode Entry Boxes (high opacity >= 90% for WCAG AA reading comfort) */
+      /* 2. Read-Mode Entry Boxes (high-clarity frosted glass for WCAG AA reading comfort) */
       ":root:not([data-glass=\"off\"]) .entry," +
       ":root:not([data-glass=\"off\"]) .k-entry{" +
         "background-color:var(--lg-surface-read);" +
         "background-image:" +
           "radial-gradient(300px circle at var(--lg-x,50%) var(--lg-y,-20%),var(--lg-spot) 0%,var(--lg-halo) 36%,transparent 70%)," +
           "linear-gradient(170deg,var(--lg-top-sheen) 0%,transparent 28%);" +
+        "backdrop-filter:blur(16px) saturate(140%);" +
+        "-webkit-backdrop-filter:blur(16px) saturate(140%);" +
         "box-shadow:" +
           "inset 0 1px 0 var(--lg-rim-top)," +
-          "0 2px 10px -4px var(--lg-shadow);" +
-        "border-radius:5px;" +
+          "0 4px 14px -4px var(--lg-shadow);" +
+        "border-radius:6px;" +
       "}" +
 
       /* 3. Floating Functional Layer (Apple HIG Liquid Glass home: docks, popovers, sticky headers) */
@@ -573,17 +643,18 @@
         "background-image:" +
           "radial-gradient(240px circle at var(--lg-x,50%) var(--lg-y,0%),var(--lg-spot) 0%,var(--lg-halo) 44%,transparent 75%)," +
           "linear-gradient(160deg,var(--lg-top-sheen) 0%,transparent 48%,var(--lg-bot-tint) 100%);" +
-        "backdrop-filter:blur(16px) saturate(145%);" +
-        "-webkit-backdrop-filter:blur(16px) saturate(145%);" +
+        "backdrop-filter:blur(18px) saturate(155%);" +
+        "-webkit-backdrop-filter:blur(18px) saturate(155%);" +
         "box-shadow:" +
           "inset 0 1px 0 var(--lg-rim-top)," +
-          "inset 0 0 0 3px color-mix(in srgb,var(--panel,#fbf7ed) 72%,transparent)," +
+          "inset 0 0 0 3px color-mix(in srgb,var(--panel,#fbf7ed) 60%,transparent)," +
           "inset 0 0 0 4px var(--lg-rim-inner)," +
           "0 12px 32px -6px var(--lg-shadow-hover);" +
       "}" +
       ":root:not([data-glass=\"off\"]) .cursus-fab-popover{border-radius:10px;}" +
       ":root:not([data-glass=\"off\"]) .k-sticky,:root:not([data-glass=\"off\"]) .sticky{" +
-        "box-shadow:inset 0 1px 0 var(--lg-rim-top),0 8px 20px -10px var(--lg-shadow);" +
+        "border-radius:8px;padding-left:12px!important;padding-right:12px!important;" +
+        "box-shadow:inset 0 1px 0 var(--lg-rim-top),0 8px 22px -8px var(--lg-shadow);" +
       "}" +
 
       /* 4. 3D / WebGL Experience Surfaces (Specular rim & illumination ONLY — zero backdrop-filter) */
@@ -608,13 +679,19 @@
       ":root[data-glass=\"subtle\"] .entry," +
       ":root[data-glass=\"subtle\"] .k-entry{" +
         "background-image:linear-gradient(168deg,var(--lg-top-sheen) 0%,transparent 28%);" +
-        "backdrop-filter:none;-webkit-backdrop-filter:none;" +
       "}" +
 
       "@media (prefers-reduced-transparency:reduce){" +
         "#cx-art-stage,#cx-art-pill{display:none!important}" +
+        ":root[data-cx-art-active=\"1\"] body,:root[data-cx-art-active=\"1\"] #desk .folio-frame,:root[data-cx-art-active=\"1\"] #desk .inner{" +
+          "background:var(--bg,#f7f0de)!important;" +
+        "}" +
         ":root:not([data-glass=\"off\"]) .vol:not(.planned)," +
         ":root:not([data-glass=\"off\"]) .rf-card," +
+        ":root:not([data-glass=\"off\"]) .desk-head," +
+        ":root:not([data-glass=\"off\"]) .aids-head," +
+        ":root:not([data-glass=\"off\"]) header.k-top," +
+        ":root:not([data-glass=\"off\"]) header.top," +
         ":root:not([data-glass=\"off\"]) .cx-unit," +
         ":root:not([data-glass=\"off\"]) .k-unit," +
         ":root:not([data-glass=\"off\"]) .entry," +
@@ -638,7 +715,7 @@
         "--lg-x:50%;--lg-y:0%;" +
       "}" +
       "@media (prefers-reduced-motion:reduce){" +
-        ":root:not([data-motion=\"full\"]) #cx-art-stage .cx-art-light{animation:none!important;opacity:.45}" +
+        ":root:not([data-motion=\"full\"]) #cx-art-stage .cx-art-light{animation:none!important;opacity:.38}" +
       "}";
     (document.head || document.documentElement).appendChild(s);
   }
@@ -700,6 +777,8 @@
     if (surface === "3d" || surface === "other") return;
     if (!document.body) return;
 
+    document.documentElement.setAttribute("data-cx-art-active", "1");
+
     var stage = document.getElementById("cx-art-stage");
     if (!stage) {
       stage = document.createElement("div");
@@ -757,7 +836,6 @@
         }
       });
 
-      /* Hide dashboard art pill when viewing an embedded room (#desk hidden) */
       var deskEl = document.getElementById("desk");
       if (deskEl && typeof MutationObserver === "function") {
         var syncPillVis = function () { if (pill) pill.hidden = !!deskEl.hidden; };
@@ -860,7 +938,6 @@
       }
     }
 
-    /* Inside Natural Philosophy, auto-switch between Cosmologia and Biologia et Psychologia decks */
     if (surface === "natural") {
       var ft = document.getElementById("ft");
       if (ft) {
