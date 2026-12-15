@@ -1,7 +1,14 @@
-/* Cursus Curated Pre-1955 Appearance Engine (shell + embedded iframes).
+/* Cursus Curated Pre-1955 Appearance Engine + Dynamically Illuminated Liquid-Glass Housing
+   (shell + all embedded iframes: Logica, Philosophia Naturalis, Cosmos, Ships).
    - 6 WCAG-AA curated pre-1955 palettes (each with Light & Dark modes) inspired by
      Lethielleux, Ditchling Woodcut Press, Choir Stall & Beeswax, and Liturgical vestments.
-   - Independent Body Font, Reading Size (90%–120%), and Line Height (1.45–1.80).
+   - Independent Body Font, Reading Size (90%–120%), Line Height (1.45–1.80), Motion, and
+     Liquid-Glass Modular Housing ("on" | "subtle" | "off").
+   - Liquid-Glass Modular Housing augments existing boxes & modules (volume cards, section
+     cards, entry boxes, sticky bars, floating docks/popovers, 3D panels) with pointer-reactive
+     specular illumination, beveled top-edge refraction, and translucent frosting while preserving
+     Cursus's Rubricated Liturgical Printing identity, WCAG AA contrast, and WebGL performance
+     (zero backdrop-filter over live WebGL canvases).
    - Persisted in localStorage["cursus-appearance-v1"]; never touches progress keys or data-theme.
    - Syncs from shell -> iframes via postMessage({ __cursus: 1, op: "appearance", cfg }). */
 (function () {
@@ -9,11 +16,16 @@
   if (window.__CURSUS_APPEARANCE) return;
 
   var KEY = "cursus-appearance-v1";
-  var DEFAULTS = { palette: "lethielleux", font: "garamond", size: 100, lh: 1.58, motion: "full" };
+  var DEFAULTS = { palette: "lethielleux", font: "garamond", size: 100, lh: 1.58, motion: "full", glass: "on" };
   var MOTIONS = [
     { id: "full", name: "Dynamic (Full)" },
     { id: "system", name: "Match OS" },
     { id: "reduced", name: "Reduced (Fade only)" }
+  ];
+  var GLASS_MODES = [
+    { id: "on", name: "Liquid Glass (Illuminated)" },
+    { id: "subtle", name: "Subtle Bevel" },
+    { id: "off", name: "Classic Solid" }
   ];
 
   var PALETTES = [
@@ -129,7 +141,8 @@
         font: FONTS.some(function (f) { return f.id === o.font; }) ? o.font : DEFAULTS.font,
         size: Math.max(90, Math.min(120, Number(o.size) || DEFAULTS.size)),
         lh: Math.max(1.42, Math.min(1.85, Math.round((Number(o.lh) || DEFAULTS.lh) * 100) / 100)),
-        motion: MOTIONS.some(function (m) { return m.id === o.motion; }) ? o.motion : DEFAULTS.motion
+        motion: MOTIONS.some(function (m) { return m.id === o.motion; }) ? o.motion : DEFAULTS.motion,
+        glass: GLASS_MODES.some(function (g) { return g.id === o.glass; }) ? o.glass : DEFAULTS.glass
       };
     } catch (e) {
       return Object.assign({}, DEFAULTS);
@@ -160,6 +173,245 @@
     return st;
   }
 
+  /* ---------- Dynamically Illuminated Liquid-Glass Modular Housing Units ---------- */
+  var HOUSING_SELECTOR = [
+    ".vol:not(.planned)",
+    ".rf-card",
+    ".cursus-fab-popover",
+    ".cursus-fab-btn",
+    ".k-unit",
+    ".k-entry",
+    ".k-sticky",
+    ".k-kdban",
+    ".k-offpanel",
+    ".cx-unit",
+    ".entry",
+    ".sticky",
+    ".card",
+    ".ship-card",
+    ".cx-liturgical-panel",
+    ".workbench-dialog",
+    ".chl-stage"
+  ].join(",");
+
+  function ensureLiquidGlassCSS() {
+    if (document.getElementById("cursus-liquid-glass-css")) return;
+    var s = document.createElement("style");
+    s.id = "cursus-liquid-glass-css";
+    s.textContent =
+      /* Optical Liquid-Glass tokens (adapt to Light/Dark & all pre-1955 palettes via color-mix) */
+      ":root,:root[data-theme=\"light\"]{" +
+        "--lg-surface:color-mix(in srgb,var(--panel,#fbf7ed) 86%,rgba(255,253,247,.52));" +
+        "--lg-surface-read:color-mix(in srgb,var(--panel,#fbf7ed) 93%,rgba(255,253,247,.38));" +
+        "--lg-surface-float:color-mix(in srgb,var(--panel,#fbf7ed) 82%,rgba(255,253,247,.58));" +
+        "--lg-rim-top:rgba(255,254,250,.86);" +
+        "--lg-rim-inner:color-mix(in srgb,var(--gilt,#866a2a) 22%,rgba(255,255,255,.45));" +
+        "--lg-spot:rgba(255,253,246,.62);" +
+        "--lg-halo:color-mix(in srgb,var(--gilt,#866a2a) 13%,transparent);" +
+        "--lg-top-sheen:rgba(255,253,248,.52);" +
+        "--lg-bot-tint:color-mix(in srgb,var(--rubric,#a11a1e) 5%,transparent);" +
+        "--lg-shadow:rgba(34,25,15,.11);" +
+        "--lg-shadow-hover:rgba(34,25,15,.17);" +
+        "--lg-blur:12px;" +
+      "}" +
+      ":root[data-theme=\"dark\"]{" +
+        "--lg-surface:color-mix(in srgb,var(--panel,#1e1812) 84%,rgba(255,238,200,.06));" +
+        "--lg-surface-read:color-mix(in srgb,var(--panel,#1e1812) 92%,rgba(255,238,200,.04));" +
+        "--lg-surface-float:color-mix(in srgb,var(--panel,#1e1812) 78%,rgba(255,238,200,.08));" +
+        "--lg-rim-top:rgba(255,244,218,.22);" +
+        "--lg-rim-inner:color-mix(in srgb,var(--gilt,#d4ae5a) 24%,rgba(255,255,255,.06));" +
+        "--lg-spot:color-mix(in srgb,var(--gilt,#d4ae5a) 20%,rgba(255,248,230,.12));" +
+        "--lg-halo:color-mix(in srgb,var(--rubric,#e05a5d) 10%,transparent);" +
+        "--lg-top-sheen:rgba(255,245,222,.09);" +
+        "--lg-bot-tint:rgba(0,0,0,.18);" +
+        "--lg-shadow:rgba(0,0,0,.42);" +
+        "--lg-shadow-hover:rgba(0,0,0,.58);" +
+        "--lg-blur:14px;" +
+      "}" +
+
+      /* 1. Operate & Dashboard Modular Housing Units (preserving liturgical double-rule insets) */
+      ":root:not([data-glass=\"off\"]) .vol:not(.planned)," +
+      ":root:not([data-glass=\"off\"]) .rf-card," +
+      ":root:not([data-glass=\"off\"]) .cx-unit," +
+      ":root:not([data-glass=\"off\"]) .k-unit," +
+      ":root:not([data-glass=\"off\"]) .k-kdban," +
+      ":root:not([data-glass=\"off\"]) .k-offpanel{" +
+        "background-color:var(--lg-surface);" +
+        "background-image:" +
+          "radial-gradient(340px circle at var(--lg-x,50%) var(--lg-y,-15%),var(--lg-spot) 0%,var(--lg-halo) 40%,transparent 74%)," +
+          "linear-gradient(162deg,var(--lg-top-sheen) 0%,transparent 36%,transparent 78%,var(--lg-bot-tint) 100%);" +
+        "backdrop-filter:blur(var(--lg-blur)) saturate(132%);" +
+        "-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(132%);" +
+        "box-shadow:" +
+          "inset 0 1px 0 var(--lg-rim-top)," +
+          "inset 0 0 0 3px color-mix(in srgb,var(--panel,#fbf7ed) 78%,transparent)," +
+          "inset 0 0 0 4px var(--lg-rim-inner)," +
+          "0 6px 20px -6px var(--lg-shadow);" +
+        "border-radius:6px;" +
+      "}" +
+
+      /* Hover specular elevation (strictly fine-pointer gated) */
+      "@media (hover:hover) and (pointer:fine){" +
+        ":root:not([data-glass=\"off\"]) .vol:not(.planned):hover," +
+        ":root:not([data-glass=\"off\"]) .rf-card:hover," +
+        ":root:not([data-glass=\"off\"]) .cx-unit:hover," +
+        ":root:not([data-glass=\"off\"]) .k-unit:hover{" +
+          "box-shadow:" +
+            "inset 0 1px 0 var(--lg-rim-top)," +
+            "inset 0 0 0 3px color-mix(in srgb,var(--panel,#fbf7ed) 72%,transparent)," +
+            "inset 0 0 0 4px color-mix(in srgb,var(--rubric,#a11a1e) 42%,var(--lg-rim-inner))," +
+            "0 12px 28px -8px var(--lg-shadow-hover);" +
+        "}" +
+      "}" +
+
+      /* 2. Read-Mode Entry Boxes (higher opacity >= 92% for WCAG AA reading comfort; preserves status left-border) */
+      ":root:not([data-glass=\"off\"]) .entry," +
+      ":root:not([data-glass=\"off\"]) .k-entry{" +
+        "background-color:var(--lg-surface-read);" +
+        "background-image:" +
+          "radial-gradient(300px circle at var(--lg-x,50%) var(--lg-y,-20%),var(--lg-spot) 0%,var(--lg-halo) 36%,transparent 70%)," +
+          "linear-gradient(170deg,var(--lg-top-sheen) 0%,transparent 28%);" +
+        "box-shadow:" +
+          "inset 0 1px 0 var(--lg-rim-top)," +
+          "0 2px 10px -4px var(--lg-shadow);" +
+        "border-radius:5px;" +
+      "}" +
+
+      /* 3. Floating Functional Layer (Apple HIG Liquid Glass home: docks, popovers, sticky headers) */
+      ":root:not([data-glass=\"off\"]) .cursus-fab-popover," +
+      ":root:not([data-glass=\"off\"]) .cursus-fab-menu:not([aria-expanded=\"true\"])," +
+      ":root:not([data-glass=\"off\"]) .cursus-fab-sec:not([aria-expanded=\"true\"])," +
+      ":root:not([data-glass=\"off\"]) .k-sticky," +
+      ":root:not([data-glass=\"off\"]) .sticky{" +
+        "background-color:var(--lg-surface-float);" +
+        "background-image:" +
+          "radial-gradient(240px circle at var(--lg-x,50%) var(--lg-y,0%),var(--lg-spot) 0%,var(--lg-halo) 44%,transparent 75%)," +
+          "linear-gradient(160deg,var(--lg-top-sheen) 0%,transparent 48%,var(--lg-bot-tint) 100%);" +
+        "backdrop-filter:blur(16px) saturate(145%);" +
+        "-webkit-backdrop-filter:blur(16px) saturate(145%);" +
+        "box-shadow:" +
+          "inset 0 1px 0 var(--lg-rim-top)," +
+          "inset 0 0 0 3px color-mix(in srgb,var(--panel,#fbf7ed) 72%,transparent)," +
+          "inset 0 0 0 4px var(--lg-rim-inner)," +
+          "0 12px 32px -6px var(--lg-shadow-hover);" +
+      "}" +
+      ":root:not([data-glass=\"off\"]) .cursus-fab-popover{border-radius:10px;}" +
+      ":root:not([data-glass=\"off\"]) .k-sticky,:root:not([data-glass=\"off\"]) .sticky{" +
+        "box-shadow:inset 0 1px 0 var(--lg-rim-top),0 8px 20px -10px var(--lg-shadow);" +
+      "}" +
+
+      /* 4. 3D / WebGL Experience Surfaces (Cosmos & Ships):
+            Specular rim & pointer illumination ONLY — zero backdrop-filter over live WebGL! */
+      ":root:not([data-glass=\"off\"]) .cx-liturgical-panel," +
+      ":root:not([data-glass=\"off\"]) .card," +
+      ":root:not([data-glass=\"off\"]) .ship-card," +
+      ":root:not([data-glass=\"off\"]) .workbench-dialog{" +
+        "background-image:" +
+          "radial-gradient(320px circle at var(--lg-x,50%) var(--lg-y,-12%),var(--lg-spot) 0%,var(--lg-halo) 38%,transparent 72%)," +
+          "linear-gradient(165deg,var(--lg-top-sheen) 0%,transparent 34%,var(--lg-bot-tint) 100%);" +
+        "box-shadow:" +
+          "inset 0 1px 0 var(--lg-rim-top)," +
+          "inset 0 0 0 3px var(--panel,#fbf7ed)," +
+          "inset 0 0 0 4px var(--lg-rim-inner)," +
+          "0 8px 22px -6px var(--lg-shadow);" +
+      "}" +
+
+      /* Subtle mode: crisp beveled specular rim without dynamic spotlight */
+      ":root[data-glass=\"subtle\"] .vol:not(.planned)," +
+      ":root[data-glass=\"subtle\"] .rf-card," +
+      ":root[data-glass=\"subtle\"] .cx-unit," +
+      ":root[data-glass=\"subtle\"] .k-unit," +
+      ":root[data-glass=\"subtle\"] .entry," +
+      ":root[data-glass=\"subtle\"] .k-entry{" +
+        "background-image:linear-gradient(168deg,var(--lg-top-sheen) 0%,transparent 28%);" +
+        "backdrop-filter:none;-webkit-backdrop-filter:none;" +
+      "}" +
+
+      /* Apple HIG Reduced Transparency: solid surfaces, zero blur */
+      "@media (prefers-reduced-transparency:reduce){" +
+        ":root:not([data-glass=\"off\"]) .vol:not(.planned)," +
+        ":root:not([data-glass=\"off\"]) .rf-card," +
+        ":root:not([data-glass=\"off\"]) .cx-unit," +
+        ":root:not([data-glass=\"off\"]) .k-unit," +
+        ":root:not([data-glass=\"off\"]) .entry," +
+        ":root:not([data-glass=\"off\"]) .k-entry," +
+        ":root:not([data-glass=\"off\"]) .cursus-fab-popover," +
+        ":root:not([data-glass=\"off\"]) .cursus-fab-menu," +
+        ":root:not([data-glass=\"off\"]) .cursus-fab-sec," +
+        ":root:not([data-glass=\"off\"]) .k-sticky," +
+        ":root:not([data-glass=\"off\"]) .sticky{" +
+          "background-color:var(--panel,#fbf7ed)!important;" +
+          "backdrop-filter:none!important;-webkit-backdrop-filter:none!important;" +
+        "}" +
+      "}" +
+
+      /* Reduced motion: lock specular highlight cleanly at top-center */
+      ":root[data-motion=\"reduced\"] .vol," +
+      ":root[data-motion=\"reduced\"] .rf-card," +
+      ":root[data-motion=\"reduced\"] .cx-unit," +
+      ":root[data-motion=\"reduced\"] .k-unit," +
+      ":root[data-motion=\"reduced\"] .entry," +
+      ":root[data-motion=\"reduced\"] .k-entry{" +
+        "--lg-x:50%;--lg-y:0%;" +
+      "}";
+    (document.head || document.documentElement).appendChild(s);
+  }
+
+  function initDynamicIllumination() {
+    if (window.__cursusLiquidGlassPointer) return;
+    window.__cursusLiquidGlassPointer = true;
+    var finePointer = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (!finePointer) return;
+
+    var activeEl = null;
+    var pendingX = 0, pendingY = 0, rafId = 0;
+
+    function isMotionReduced() {
+      var m = document.documentElement.getAttribute("data-motion");
+      if (m === "reduced") return true;
+      if (m === "full") return false;
+      return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    }
+
+    function clearEl(el) {
+      if (!el) return;
+      el.style.removeProperty("--lg-x");
+      el.style.removeProperty("--lg-y");
+    }
+
+    function flush() {
+      rafId = 0;
+      if (!activeEl) return;
+      var rect = activeEl.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      var px = Math.max(0, Math.min(100, ((pendingX - rect.left) / rect.width) * 100));
+      var py = Math.max(0, Math.min(100, ((pendingY - rect.top) / rect.height) * 100));
+      activeEl.style.setProperty("--lg-x", px.toFixed(1) + "%");
+      activeEl.style.setProperty("--lg-y", py.toFixed(1) + "%");
+    }
+
+    document.addEventListener("pointermove", function (ev) {
+      var gMode = document.documentElement.getAttribute("data-glass");
+      if (gMode === "off" || gMode === "subtle" || isMotionReduced()) {
+        if (activeEl) { clearEl(activeEl); activeEl = null; }
+        return;
+      }
+      var target = ev.target && ev.target.closest ? ev.target.closest(HOUSING_SELECTOR) : null;
+      if (target !== activeEl) {
+        clearEl(activeEl);
+        activeEl = target;
+      }
+      if (!activeEl) return;
+      pendingX = ev.clientX;
+      pendingY = ev.clientY;
+      if (!rafId) rafId = requestAnimationFrame(flush);
+    }, { passive: true });
+
+    document.addEventListener("pointerleave", function () {
+      if (activeEl) { clearEl(activeEl); activeEl = null; }
+    }, { passive: true });
+  }
+
   var state = load();
 
   function apply(next) {
@@ -168,6 +420,7 @@
     var pal = PALETTES.filter(function (p) { return p.id === state.palette; })[0] || PALETTES[0];
     var fnt = FONTS.filter(function (f) { return f.id === state.font; })[0] || FONTS[0];
     ensureFont(fnt);
+    ensureLiquidGlassCSS();
 
     var rules = [];
     if (pal.light) {
@@ -189,6 +442,7 @@
     ensureStyleTag().textContent = rules.join("\n");
     root.setAttribute("data-palette", pal.id);
     root.setAttribute("data-motion", state.motion || DEFAULTS.motion);
+    root.setAttribute("data-glass", state.glass || DEFAULTS.glass);
     return state;
   }
 
@@ -206,6 +460,7 @@
   }
 
   apply(state);
+  initDynamicIllumination();
 
   window.addEventListener("message", function (ev) {
     var m = ev && ev.data;
@@ -218,6 +473,7 @@
     PALETTES: PALETTES,
     FONTS: FONTS,
     MOTIONS: MOTIONS,
+    GLASS_MODES: GLASS_MODES,
     get: function () { return Object.assign({}, state); },
     set: set,
     apply: apply,

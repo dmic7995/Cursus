@@ -22,7 +22,7 @@ Canonical visual, interaction, accessibility, and technical-illustration specifi
 | `--gilt` | `#866a2a` | `#d4ae5a` | Secondary highlight, scholarly quotation rules |
 | `--rev2` | `#2b633c` | `#6eb884` | "Reviewed" progress state (distinct from "Done in Class") |
 
-*Custom Pre-1955 Palettes:* `assets/aesthetics-selector.css` and `assets/aesthetics-selector.js` map 33 WCAG-AA-verified pre-1955 vestments and religious-order palettes onto these semantic tokens without mutating Cursus's native `data-theme` attribute.
+*Custom Pre-1955 Palettes:* `assets/cursus-appearance.js` (6 curated pre-1955 palettes) and `assets/aesthetics-selector.css` / `.js` (33 WCAG-AA-verified pre-1955 vestments and religious-order palettes) map onto these semantic tokens without mutating Cursus's native `data-theme` attribute.
 
 ### Typography Scale
 * **Display (`--fraktur`):** `"UnifrakturMaguntia", "EB Garamond", Georgia, serif` — masthead `h1` only.
@@ -38,23 +38,37 @@ Canonical visual, interaction, accessibility, and technical-illustration specifi
 | :--- | :--- | :--- |
 | **Operate** | `index.html`, `pages/logic.html`, `pages/natural.html` | Scanability, collapsible section progress cards, bulk Undo toast, lean chrome |
 | **Read** | `pages/logic/field-life.html`, `pages/logic/triplex.html`, entry prose | Reading comfort, `1.58–1.64` leading, clean bilingual/Latin-English separation |
-| **Experience** | `pages/cosmos.html`, `pages/ships.html`, `assets/anatomy/*.html` | Unobstructed stage, tactile mechanisms, zero backdrop-filter over live WebGL |
+| **Experience** | `pages/cosmos.html`, `pages/ships.html`, `assets/anatomy/*.html` | Unobstructed stage, tactile mechanisms, zero `backdrop-filter` over live WebGL |
 
 ---
 
-## 3. Apple HIG Craft & Accessibility Floor (`apple-design`)
+## 3. Dynamically Illuminated Liquid-Glass Modular Housing (`apple-design` + `anatomy` + `impeccable`)
+
+Implemented globally via **`assets/cursus-appearance.js`** (`data-glass="on" | "subtle" | "off"`) and mirrored in standalone Anatomy plates (`assets/anatomy/thomist-orrery-plate.html`), augmenting existing boxes and modules **without altering their markup, liturgical double-ruled insets, or status left-borders**:
+
+* **Optical Composition:** Layers a palette-adaptive translucent ground (`color-mix(in srgb, var(--panel) 84–93%, ...)`), a crisp top-edge specular bevel (`inset 0 1px 0 var(--lg-rim-top)`), an inner hairline refractive gasket (`--lg-rim-inner`), and a subtle `rAF`-throttled pointer-reactive illumination spotlight (`--lg-x`, `--lg-y`) on fine pointers.
+* **Surface-Mode Discipline:**
+  * **Floating Functional Layer** (`.cursus-fab-popover`, `.cursus-fab-menu`, `.cursus-fab-sec`, `.k-sticky`, `.sticky`): `16px` Liquid Glass blur + specular rim.
+  * **Operate Cards** (`.vol`, `.rf-card`, `.cx-unit`, `.k-unit`): `12–14px` translucent housing preserving double-ruled borders.
+  * **Read Entries** (`.entry`, `.k-entry`): `>= 92%` high-opacity vellum tint with subtle top-edge sheen so WCAG AA text contrast never degrades.
+  * **WebGL / 3D Panels** (`.cx-liturgical-panel`, `.card`, `.ship-card`, `.workbench-dialog`): Specular rim and pointer illumination **only** (`backdrop-filter: none` enforced by `perf-3d.js` to avoid WebKit/Metal compositing lag).
+* **Accessibility Fallbacks:** Automatically collapses to solid `var(--panel)` with zero blur under `@media (prefers-reduced-transparency: reduce)`, and locks illumination cleanly at top-center (`50% 0%`) under `prefers-reduced-motion: reduce` or `data-motion="reduced"`.
+
+---
+
+## 4. Apple HIG Craft & Accessibility Floor (`apple-design`)
 
 1. **Hit Targets:** Minimum `32px` height on fine pointers (desktop) and **`44×44px`** on `@media (pointer: coarse)` (iPad / iPhone) with `touch-action: manipulation`.
 2. **No iOS Auto-Zoom:** Inputs, selects, and textareas enforce `font-size: 16px` on coarse pointers.
 3. **Keyboard Focus:** Every interactive element (`button`, `a`, `select`, `input`, `summary`) exposes a crisp `:focus-visible { outline: 2px solid var(--rubric); outline-offset: 2px; }`.
 4. **Hover Gating:** Wrap hover-only visual shifts in `@media (hover: hover)` so touch taps never leave sticky hover states.
 5. **Safe Areas:** Fixed bars, floating docks, and toasts respect `env(safe-area-inset-top/right/bottom/left)`.
-6. **Motion & Transparency:** Honor `@media (prefers-reduced-motion: reduce)` (disable animations/transitions) and `@media (prefers-reduced-transparency: reduce)` (opaque `var(--panel)` fallback for blurred surfaces).
+6. **Motion & Transparency:** Honor `@media (prefers-reduced-motion: reduce)` and `@media (prefers-reduced-transparency: reduce)`.
 7. **Reversible Bulk Actions:** Any section-wide status or skip mutation must expose an inline non-blocking **Undo** toast (`role="status"`, `aria-live="polite"`).
 
 ---
 
-## 4. Anatomy Isometric Instrument Rules (`anatomy`)
+## 5. Anatomy Isometric Instrument Rules (`anatomy`)
 
 * **The Object Is the Explanation:** Physical analogies and cosmological/nautical diagrams are built as concrete bench instruments (e.g., `assets/anatomy/thomist-orrery-plate.html`) driven by one pure JS state model—never abstract boxes-and-arrows or statistical charts.
 * **Shading & Depth:** Solid paper-filled isometric geometry painted back-to-front in four-tone shading (`lo` base, `mid` structure, `hi` subject, `lit` single focal element) with zero floating leader lines.

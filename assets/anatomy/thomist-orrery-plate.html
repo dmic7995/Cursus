@@ -27,6 +27,13 @@
     --t-brass: #b88b32;
     --t-brass-hi: #dfbc68;
     --t-core: #22190f;
+    /* Liquid-glass vitrine housing tokens (Mensura) */
+    --lg-bg: color-mix(in srgb, #fbf7ed 86%, rgba(255, 253, 247, 0.55));
+    --lg-rim-top: rgba(255, 254, 250, 0.88);
+    --lg-spot: rgba(255, 253, 246, 0.65);
+    --lg-halo: rgba(134, 106, 42, 0.12);
+    --lg-sheen: rgba(255, 253, 248, 0.5);
+    --lg-shadow: rgba(34, 25, 15, 0.12);
     color-scheme: light;
   }
   :root[data-theme="dark"] {
@@ -51,6 +58,13 @@
     --t-brass: #c99d49;
     --t-brass-hi: #f0cf82;
     --t-core: #08101f;
+    /* Liquid-glass vitrine housing tokens (Marian Nocturne) */
+    --lg-bg: color-mix(in srgb, #12213d 82%, rgba(86, 168, 220, 0.08));
+    --lg-rim-top: rgba(238, 244, 252, 0.24);
+    --lg-spot: rgba(223, 182, 104, 0.2);
+    --lg-halo: rgba(86, 168, 220, 0.14);
+    --lg-sheen: rgba(238, 244, 252, 0.09);
+    --lg-shadow: rgba(2, 6, 18, 0.52);
     color-scheme: dark;
   }
 
@@ -73,12 +87,21 @@
     gap: 14px;
   }
 
-  /* Anatomy Framed Instrument Card */
+  /* Anatomy Framed Instrument Card + Dynamically Illuminated Liquid-Glass Vitrine Housing */
   .plate-card {
-    background: var(--panel);
+    background-color: var(--lg-bg);
+    background-image:
+      radial-gradient(380px circle at var(--lg-x, 50%) var(--lg-y, -10%), var(--lg-spot) 0%, var(--lg-halo) 42%, transparent 74%),
+      linear-gradient(162deg, var(--lg-sheen) 0%, transparent 38%);
+    backdrop-filter: blur(14px) saturate(135%);
+    -webkit-backdrop-filter: blur(14px) saturate(135%);
     border: 1.5px solid var(--rubric);
-    box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--line);
-    border-radius: 3px;
+    box-shadow:
+      inset 0 1px 0 var(--lg-rim-top),
+      inset 0 0 0 3px color-mix(in srgb, var(--panel) 78%, transparent),
+      inset 0 0 0 4px var(--line),
+      0 10px 28px -8px var(--lg-shadow);
+    border-radius: 7px;
     padding: 14px 16px 12px;
     display: grid;
     gap: 10px;
@@ -120,7 +143,7 @@
     min-height: 290px;
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: 2px;
+    border-radius: 4px;
     overflow: hidden;
     display: flex;
     align-items: center;
@@ -133,11 +156,17 @@
     user-select: none;
   }
 
-  /* Controls Deck below the card (Anatomy rule: keep prose & chrome out of the drawing) */
+  /* Controls Deck below the card (Liquid-Glass modular housing) */
   .controls {
-    background: var(--panel);
+    background-color: var(--lg-bg);
+    background-image:
+      radial-gradient(320px circle at var(--lg-x, 50%) var(--lg-y, -15%), var(--lg-spot) 0%, var(--lg-halo) 38%, transparent 72%),
+      linear-gradient(166deg, var(--lg-sheen) 0%, transparent 34%);
+    backdrop-filter: blur(12px) saturate(130%);
+    -webkit-backdrop-filter: blur(12px) saturate(130%);
     border: 1px solid var(--line);
-    border-radius: 3px;
+    box-shadow: inset 0 1px 0 var(--lg-rim-top), 0 6px 20px -8px var(--lg-shadow);
+    border-radius: 7px;
     padding: 12px 14px;
     display: grid;
     gap: 12px;
@@ -166,7 +195,7 @@
     min-height: 34px;
     padding: 6px 12px;
     border: 1px solid var(--line);
-    border-radius: 3px;
+    border-radius: 4px;
     background: var(--card);
     color: var(--ink);
     font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
@@ -204,6 +233,13 @@
   @media (pointer: coarse) {
     button { min-height: 44px; padding: 8px 14px; touch-action: manipulation; }
   }
+  @media (prefers-reduced-transparency: reduce) {
+    .plate-card, .controls {
+      background-color: var(--panel) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     button { transition: none !important; }
   }
@@ -221,27 +257,21 @@
       <svg id="orrery-svg" viewBox="0 0 900 560" role="img" aria-label="Interactive isometric Thomist cosmic orrery showing the coupled Extension ring, Comprehension vernier plunger, and decoupled Ens armillary core">
         <!-- Layer 1: Baseplate, Feet, Perimeter Groove, Corner Screws, Ruler Strip (lo) -->
         <g id="layer-base">
-          <!-- 4 turned feet -->
           <ellipse cx="220" cy="442" rx="18" ry="9" fill="var(--t-side-r)" stroke="var(--t-stroke)" stroke-width="1.2"/>
           <ellipse cx="450" cy="526" rx="18" ry="9" fill="var(--t-side-r)" stroke="var(--t-stroke)" stroke-width="1.2"/>
           <ellipse cx="680" cy="442" rx="18" ry="9" fill="var(--t-side-r)" stroke="var(--t-stroke)" stroke-width="1.2"/>
           <ellipse cx="450" cy="348" rx="18" ry="9" fill="var(--t-side-r)" stroke="var(--t-stroke)" stroke-width="1.2"/>
 
-          <!-- Octagonal chamfered bedplate sides -->
           <polygon points="180,410 450,510 450,524 180,424" fill="var(--t-side-l)" stroke="var(--t-stroke)" stroke-width="1.3" stroke-linejoin="round"/>
           <polygon points="450,510 720,410 720,424 450,524" fill="var(--t-side-r)" stroke="var(--t-stroke)" stroke-width="1.3" stroke-linejoin="round"/>
-          <!-- Bedplate top deck -->
           <polygon points="450,312 720,410 450,510 180,410" fill="var(--t-lo)" stroke="var(--t-stroke)" stroke-width="1.4" stroke-linejoin="round"/>
-          <!-- Perimeter recessed groove -->
           <polygon points="450,324 700,410 450,498 200,410" fill="none" stroke="var(--t-stroke-soft)" stroke-width="1"/>
-          <!-- 4 corner screws -->
           <g fill="var(--t-brass)" stroke="var(--t-stroke)" stroke-width="1">
             <circle cx="450" cy="333" r="4"/><line x1="447" y1="333" x2="453" y2="333"/>
             <circle cx="682" cy="410" r="4"/><line x1="679" y1="410" x2="685" y2="410"/>
             <circle cx="450" cy="489" r="4"/><line x1="447" y1="489" x2="453" y2="489"/>
             <circle cx="218" cy="410" r="4"/><line x1="215" y1="410" x2="221" y2="410"/>
           </g>
-          <!-- Engraved brass curriculum ruler strip -->
           <polygon points="274,442 426,496 436,488 284,434" fill="var(--t-mid)" stroke="var(--t-stroke)" stroke-width="1"/>
           <g stroke="var(--t-stroke)" stroke-width="0.9">
             <line x1="296" y1="442" x2="301" y2="438"/>
@@ -252,7 +282,6 @@
           </g>
           <text x="352" y="476" text-anchor="middle" transform="rotate(20 352 476)" font-family="IBM Plex Sans, sans-serif" font-size="8.5" font-weight="600" letter-spacing="1.4" fill="var(--t-stroke)">ARBOR · COSMOS</text>
 
-          <!-- 3 Individual root pedestals (Petrus, Paulus, Ioannes) -->
           <g id="root-pedestals">
             <ellipse cx="385" cy="422" rx="18" ry="9" fill="var(--t-mid)" stroke="var(--t-stroke)" stroke-width="1.1"/>
             <circle cx="385" cy="416" r="6" fill="var(--t-brass-hi)" stroke="var(--t-stroke)" stroke-width="1.1"/>
@@ -265,23 +294,18 @@
 
         <!-- Layer 2: Rear Structure — Truss Columns, Back Half of Horizon Collar, Ecliptic Back Arc (mid) -->
         <g id="layer-structure-back">
-          <!-- Left & right rear truss columns -->
           <polygon points="282,368 296,374 296,176 282,170" fill="var(--t-side-l)" stroke="var(--t-stroke)" stroke-width="1.2"/>
           <polygon points="296,374 308,368 308,170 296,176" fill="var(--t-side-r)" stroke="var(--t-stroke)" stroke-width="1.2"/>
           <polygon points="592,368 604,374 604,176 592,170" fill="var(--t-side-l)" stroke="var(--t-stroke)" stroke-width="1.2"/>
           <polygon points="604,374 618,368 618,176 604,170" fill="var(--t-side-r)" stroke="var(--t-stroke)" stroke-width="1.2"/>
 
-          <!-- Transcendental Cantilever Bridge -->
           <polygon points="282,170 450,118 618,170 604,178 450,130 296,178" fill="var(--t-mid)" stroke="var(--t-stroke)" stroke-width="1.2" stroke-linejoin="round"/>
 
-          <!-- Back half of Horizon-of-Being collar ring (painter's order split) -->
           <path d="M 332 184 A 118 46 0 0 1 568 184" fill="none" stroke="var(--t-brass)" stroke-width="7" stroke-linecap="round"/>
           <path d="M 332 184 A 118 46 0 0 1 568 184" fill="none" stroke="var(--t-stroke)" stroke-width="1.1"/>
 
-          <!-- Outer Ecliptic Track Back Arc -->
           <path d="M 244 374 A 206 78 0 0 1 656 374" fill="none" stroke="var(--t-stroke-soft)" stroke-width="2.2" stroke-dasharray="6 4"/>
 
-          <!-- Central In-Quid Leadscrew (threaded rod) -->
           <rect x="444" y="182" width="12" height="236" fill="var(--t-mid)" stroke="var(--t-stroke)" stroke-width="1.2"/>
           <g stroke="var(--t-stroke-soft)" stroke-width="0.9">
             <line x1="444" y1="202" x2="456" y2="206"/><line x1="444" y1="218" x2="456" y2="222"/>
@@ -293,11 +317,9 @@
             <line x1="444" y1="394" x2="456" y2="398"/>
           </g>
 
-          <!-- Right-hand Comprehension Vernier Housing (fixed column + guide rail) -->
           <polygon points="654,228 692,242 692,390 654,376" fill="var(--t-mid)" stroke="var(--t-stroke)" stroke-width="1.2"/>
           <polygon points="692,242 710,234 710,382 692,390" fill="var(--t-side-r)" stroke="var(--t-stroke)" stroke-width="1.2"/>
           <polygon points="654,228 672,220 710,234 692,242" fill="var(--t-top)" stroke="var(--t-stroke)" stroke-width="1.2"/>
-          <!-- Scale ticks on Vernier housing -->
           <g stroke="var(--t-stroke)" stroke-width="1">
             <line x1="660" y1="254" x2="672" y2="258"/>
             <line x1="660" y1="280" x2="672" y2="284"/>
@@ -309,42 +331,33 @@
 
         <!-- Layer 3: Dynamic Mechanism — Coupled Porphyrian Carriage, Extension Ring & Hylomorphic Cutaway -->
         <g id="layer-mechanism">
-          <!-- Back half of Extension Brass Ring (radius widens as carriage climbs) -->
           <path id="ext-ring-back" d="" fill="none" stroke="var(--t-brass)" stroke-width="6.5"/>
 
-          <!-- Hylomorphic Core Cutaway (Materia Prima receptacle + lit Forma Substantialis spline) -->
           <g id="hylomorphic-core">
             <ellipse id="core-materia-base" cx="450" cy="322" rx="34" ry="15" fill="var(--t-core)" stroke="var(--t-stroke)" stroke-width="1.2"/>
             <path id="core-materia-wall" d="M 416 322 L 416 346 A 34 15 0 0 0 484 346 L 484 322" fill="var(--t-core)" stroke="var(--t-stroke)" stroke-width="1.2"/>
-            <!-- Keyed Forma Substantialis spline (rises cleanly when Cutaway Explode is active) -->
             <g id="core-forma-group">
               <polygon points="450,286 474,296 450,308 426,296" fill="var(--t-lit)" stroke="var(--t-stroke)" stroke-width="1.2"/>
               <polygon points="426,296 450,308 450,328 426,316" fill="var(--t-brass)" stroke="var(--t-stroke)" stroke-width="1.2"/>
               <polygon points="450,308 474,296 474,316 450,328" fill="var(--t-brass-hi)" stroke="var(--t-stroke)" stroke-width="1.2"/>
             </g>
-            <!-- Removable Accidents flange sleeve -->
             <ellipse id="core-accidents-ring" cx="450" cy="314" rx="44" ry="19" fill="none" stroke="var(--gilt)" stroke-width="3.2" stroke-dasharray="8 4"/>
           </g>
 
-          <!-- Porphyrian Travelling Carriage collar -->
           <g id="carriage-group">
             <polygon points="450,282 490,298 450,314 410,298" fill="var(--t-hi)" stroke="var(--t-stroke)" stroke-width="1.3"/>
             <polygon points="410,298 450,314 450,326 410,310" fill="var(--t-side-l)" stroke="var(--t-stroke)" stroke-width="1.3"/>
             <polygon points="450,314 490,298 490,310 450,326" fill="var(--t-side-r)" stroke="var(--t-stroke)" stroke-width="1.3"/>
-            <!-- Paired Differentia Balance Arms (right actuating cam / left privative counterweight) -->
             <line x1="410" y1="304" x2="352" y2="282" stroke="var(--t-stroke)" stroke-width="2.4"/>
             <circle cx="348" cy="280" r="7" fill="var(--t-side-r)" stroke="var(--t-stroke)" stroke-width="1.2"/>
             <line x1="490" y1="304" x2="548" y2="282" stroke="var(--t-stroke)" stroke-width="2.4"/>
             <circle cx="552" cy="280" r="8" fill="var(--t-lit)" stroke="var(--t-stroke)" stroke-width="1.2"/>
           </g>
 
-          <!-- Front half of Extension Brass Ring (occludes carriage & leadscrew cleanly) -->
           <path id="ext-ring-front" d="" fill="none" stroke="var(--t-brass-hi)" stroke-width="6.5"/>
           <path id="ext-ring-front-edge" d="" fill="none" stroke="var(--t-stroke)" stroke-width="1"/>
 
-          <!-- Mechanical Linkage Rod to Comprehension Vernier Plunger -->
           <path id="linkage-conduit" d="" fill="none" stroke="var(--t-stroke)" stroke-width="2.2" stroke-linejoin="round"/>
-          <!-- Coil-sprung Comprehension Vernier Plunger -->
           <g id="vernier-plunger">
             <rect x="668" y="250" width="16" height="44" rx="2" fill="var(--t-lit)" stroke="var(--t-stroke)" stroke-width="1.2"/>
             <line x1="654" y1="272" x2="668" y2="272" stroke="var(--t-stroke)" stroke-width="2"/>
@@ -353,25 +366,20 @@
 
         <!-- Layer 4: Front Structure & Elevated Decoupled Ens Armillary Core (hi + lit focal subject) -->
         <g id="layer-subject-front">
-          <!-- Front half of Horizon-of-Being collar ring (occludes leadscrew top, proving Ens is decoupled above genus) -->
           <path d="M 332 184 A 118 46 0 0 0 568 184" fill="none" stroke="var(--t-brass-hi)" stroke-width="7.5" stroke-linecap="round"/>
           <path d="M 332 184 A 118 46 0 0 0 568 184" fill="none" stroke="var(--t-stroke)" stroke-width="1.1"/>
 
-          <!-- Decoupled Elevated Ens Armillary Core (single lit focal element) -->
           <g id="ens-core">
             <ellipse cx="450" cy="116" rx="64" ry="24" fill="none" stroke="var(--t-brass)" stroke-width="2.2"/>
             <ellipse cx="450" cy="116" rx="34" ry="54" transform="rotate(-24 450 116)" fill="none" stroke="var(--t-stroke-soft)" stroke-width="1.6"/>
             <circle cx="450" cy="116" r="22" fill="var(--t-lit)" stroke="var(--t-stroke)" stroke-width="1.5"/>
             <circle cx="443" cy="109" r="6" fill="var(--t-top)" opacity="0.55"/>
-            <!-- Transcendental Satellites: Unum, Verum, Bonum -->
             <circle id="sat-unum" cx="386" cy="116" r="6.5" fill="var(--t-brass-hi)" stroke="var(--t-stroke)" stroke-width="1.2"/>
             <circle id="sat-verum" cx="514" cy="116" r="6.5" fill="var(--t-brass-hi)" stroke="var(--t-stroke)" stroke-width="1.2"/>
             <circle id="sat-bonum" cx="450" cy="64" r="6.5" fill="var(--t-brass-hi)" stroke="var(--t-stroke)" stroke-width="1.2"/>
           </g>
 
-          <!-- Outer Ecliptic Track Front Arc -->
           <path d="M 244 374 A 206 78 0 0 0 656 374" fill="none" stroke="var(--t-stroke)" stroke-width="1.8"/>
-          <!-- Knurled Elevation Knob on bedplate front-left -->
           <g id="knurled-knob">
             <ellipse cx="260" cy="396" rx="14" ry="8" fill="var(--t-brass)" stroke="var(--t-stroke)" stroke-width="1.2"/>
             <ellipse cx="260" cy="390" rx="14" ry="7" fill="var(--t-brass-hi)" stroke="var(--t-stroke)" stroke-width="1.2"/>
@@ -409,7 +417,6 @@
 (function () {
   "use strict";
 
-  /* Pure single-source-of-truth state model */
   var GRADES = [
     { name: "Substantia",       ext: 100, comp: 20,  diff: "Per se existens (Genus supremum)" },
     { name: "Corpus",           ext: 78,  comp: 40,  diff: "+ Corporeum / Incorporeum" },
@@ -453,15 +460,13 @@
 
   function render() {
     var g = state.grade;
-    var norm = g / 4; /* 0 = Substantia (top), 1 = Homo (bottom) */
+    var norm = g / 4;
     var cy = lerp(224, 370, norm);
     var rx = lerp(146, 56, norm);
     var ry = rx * 0.38;
 
-    /* Move carriage along central leadscrew */
     el.carriage.setAttribute("transform", "translate(0," + (cy - 298).toFixed(2) + ")");
 
-    /* Update Extension Brass Ring (back + front arcs split in true painter's order) */
     var xL = (450 - rx).toFixed(2);
     var xR = (450 + rx).toFixed(2);
     var yC = cy.toFixed(2);
@@ -471,20 +476,16 @@
     el.extFront.setAttribute("d", frontD);
     el.extFrontEdge.setAttribute("d", frontD);
 
-    /* Coupled Comprehension Vernier Plunger (extends downward as grade descends) */
     var plungerOffset = lerp(0, 88, norm);
     el.plunger.setAttribute("transform", "translate(0," + plungerOffset.toFixed(2) + ")");
 
-    /* Mechanical linkage conduit connecting carriage to vernier plunger */
     var pY = (272 + plungerOffset).toFixed(2);
     el.linkage.setAttribute("d", "M " + xR + " " + yC + " L 622 " + yC + " L 622 " + pY + " L 654 " + pY);
 
-    /* Hylomorphic Core cutaway explode (Forma Substantialis lifts out of Materia Prima) */
     var ex = state.explode;
     el.forma.setAttribute("transform", "translate(0," + (-36 * ex).toFixed(2) + ")");
     el.accidents.setAttribute("transform", "translate(0," + (-18 * ex).toFixed(2) + ")");
 
-    /* Calm transcendental satellite orbit around decoupled Ens core */
     var a = state.angle;
     el.satUnum.setAttribute("cx", (450 + Math.cos(a) * 64).toFixed(2));
     el.satUnum.setAttribute("cy", (116 + Math.sin(a) * 24).toFixed(2));
@@ -493,7 +494,6 @@
     el.satBonum.setAttribute("cx", (450 + Math.cos(a + 4.188) * 64).toFixed(2));
     el.satBonum.setAttribute("cy", (116 + Math.sin(a + 4.188) * 24).toFixed(2));
 
-    /* Live readouts driven by the exact same model */
     var idx = Math.round(g);
     var info = GRADES[Math.max(0, Math.min(GRADES.length - 1, idx))];
     var extPct = Math.round(lerp(100, 14, norm));
@@ -511,6 +511,22 @@
     }
     render();
     requestAnimationFrame(tick);
+  }
+
+  /* Pointer-reactive Liquid-Glass vitrine illumination (fine pointers, non-reduced motion) */
+  if (!reducedMotion && window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    document.querySelectorAll(".plate-card, .controls").forEach(function (box) {
+      box.addEventListener("pointermove", function (ev) {
+        var r = box.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) return;
+        box.style.setProperty("--lg-x", (((ev.clientX - r.left) / r.width) * 100).toFixed(1) + "%");
+        box.style.setProperty("--lg-y", (((ev.clientY - r.top) / r.height) * 100).toFixed(1) + "%");
+      }, { passive: true });
+      box.addEventListener("pointerleave", function () {
+        box.style.removeProperty("--lg-x");
+        box.style.removeProperty("--lg-y");
+      }, { passive: true });
+    });
   }
 
   el.slider.addEventListener("input", function () {
@@ -560,7 +576,6 @@
     }
   });
 
-  /* Sync theme automatically when embedded inside Cursus shell */
   try {
     var saved = localStorage.getItem("cursus-theme");
     if (saved === "dark") setTheme(true);
