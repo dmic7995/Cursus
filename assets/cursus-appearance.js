@@ -1,5 +1,5 @@
 /* Cursus Curated Pre-1955 Appearance Engine + Dynamically Illuminated Liquid-Glass Housing
-   + Clickable Dashboard Module Cards + Full-Bleed Multi-Perspective Renaissance Art Backdrop
+   + Clickable Dashboard Module Cards + Fixed-Viewport Multi-Perspective Renaissance Art Backdrop
    (shell + all embedded iframes).
    - 6 WCAG-AA curated pre-1955 palettes (each with Light & Dark modes) inspired by
      Lethielleux, Ditchling Woodcut Press, Choir Stall & Beeswax, and Liturgical vestments.
@@ -7,10 +7,14 @@
      Liquid-Glass Modular Housing ("on" | "subtle" | "off"), Glass Blur slider (0–28px),
      and Renaissance Art Backdrop ("on" | "static" | "off")—all controllable from the
      bottom-right Appearance drawer.
-   - Full-bleed edge-to-edge public-domain Renaissance & pre-modern art slideshow (oversized
-     116% viewport bleed with max-width/height unlocked so zero borders or frames ever appear),
-     visible continuously through translucent, user-adjustable blurred Liquid-Glass module
-     buttons and cards across Dashboard, Logica, Cosmologia, and Biologia et Psychologia.
+   - Viewport-locked full-bleed Renaissance & pre-modern Catholic art slideshows:
+     * Owned by the top-level shell window (position: fixed; 100vw x 100dvh) so scrolling
+       through Logica or Philosophia Naturalis glides frosted Liquid-Glass cards smoothly
+       over the fixed artwork without the background ever scrolling with you.
+     * Dedicated iconographic decks for Dashboard (12 plates), Logica (8 plates),
+       Cosmologia (8 plates), and Biologia et Psychologia (7 plates, auto-switched via tract
+       filter), with interactive Prev / Pause / Next pill in both Dashboard and tracker rooms.
+     * Automatically hidden on live WebGL 3D rooms (Cosmos Model & Ship Preview).
    - Persisted in localStorage["cursus-appearance-v1"]; never touches progress keys or data-theme.
    - Syncs from shell -> iframes via postMessage({ __cursus: 1, op: "appearance", cfg }). */
 (function () {
@@ -44,7 +48,7 @@
     { id: "off", name: "Off" }
   ];
 
-  /* Verified Public-Domain Wikimedia Commons Renaissance & Pre-Modern Artworks
+  /* Verified Public-Domain Wikimedia Commons Renaissance & Pre-Modern Catholic Artworks
      Served via Special:FilePath?width=1920 for crisp high-res display without 30MB raw transfers. */
   function wm(file) {
     return "https://commons.wikimedia.org/wiki/Special:FilePath/" + file + "?width=1920";
@@ -183,21 +187,31 @@
     logic: [
       PLATES.lippi_full,
       PLATES.lippi_detail,
-      PLATES.raphael_athens,
       PLATES.bonaiuto_full,
-      PLATES.memmi_pisa
+      PLATES.memmi_pisa,
+      PLATES.raphael_athens,
+      PLATES.gozzoli_louvre,
+      PLATES.bonaiuto_detail,
+      PLATES.raphael_disputa
     ],
     cosmo: [
       PLATES.giovanni_creation,
       PLATES.cellarius_ptolemy,
+      PLATES.botticelli_ognissanti,
       PLATES.raphael_athens,
-      PLATES.bonaiuto_full
+      PLATES.angelico_annunc,
+      PLATES.agnese_world,
+      PLATES.bonaiuto_full,
+      PLATES.raphael_disputa
     ],
     psych: [
       PLATES.botticelli_ognissanti,
       PLATES.gozzoli_louvre,
       PLATES.botticelli_uffizi,
-      PLATES.bonaiuto_detail
+      PLATES.angelico_annunc,
+      PLATES.bonaiuto_detail,
+      PLATES.memmi_pisa,
+      PLATES.raphael_disputa
     ]
   };
 
@@ -371,6 +385,10 @@
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
 
+  function isEmbeddedWindow() {
+    try { return !!(window.parent && window.parent !== window); } catch (e) { return false; }
+  }
+
   function detectSurface() {
     if (document.getElementById("desk") && document.getElementById("room")) return "desk";
     if (document.getElementById("showcase-main") || document.getElementById("gl-canvas")) return "3d";
@@ -380,7 +398,7 @@
     return "other";
   }
 
-  /* ---------- Dynamically Illuminated Liquid-Glass Modular Housing + Full-Bleed Art Backdrop ---------- */
+  /* ---------- Dynamically Illuminated Liquid-Glass Modular Housing + Fixed-Viewport Art CSS ---------- */
   var HOUSING_SELECTOR = [
     ".vol",
     ".rf-card",
@@ -454,11 +472,12 @@
       "#cursus-aes-blur:focus-visible{outline:2px solid var(--rubric,#a11a1e);outline-offset:2px;border-radius:4px}" +
       "@media (pointer:coarse){#cursus-aes-blur{min-height:44px}}" +
 
-      /* Full-Viewport Renaissance Art Cinematographic Stage (116% bleed, max-width unlocked so zero borders show) */
+      /* Fixed-Viewport Renaissance Art Cinematographic Stage (stays locked while scrolling!) */
       "#cx-art-stage{" +
         "position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:0;pointer-events:none;overflow:hidden;" +
         "opacity:1;transition:opacity 520ms ease;" +
       "}" +
+      "#cx-art-stage[hidden]," +
       ":root[data-art=\"off\"] #cx-art-stage," +
       ":root[data-glass=\"off\"] #cx-art-stage{" +
         "opacity:0;visibility:hidden;" +
@@ -488,15 +507,20 @@
       ":root[data-art=\"static\"] #cx-art-stage .cx-art-light," +
       ":root[data-motion=\"reduced\"] #cx-art-stage .cx-art-light{animation:none!important;opacity:.36}" +
 
-      /* Remove solid outer backgrounds so the dynamic painting occupies the entire screen */
+      /* Remove solid outer backgrounds on both shell (#desk & scrollable #room) and embedded trackers
+         so the fixed parent-viewport painting stays stationary behind scrolling content */
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]), " +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) body{" +
         "background:transparent!important;background-color:transparent!important;" +
       "}" +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) #desk," +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) #room:not(.room-viewport)," +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .wrap," +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .k-wrap{" +
-        "position:relative;z-index:1;background:transparent!important;" +
+        "position:relative;z-index:1;background:transparent!important;background-color:transparent!important;" +
       "}" +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) #room:not(.room-viewport) .stage," +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) #room:not(.room-viewport) .stage iframe," +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) #desk .folio-frame," +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) #desk .inner{" +
         "background:transparent!important;background-color:transparent!important;" +
@@ -540,7 +564,9 @@
         "box-shadow:inset 0 1px 0 var(--lg-rim-top),0 6px 18px -6px var(--lg-shadow);" +
       "}" +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .foot," +
-      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .legend{" +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .legend," +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .k-controls," +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .controls{" +
         "background-color:var(--lg-surface-float)!important;" +
         "backdrop-filter:blur(var(--lg-blur)) saturate(140%);" +
         "-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(140%);" +
@@ -570,7 +596,7 @@
         "border-radius:8px;" +
       "}" +
 
-      /* Dashboard Interactive Art Caption & Plate Stepper Pill (lifted clear of Sync: off chip) */
+      /* Interactive Art Caption & Plate Stepper Pill (fixed bottom-left, clear of Sync: off chip) */
       "#cx-art-pill{" +
         "position:fixed;left:max(14px,env(safe-area-inset-left,0px));bottom:max(54px,calc(env(safe-area-inset-bottom,0px) + 46px));" +
         "z-index:9940;display:inline-flex;align-items:center;gap:6px;max-width:min(360px,calc(100vw - 170px));" +
@@ -706,7 +732,10 @@
 
       "@media (prefers-reduced-transparency:reduce){" +
         "#cx-art-stage,#cx-art-pill{display:none!important}" +
-        ":root[data-cx-art-active=\"1\"] body,:root[data-cx-art-active=\"1\"] #desk .folio-frame,:root[data-cx-art-active=\"1\"] #desk .inner{" +
+        ":root[data-cx-art-active=\"1\"],:root[data-cx-art-active=\"1\"] body," +
+        ":root[data-cx-art-active=\"1\"] #room:not(.room-viewport)," +
+        ":root[data-cx-art-active=\"1\"] #room:not(.room-viewport) .stage iframe," +
+        ":root[data-cx-art-active=\"1\"] #desk .folio-frame,:root[data-cx-art-active=\"1\"] #desk .inner{" +
           "background:var(--bg,#f7f0de)!important;" +
         "}" +
         ":root:not([data-glass=\"off\"]) .vol:not(.planned)," +
@@ -716,6 +745,8 @@
         ":root:not([data-glass=\"off\"]) .aids-head," +
         ":root:not([data-glass=\"off\"]) header.k-top," +
         ":root:not([data-glass=\"off\"]) header.top," +
+        ":root:not([data-glass=\"off\"]) .k-controls," +
+        ":root:not([data-glass=\"off\"]) .controls," +
         ":root:not([data-glass=\"off\"]) .cx-unit," +
         ":root:not([data-glass=\"off\"]) .k-unit," +
         ":root:not([data-glass=\"off\"]) .entry," +
@@ -792,7 +823,7 @@
     }, { passive: true });
   }
 
-  /* ---------- Multi-Perspective Renaissance Art Slideshow Engine ---------- */
+  /* ---------- Fixed-Viewport Multi-Perspective Renaissance Art Slideshow Engine ---------- */
   var artController = null;
 
   function initArtBackdrop() {
@@ -800,6 +831,31 @@
     var surface = detectSurface();
     if (surface === "3d" || surface === "other") return;
     if (!document.body) return;
+
+    /* Embedded scrollable tracker (Logica / Natural Philosophy inside Cursus shell):
+       Make the iframe canvas transparent so the parent shell's fixed-viewport slideshow
+       stays stationary while you scroll, and notify parent when tract switches (Cosmo <-> Psych). */
+    if ((surface === "logic" || surface === "natural") && isEmbeddedWindow()) {
+      document.documentElement.setAttribute("data-cx-art-active", "1");
+      var notifyParentDeck = function (deckKey) {
+        try {
+          window.parent.postMessage({ __cursus: 1, op: "art-deck", room: surface, deck: deckKey }, "*");
+        } catch (e) {}
+      };
+      if (surface === "logic") {
+        notifyParentDeck("logic");
+      } else {
+        var ft = document.getElementById("ft");
+        var syncNatDeck = function () {
+          var want = ft && /^Bio\./i.test(ft.value || "") ? "psych" : "cosmo";
+          notifyParentDeck(want);
+        };
+        syncNatDeck();
+        if (ft) ft.addEventListener("change", syncNatDeck);
+      }
+      artController = { refresh: function () {} };
+      return;
+    }
 
     document.documentElement.setAttribute("data-cx-art-active", "1");
 
@@ -818,54 +874,54 @@
 
     var layers = stage.querySelectorAll(".cx-art-layer");
     var slot = 0;
+    var naturalSubDeck = "cosmo";
     var deckName = surface === "desk" ? "desk" : (surface === "logic" ? "logic" : "cosmo");
     var deck = ART_DECKS[deckName] || ART_DECKS.desk;
     var idx = 0;
     var timer = null;
     var userPaused = false;
-    var SLIDE_MS = surface === "desk" ? 13500 : 20000;
     var activeAnim = null;
 
-    var pill = null, pillTitle = null, pillArtist = null, pillPause = null;
-    if (surface === "desk") {
-      pill = document.getElementById("cx-art-pill");
-      if (!pill) {
-        pill = document.createElement("div");
-        pill.id = "cx-art-pill";
-        pill.setAttribute("role", "region");
-        pill.setAttribute("aria-label", "Background artwork slideshow controls");
-        pill.innerHTML =
-          '<span class="cx-art-meta"><span class="cx-art-t"></span><span class="cx-art-a"></span></span>' +
-          '<span class="cx-art-ctls">' +
-            '<button type="button" data-art-act="prev" aria-label="Previous painting" title="Previous painting">‹</button>' +
-            '<button type="button" data-art-act="pause" aria-label="Pause artwork slideshow" title="Pause / Resume">❚❚</button>' +
-            '<button type="button" data-art-act="next" aria-label="Next painting" title="Next painting">›</button>' +
-          '</span>';
-        document.body.appendChild(pill);
-      }
-      pillTitle = pill.querySelector(".cx-art-t");
-      pillArtist = pill.querySelector(".cx-art-a");
-      pillPause = pill.querySelector('[data-art-act="pause"]');
+    var pill = document.getElementById("cx-art-pill");
+    if (!pill) {
+      pill = document.createElement("div");
+      pill.id = "cx-art-pill";
+      pill.setAttribute("role", "region");
+      pill.setAttribute("aria-label", "Background artwork slideshow controls");
+      pill.innerHTML =
+        '<span class="cx-art-meta"><span class="cx-art-t"></span><span class="cx-art-a"></span></span>' +
+        '<span class="cx-art-ctls">' +
+          '<button type="button" data-art-act="prev" aria-label="Previous painting" title="Previous painting">‹</button>' +
+          '<button type="button" data-art-act="pause" aria-label="Pause artwork slideshow" title="Pause / Resume">❚❚</button>' +
+          '<button type="button" data-art-act="next" aria-label="Next painting" title="Next painting">›</button>' +
+        '</span>';
+      document.body.appendChild(pill);
+    }
+    var pillTitle = pill.querySelector(".cx-art-t");
+    var pillArtist = pill.querySelector(".cx-art-a");
+    var pillPause = pill.querySelector('[data-art-act="pause"]');
 
-      pill.addEventListener("click", function (ev) {
-        var b = ev.target && ev.target.closest ? ev.target.closest("button[data-art-act]") : null;
-        if (!b) return;
-        var act = b.getAttribute("data-art-act");
-        if (act === "prev") showPlate((idx - 1 + deck.length) % deck.length, true);
-        else if (act === "next") showPlate((idx + 1) % deck.length, true);
-        else if (act === "pause") {
-          userPaused = !userPaused;
-          syncPauseBtn();
-          scheduleNext();
-        }
-      });
+    function slideDuration() {
+      return deckName === "desk" ? 13500 : 18000;
+    }
 
+    function resolveShellDeck() {
+      if (surface !== "desk") return deckName;
       var deskEl = document.getElementById("desk");
-      if (deskEl && typeof MutationObserver === "function") {
-        var syncPillVis = function () { if (pill) pill.hidden = !!deskEl.hidden; };
-        syncPillVis();
-        new MutationObserver(syncPillVis).observe(deskEl, { attributes: true, attributeFilter: ["hidden"] });
+      var roomEl = document.getElementById("room");
+      if (!deskEl || !deskEl.hidden) return "desk";
+      if (!roomEl || roomEl.hidden || roomEl.classList.contains("room-viewport")) return "3d";
+      var t = document.title || "";
+      if (/Naturalis|Cosmolog|Biolog|Psycholog/i.test(t)) return naturalSubDeck;
+      if (/Logic/i.test(t)) return "logic";
+      /* Fallback: inspect visible iframe inside #stage */
+      var visFrame = document.querySelector("#stage iframe:not([hidden])");
+      if (visFrame) {
+        var fid = (visFrame.id || visFrame.getAttribute("data-id") || visFrame.title || "").toLowerCase();
+        if (fid.indexOf("nat") >= 0) return naturalSubDeck;
+        if (fid.indexOf("log") >= 0) return "logic";
       }
+      return "logic";
     }
 
     function syncPauseBtn() {
@@ -883,10 +939,7 @@
       var aMode = document.documentElement.getAttribute("data-art");
       var gMode = document.documentElement.getAttribute("data-glass");
       if (aMode === "off" || gMode === "off") return false;
-      if (surface === "desk") {
-        var d = document.getElementById("desk");
-        if (d && d.hidden) return false;
-      }
+      if (surface === "desk" && resolveShellDeck() === "3d") return false;
       return true;
     }
 
@@ -896,7 +949,7 @@
       if (!canRunSlideshow() || aMode === "static" || userPaused || deck.length < 2) return;
       timer = setTimeout(function () {
         showPlate((idx + 1) % deck.length, false);
-      }, SLIDE_MS);
+      }, slideDuration());
     }
 
     function preloadIndex(nextIdx) {
@@ -925,7 +978,7 @@
           activeAnim = inImg.animate([
             { transform: plate.from || "translate3d(-1%, 0, 0) scale(1.08)" },
             { transform: plate.to || "translate3d(1%, 0, 0) scale(1.16)" }
-          ], { duration: SLIDE_MS + 2400, easing: "ease-in-out", fill: "forwards" });
+          ], { duration: slideDuration() + 2400, easing: "ease-in-out", fill: "forwards" });
         } else {
           inImg.style.transform = plate.from || "scale(1.08)";
         }
@@ -962,11 +1015,64 @@
       }
     }
 
-    if (surface === "natural") {
-      var ft = document.getElementById("ft");
-      if (ft) {
-        ft.addEventListener("change", function () {
-          var want = /^Bio\./i.test(ft.value || "") ? "psych" : "cosmo";
+    function syncActiveDeck(forceShow) {
+      var target = resolveShellDeck();
+      var hideAll = (target === "3d");
+      stage.hidden = hideAll;
+      if (pill) pill.hidden = hideAll;
+      if (hideAll) {
+        stopTimer();
+        return;
+      }
+      if (target !== deckName || !layers[slot].getAttribute("src") || forceShow) {
+        deckName = target;
+        deck = ART_DECKS[deckName] || ART_DECKS.desk;
+        idx = 0;
+        if (canRunSlideshow()) showPlate(0, false);
+      } else {
+        scheduleNext();
+      }
+    }
+
+    pill.addEventListener("click", function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest("button[data-art-act]") : null;
+      if (!b) return;
+      var act = b.getAttribute("data-art-act");
+      if (act === "prev") showPlate((idx - 1 + deck.length) % deck.length, true);
+      else if (act === "next") showPlate((idx + 1) % deck.length, true);
+      else if (act === "pause") {
+        userPaused = !userPaused;
+        syncPauseBtn();
+        scheduleNext();
+      }
+    });
+
+    /* Shell watchers: switch artwork deck cleanly whenever moving between Dashboard, Logica,
+       Philosophia Naturalis, and 3D rooms (Cosmos / Ships). */
+    if (surface === "desk") {
+      if (typeof MutationObserver === "function") {
+        var onShellChange = function () { syncActiveDeck(false); };
+        var deskEl = document.getElementById("desk");
+        var roomEl = document.getElementById("room");
+        var titleEl = document.querySelector("title");
+        if (deskEl) new MutationObserver(onShellChange).observe(deskEl, { attributes: true, attributeFilter: ["hidden"] });
+        if (roomEl) new MutationObserver(onShellChange).observe(roomEl, { attributes: true, attributeFilter: ["hidden", "class"] });
+        if (titleEl) new MutationObserver(onShellChange).observe(titleEl, { childList: true });
+      }
+      window.addEventListener("message", function (ev) {
+        var m = ev && ev.data;
+        if (!m || m.__cursus !== 1 || m.op !== "art-deck") return;
+        if (m.room === "natural" && (m.deck === "cosmo" || m.deck === "psych")) {
+          naturalSubDeck = m.deck;
+          if (resolveShellDeck() === naturalSubDeck) syncActiveDeck(false);
+        }
+      });
+    } else if (surface === "natural") {
+      /* Standalone Natural Philosophy page */
+      var ftStand = document.getElementById("ft");
+      if (ftStand) {
+        ftStand.addEventListener("change", function () {
+          var want = /^Bio\./i.test(ftStand.value || "") ? "psych" : "cosmo";
           if (want !== deckName) {
             deckName = want;
             deck = ART_DECKS[deckName];
@@ -984,14 +1090,11 @@
     artController = {
       refresh: function () {
         if (!canRunSlideshow()) { stopTimer(); return; }
-        if (!layers[slot].getAttribute("src")) showPlate(idx, false);
-        else scheduleNext();
+        syncActiveDeck(false);
       }
     };
 
-    if (canRunSlideshow()) {
-      showPlate(0, false);
-    }
+    syncActiveDeck(true);
   }
 
   /* ---------- Dashboard Shell Enhancements: Housing, Blur Slider & Art Selectors + Clickable Cards ---------- */
