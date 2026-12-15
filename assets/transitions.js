@@ -487,6 +487,7 @@
   /* Accordion toggle interceptor for Logica & Natural Philosophy entries/units */
   function handleAccordionClick(btn, ev){
     if(reduced()) return false;
+    if(document.documentElement.classList.contains("cx-nat-rail-on") && btn.closest("#list")) return false;
     var d=btn.dataset||{};
     var isUnit=!!d.unit;
     var isEntry=!!(d.open || d.qzopen || d.sgopen);

@@ -38,7 +38,6 @@
   var pendingOpenSec=null;
   var pendingOpenEntry=null;
   var pendingOpenOriginX=null;
-  var pendingAutoSelectFirstSub=false;
   var activeStageAnims=new WeakMap();
 
   var STAT_LABELS={
@@ -296,6 +295,9 @@
       "}" +
       "@media (hover:hover){.cx-stage-close:hover{background:var(--rubric);color:#fbf7ed;border-color:var(--rubric)}}" +
       ".cx-stage-close:focus-visible{outline:2px solid var(--rubric);outline-offset:2px}" +
+      ".cx-empty-note{font-family:var(--sans);font-size:12.5px;color:var(--mute);margin:4px 2px;line-height:1.4}" +
+      ".cx-unit-extras{display:flex;flex-direction:column;gap:8px;margin:8px 0 2px;font-family:var(--sans);font-size:.86rem}" +
+      ".cx-unit-extras .lg p{margin:0 0 6px;line-height:1.45}" +
       ".cx-pool{display:none!important}" +
 
       "@media (pointer:coarse){" +
@@ -489,10 +491,10 @@
 
       var refEl=ttl.querySelector(".ref, .er, .meta, .eref, .k-num, .k-ref");
       if(refEl){
-        ref=extractCleanNodeText(refEl, ".kind, .ktag, .badge, .tag, em");
+        ref=extractCleanNodeText(refEl, ".kind, .ktag, .k-tag, .badge, .tag, em");
       }
 
-      var laEl=ttl.querySelector('[lang="la"], .la, .ela, .k-la');
+      var laEl=ttl.querySelector('[lang="la"], .la, .ela, .k-la, .k-etl');
       if(laEl) la=cleanMetaText(laEl.textContent);
 
       var enEl=ttl.querySelector(".en, .een, .sub, .k-en, small");
@@ -513,14 +515,14 @@
               if(kt0 && !/skipped/i.test(kt0)) kind=kt0;
             }
           }
-          ref=extractCleanNodeText(lines[0].el, ".kind, .ktag, .badge, .tag, em");
+          ref=extractCleanNodeText(lines[0].el, ".kind, .ktag, .k-tag, .badge, .tag, em");
         }
         if(!la && lines.length>=2) la=lines[1].txt;
         if(!en && lines.length>=3) en=lines[2].txt;
       }
 
       if(!la){
-        var rawTtl=extractCleanNodeText(ttl, ".kind, .ktag, .badge, .tag, .ref, .er, .meta, .eref, .k-num, .k-ref, .en, .een, .sub, .k-en, small, em");
+        var rawTtl=extractCleanNodeText(ttl, ".kind, .ktag, .k-tag, .badge, .tag, .ref, .er, .meta, .eref, .k-num, .k-ref, .en, .een, .sub, .k-en, small, em");
         if(rawTtl) la=rawTtl;
       }
     }
@@ -860,8 +862,9 @@
           sub: uSub,
           fracTxt: uFracTxt,
           entries: uEntries,
-          nativeUnitEl: node,
-          nativeToggleBtn: node.querySelector("button.k-utl[data-unit]")
+          readBtn: uBody ? uBody.querySelector("button[data-read]") : null,
+          introEl: uBody ? uBody.querySelector(":scope > .lg") : null,
+          unitNotesEl: uBody ? uBody.querySelector(":scope > textarea[data-un]") : null
         };
         groups.push(unitObj);
       }
@@ -892,15 +895,11 @@
     var stageToAnimate=null;
     var animateOrigin=null;
     var tileToReveal=null;
-    var followUpUnitToggleBtn=null;
 
     groups.forEach(function(g){
       var c={rev:0, rev2:0, done:0, prog:0, sk:0};
       var openEntries=[];
       var closedEntries=[];
-
-      var isLogicaGroup=!!g.nativeUnitEl;
-      var unitOpenAttr=g.nativeToggleBtn && g.nativeToggleBtn.getAttribute("aria-expanded")==="true";
 
       g.entries.forEach(function(art){
         var id=getEntryId(art);
@@ -911,32 +910,11 @@
         else if(s==="prog") c.prog++;
         if(sk[id]) c.sk++;
 
-        if(isLogicaGroup){
-          if(pendingOpenEntry){
-            if(id===pendingOpenEntry) openEntries.push(art);
-            else closedEntries.push(art);
-          } else if(art.classList.contains("open")){
-            openEntries.push(art);
-          } else {
-            closedEntries.push(art);
-          }
-        } else if(art.classList.contains("open")){
-          openEntries.push(art);
-        } else {
-          closedEntries.push(art);
-        }
+        var openBtn=art.querySelector("button[data-open]");
+        var entryIsOpen=art.classList.contains("open") || !!(openBtn && openBtn.getAttribute("aria-expanded")==="true");
+        if(entryIsOpen) openEntries.push(art);
+        else closedEntries.push(art);
       });
-
-      /* In Logica, when a unit was just expanded via its sub-tile so its sub-sections are now
-         populated, auto-select the first sub-section into the downward stage if none was
-         explicitly picked yet. */
-      if(isLogicaGroup && unitOpenAttr && g.entries.length>0 && openEntries.length===0 && !pendingOpenEntry){
-        if(pendingAutoSelectFirstSub){
-          openEntries.push(g.entries[0]);
-          closedEntries=g.entries.slice(1);
-          pendingAutoSelectFirstSub=false;
-        }
-      }
 
       var tot=g.entries.length || 1;
       var pct=function(n){ return (100*n/tot).toFixed(2)+"%"; };
@@ -1009,7 +987,7 @@
           if(val==="__none") return;
           ev.target.value="__none";
           var prev=[];
-          sec.querySelectorAll("select.status[data-st], select[id^='st-']").forEach(function(sel){
+          sec.querySelectorAll("select.status[data-st], select[data-st], select[id^='st-']").forEach(function(sel){
             if(sel.value!==val){
               prev.push({sel: sel, val: sel.value});
               sel.value=val;
@@ -1044,6 +1022,26 @@
           }
           setTimeout(refreshUnitBars, 20);
         });
+      }
+
+      if(g.readBtn || g.introEl || g.unitNotesEl){
+        var extraDet=document.createElement("details");
+        extraDet.className="cx-bulk-det";
+        var extraSum=document.createElement("summary");
+        extraSum.textContent="Article intro, Latin text & notes ▾";
+        var extraBox=document.createElement("div");
+        extraBox.className="cx-unit-extras";
+        if(g.readBtn){
+          var readWrap=document.createElement("div");
+          readWrap.className="k-chips";
+          readWrap.appendChild(g.readBtn);
+          extraBox.appendChild(readWrap);
+        }
+        if(g.introEl) extraBox.appendChild(g.introEl);
+        if(g.unitNotesEl) extraBox.appendChild(g.unitNotesEl);
+        extraDet.appendChild(extraSum);
+        extraDet.appendChild(extraBox);
+        head.appendChild(extraDet);
       }
 
       var body=document.createElement("div");
@@ -1098,21 +1096,10 @@
             var tr=activeTile.getBoundingClientRect(), br=body.getBoundingClientRect();
             ox=(tr.left - br.left) + tr.width/2;
           }
-          if(isLogicaGroup){
-            animateStageUp(stage, ox, function(){
-              pendingOpenEntry=null;
-              if(g.nativeToggleBtn){
-                busy=true;
-                try{ g.nativeToggleBtn.click(); } finally { busy=false; }
-              }
-              runAll();
-            });
-          } else {
-            var ids=openEntries.map(function(a){ return getEntryId(a); });
-            animateStageUp(stage, ox, function(){
-              atomicNativeToggle(ids);
-            });
-          }
+          var ids=openEntries.map(function(a){ return getEntryId(a); });
+          animateStageUp(stage, ox, function(){
+            atomicNativeToggle(ids);
+          });
         });
         bar.appendChild(crumb);
         bar.appendChild(closeBtn);
@@ -1175,78 +1162,28 @@
             var ox=(tr.left - br.left) + tr.width/2;
 
             if(isOpen){
-              if(isLogicaGroup){
-                animateStageUp(stage, ox, function(){
-                  pendingOpenEntry=null;
-                  if(g.nativeToggleBtn){
-                    busy=true;
-                    try{ g.nativeToggleBtn.click(); } finally { busy=false; }
-                  }
-                  runAll();
-                });
-              } else {
-                animateStageUp(stage, ox, function(){
-                  atomicNativeToggle([eid]);
-                });
-              }
+              animateStageUp(stage, ox, function(){
+                atomicNativeToggle([eid]);
+              });
               return;
             }
             pendingOpenSec=g.id;
             pendingOpenEntry=eid;
             pendingOpenOriginX=ox;
-            if(isLogicaGroup){
-              /* Keep parent unit open while switching sub-modules inside it */
-              if(g.nativeToggleBtn && g.nativeToggleBtn.getAttribute("aria-expanded")!=="true"){
-                busy=true;
-                try{ g.nativeToggleBtn.click(); } finally { busy=false; }
-              }
-              runAll();
-            } else {
-              var toggleIds=openEntries
-                .map(function(a){ return getEntryId(a); })
-                .filter(function(oid){ return oid && oid!==eid; });
-              toggleIds.push(eid);
-              atomicNativeToggle(toggleIds);
-            }
+            var toggleIds=openEntries
+              .map(function(a){ return getEntryId(a); })
+              .filter(function(oid){ return oid && oid!==eid; });
+            toggleIds.push(eid);
+            atomicNativeToggle(toggleIds);
           });
 
           rail.appendChild(tile);
         });
-      } else if(isLogicaGroup && g.nativeToggleBtn){
-        /* Collapsed Logica unit: load its entries into the rail first so the user sees
-           the actual sub-sections in the horizontal bar, and if a sub-tile was clicked
-           on a closed unit, unfold the first sub-section right away. */
-        var uTile=document.createElement("button");
-        uTile.type="button";
-        uTile.className="cx-tile";
-        uTile.setAttribute("role", "listitem");
-        uTile.setAttribute("aria-expanded", "false");
-        uTile.innerHTML=
-          '<div class="cx-tile-top"><span class="cx-tile-ref"></span></div>' +
-          '<div class="cx-tile-body"><span class="cx-tile-la" lang="la"></span><span class="cx-tile-en">Tap to view sub-sections in rail</span></div>' +
-          '<div class="cx-tile-foot"><span class="cx-tile-st"><i class="cx-tile-dot" aria-hidden="true"></i><span>Load Sub-Sections</span></span><span class="cx-tile-chev" aria-hidden="true">▸</span></div>';
-        uTile.querySelector(".cx-tile-ref").textContent=g.sub || "Logica Article";
-        uTile.querySelector(".cx-tile-la").textContent=g.title;
-        var activateUnitRail=function(){
-          railScrollMap[g.id]=rail.scrollLeft;
-          var tr=uTile.getBoundingClientRect(), br=body.getBoundingClientRect();
-          pendingOpenSec=g.id;
-          pendingOpenOriginX=(tr.left - br.left) + tr.width/2;
-          pendingAutoSelectFirstSub=true;
-          busy=true;
-          try{ g.nativeToggleBtn.click(); } finally { busy=false; }
-          runAll();
-        };
-        if(pendingOpenSec===g.id && !unitOpenAttr){
-          followUpUnitToggleBtn=g.nativeToggleBtn;
-          pendingAutoSelectFirstSub=true;
-        }
-        uTile.addEventListener("click", activateUnitRail);
-        rail.appendChild(uTile);
-      }
-
-      if(isLogicaGroup && g.nativeUnitEl){
-        pool.appendChild(g.nativeUnitEl);
+      } else {
+        var emptyNote=document.createElement("p");
+        emptyNote.className="cx-empty-note";
+        emptyNote.textContent="No entries in this article yet.";
+        rail.appendChild(emptyNote);
       }
 
       rail.addEventListener("scroll", function(){
@@ -1280,13 +1217,6 @@
 
     list.innerHTML="";
     list.appendChild(frag);
-
-    if(followUpUnitToggleBtn){
-      busy=true;
-      try{ followUpUnitToggleBtn.click(); } finally { busy=false; }
-      runAll();
-      return;
-    }
 
     railsToMeasure.forEach(function(item){
       if(typeof railScrollMap[item.id]==="number"){
@@ -1326,7 +1256,7 @@
         else if(s==="done") c.done++;
         else if(s==="prog") c.prog++;
         if(sk[id]) c.sk++;
-        if((art.classList.contains("open") || sec.classList.contains("has-open")) && openStKey===null) openStKey=s;
+        if((art.closest(".cx-stage") != null || art.classList.contains("open")) && openStKey===null) openStKey=s;
 
         var tile=sec.querySelector('.cx-tile[data-eid="'+id+'"]');
         if(tile){

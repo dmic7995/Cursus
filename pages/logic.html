@@ -1565,7 +1565,7 @@ function editForm(x,ed){ const e0=x.e, v=f=>ed&&ed[f]!=null?ed[f]:(e0[f]||""), k
 function entryHTML(x){
   const s=state.st[x.id]||"", open=openSet.has(x.id), e=merged(x), ed=edOf(x);
   const gl=(e.g||[]).filter(g=>GL[g]).map(g=>plain(GL[g].t).split(/[;(]/)[0].trim());
-  return `<article class="k-entry ${s?"b-"+s:""} ${state.sk[x.id]?"sk":""}" id="e-${esc(x.id)}">
+  return `<article class="k-entry ${s?"b-"+s:""} ${state.sk[x.id]?"sk":""}${open?" open":""}" id="e-${esc(x.id)}">
     <div class="k-ehead"><button type="button" class="k-ttl" data-open="${esc(x.id)}" aria-expanded="${open}">
       <span class="k-ref">${esc(plain(e.s))}${x.user?" · added by you":""}<span class="k-tag skt">skipped in class</span>${ed?'<span class="k-tag edt">corrected</span>':""}${state.nt[x.id]?'<span class="k-tag edt">notes</span>':""}${kdTags(x.id)}</span>
       <span class="k-etl">${e.t}</span>${gl.length?`<span class="k-en">PE: ${esc(gl.join(" · "))}</span>`:""}${(e.qg||[]).length?`<span class="k-en k-qen">QM: ${esc(e.qg.filter(g=>QL[g]).map(g=>plain(QL[g].t).split(/[;(]/)[0].trim()).join(" · "))}</span>`:""}${(e.vgg||[]).length?`<span class="k-en k-ven">Game: ${esc(e.vgg.filter(g=>VL[g]).map(g=>plain(VL[g].t).split(/[;(,]/)[0].trim()).join(" · "))}</span>`:""}
@@ -1587,7 +1587,8 @@ function renderList(){
       if(q&&!matches(x,q)) return false; return true; });
     if(filtering&&!xs.length&&!(q&&(u.title+" "+(u.en||"")).toLowerCase().indexOf(q)>=0)) return;
     if(u.part!==lastPart){ lastPart=u.part; h+=`<h2 class="k-h2" id="p-${esc(u.id)}">${esc(u.part)}</h2>`; }
-    const a=unitAgg(u.id), open=filtering||!!UI.openU[u.id];
+    const railOn=document.documentElement.classList.contains("cx-nat-rail-on")||!!document.getElementById("cursus-progress-ui");
+    const a=unitAgg(u.id), open=filtering||railOn||!!UI.openU[u.id];
     const doneN=(a.rev||0)+(a.done||0)+(a["class"]||0);
     const fCls=a.n&&doneN>=a.n?" all":doneN>0?" has":"";
     shown+=xs.length;
