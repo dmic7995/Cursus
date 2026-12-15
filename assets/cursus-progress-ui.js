@@ -8,13 +8,17 @@
         * Encompasses each major article/unit heading, its horizontal swipe/scroll rail
           of modular sub-tiles, and the expanded module contents inside ONE unified
           Liquid-Glass "big tile" (.cx-nat-sec).
+        * In Logica, when a unit (.k-unit) is closed, its entries are not in the DOM
+          yet until the unit is opened—so clicking the unit's sub-tile opens the unit
+          in-place in the pool first, extracts its real sub-section entries (.k-entry)
+          into the horizontal rail, and unfolds the selected sub-module downward into
+          the stage without any raw-list flash.
         * Each sub-tile bears a translucent tint of its completion-status color
           (--oil In progress, --water Done in Class, --rev2 Reviewed, --master Mastered)
           with clean reference/title metadata (ignoring hidden "skipped in class" spans).
         * Clicking/tapping any sub-tile unfolds it downward into the full native module
           contents from that tile's horizontal origin, smoothly expanding the
-          encompassing big tile and pushing the rest of the list down—with zero flash
-          of the legacy vertical layout.
+          encompassing big tile and pushing the rest of the list down.
    3. Quick-Jump to Latest "In Progress" Module:
       - Responds to shell postMessage({ __cursus: 1, op: "jump-in-progress" }) and
         broadcasts live "in-progress-info" metadata for the Back-to-Top quick menu
@@ -34,6 +38,7 @@
   var pendingOpenSec=null;
   var pendingOpenEntry=null;
   var pendingOpenOriginX=null;
+  var pendingAutoSelectFirstSub=false;
   var activeStageAnims=new WeakMap();
 
   var STAT_LABELS={
@@ -845,8 +850,10 @@
         var uFracEl=utl && utl.querySelector(".k-frac");
         var uFracTxt=uFracEl ? cleanMetaText(uFracEl.textContent) : "";
 
-        /* Entries may either be rendered inside .k-ubody (when unit open) or absent (when closed) */
-        var uEntries=Array.prototype.slice.call(node.querySelectorAll(".k-ubody > .k-entry, .k-ubody .k-entry"));
+        var uBody=node.querySelector(".k-ubody");
+        var uEntries=uBody
+          ? Array.prototype.slice.call(uBody.querySelectorAll(":scope > .k-entry, :scope > article.k-entry, .k-entry"))
+          : [];
         var unitObj={
           id: node.id || ("unit-"+j),
           title: uTitle,
@@ -885,6 +892,7 @@
     var stageToAnimate=null;
     var animateOrigin=null;
     var tileToReveal=null;
+    var followUpUnitToggleBtn=null;
 
     groups.forEach(function(g){
       var c={rev:0, rev2:0, done:0, prog:0, sk:0};
@@ -903,16 +911,31 @@
         else if(s==="prog") c.prog++;
         if(sk[id]) c.sk++;
 
-        var entryIsOpen=isLogicaGroup ? !!unitOpenAttr : art.classList.contains("open");
-        if(entryIsOpen) openEntries.push(art);
-        else closedEntries.push(art);
+        if(isLogicaGroup){
+          if(pendingOpenEntry){
+            if(id===pendingOpenEntry) openEntries.push(art);
+            else closedEntries.push(art);
+          } else if(art.classList.contains("open")){
+            openEntries.push(art);
+          } else {
+            closedEntries.push(art);
+          }
+        } else if(art.classList.contains("open")){
+          openEntries.push(art);
+        } else {
+          closedEntries.push(art);
+        }
       });
 
-      /* If a Logica unit was opened so its entries were rendered inside .k-ubody, keep the
-         first entry as the active stage item (or if no entry was marked open yet, open the first) */
-      if(isLogicaGroup && unitOpenAttr && g.entries.length>0 && openEntries.length===0){
-        openEntries.push(g.entries[0]);
-        closedEntries=g.entries.slice(1);
+      /* In Logica, when a unit was just expanded via its sub-tile so its sub-sections are now
+         populated, auto-select the first sub-section into the downward stage if none was
+         explicitly picked yet. */
+      if(isLogicaGroup && unitOpenAttr && g.entries.length>0 && openEntries.length===0 && !pendingOpenEntry){
+        if(pendingAutoSelectFirstSub){
+          openEntries.push(g.entries[0]);
+          closedEntries=g.entries.slice(1);
+          pendingAutoSelectFirstSub=false;
+        }
       }
 
       var tot=g.entries.length || 1;
@@ -1075,11 +1098,13 @@
             var tr=activeTile.getBoundingClientRect(), br=body.getBoundingClientRect();
             ox=(tr.left - br.left) + tr.width/2;
           }
-          if(isLogicaGroup && g.nativeToggleBtn){
-            var uid=(g.id || "").replace(/^u-/, "");
+          if(isLogicaGroup){
             animateStageUp(stage, ox, function(){
-              busy=true;
-              try{ g.nativeToggleBtn.click(); } finally { busy=false; }
+              pendingOpenEntry=null;
+              if(g.nativeToggleBtn){
+                busy=true;
+                try{ g.nativeToggleBtn.click(); } finally { busy=false; }
+              }
               runAll();
             });
           } else {
@@ -1150,10 +1175,13 @@
             var ox=(tr.left - br.left) + tr.width/2;
 
             if(isOpen){
-              if(isLogicaGroup && g.nativeToggleBtn){
+              if(isLogicaGroup){
                 animateStageUp(stage, ox, function(){
-                  busy=true;
-                  try{ g.nativeToggleBtn.click(); } finally { busy=false; }
+                  pendingOpenEntry=null;
+                  if(g.nativeToggleBtn){
+                    busy=true;
+                    try{ g.nativeToggleBtn.click(); } finally { busy=false; }
+                  }
                   runAll();
                 });
               } else {
@@ -1166,17 +1194,28 @@
             pendingOpenSec=g.id;
             pendingOpenEntry=eid;
             pendingOpenOriginX=ox;
-            var toggleIds=openEntries
-              .map(function(a){ return getEntryId(a); })
-              .filter(function(oid){ return oid && oid!==eid; });
-            toggleIds.push(eid);
-            atomicNativeToggle(toggleIds);
+            if(isLogicaGroup){
+              /* Keep parent unit open while switching sub-modules inside it */
+              if(g.nativeToggleBtn && g.nativeToggleBtn.getAttribute("aria-expanded")!=="true"){
+                busy=true;
+                try{ g.nativeToggleBtn.click(); } finally { busy=false; }
+              }
+              runAll();
+            } else {
+              var toggleIds=openEntries
+                .map(function(a){ return getEntryId(a); })
+                .filter(function(oid){ return oid && oid!==eid; });
+              toggleIds.push(eid);
+              atomicNativeToggle(toggleIds);
+            }
           });
 
           rail.appendChild(tile);
         });
       } else if(isLogicaGroup && g.nativeToggleBtn){
-        /* Collapsed Logica unit: single tile that expands the unit & reveals its entries */
+        /* Collapsed Logica unit: load its entries into the rail first so the user sees
+           the actual sub-sections in the horizontal bar, and if a sub-tile was clicked
+           on a closed unit, unfold the first sub-section right away. */
         var uTile=document.createElement("button");
         uTile.type="button";
         uTile.className="cx-tile";
@@ -1184,23 +1223,28 @@
         uTile.setAttribute("aria-expanded", "false");
         uTile.innerHTML=
           '<div class="cx-tile-top"><span class="cx-tile-ref"></span></div>' +
-          '<div class="cx-tile-body"><span class="cx-tile-la" lang="la"></span><span class="cx-tile-en">Tap to load &amp; open article modules</span></div>' +
-          '<div class="cx-tile-foot"><span class="cx-tile-st"><i class="cx-tile-dot" aria-hidden="true"></i><span>Expand Article</span></span><span class="cx-tile-chev" aria-hidden="true">▾</span></div>';
+          '<div class="cx-tile-body"><span class="cx-tile-la" lang="la"></span><span class="cx-tile-en">Tap to view sub-sections in rail</span></div>' +
+          '<div class="cx-tile-foot"><span class="cx-tile-st"><i class="cx-tile-dot" aria-hidden="true"></i><span>Load Sub-Sections</span></span><span class="cx-tile-chev" aria-hidden="true">▸</span></div>';
         uTile.querySelector(".cx-tile-ref").textContent=g.sub || "Logica Article";
         uTile.querySelector(".cx-tile-la").textContent=g.title;
-        uTile.addEventListener("click", function(){
+        var activateUnitRail=function(){
           railScrollMap[g.id]=rail.scrollLeft;
           var tr=uTile.getBoundingClientRect(), br=body.getBoundingClientRect();
           pendingOpenSec=g.id;
           pendingOpenOriginX=(tr.left - br.left) + tr.width/2;
+          pendingAutoSelectFirstSub=true;
           busy=true;
           try{ g.nativeToggleBtn.click(); } finally { busy=false; }
           runAll();
-        });
+        };
+        if(pendingOpenSec===g.id && !unitOpenAttr){
+          followUpUnitToggleBtn=g.nativeToggleBtn;
+          pendingAutoSelectFirstSub=true;
+        }
+        uTile.addEventListener("click", activateUnitRail);
         rail.appendChild(uTile);
       }
 
-      /* Preserve hidden native <section class="k-unit"> in pool if Logica needs its internal state */
       if(isLogicaGroup && g.nativeUnitEl){
         pool.appendChild(g.nativeUnitEl);
       }
@@ -1236,6 +1280,13 @@
 
     list.innerHTML="";
     list.appendChild(frag);
+
+    if(followUpUnitToggleBtn){
+      busy=true;
+      try{ followUpUnitToggleBtn.click(); } finally { busy=false; }
+      runAll();
+      return;
+    }
 
     railsToMeasure.forEach(function(item){
       if(typeof railScrollMap[item.id]==="number"){
