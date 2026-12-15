@@ -81,11 +81,18 @@
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
 
+  /* Parsed once per distinct saved string: runAll() and the helpers it calls read this many
+     times per pass, and the tracker's saved state can be large. Callers only read it. */
+  var savedRawMemo=null, savedParsedMemo=null;
   function readSavedState(){
     var key=isNat() ? "hugon-natphil-v1" : "hugon-logica-merged-v1";
     try{
       var raw=localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : null;
+      if(!raw) return null;
+      if(raw===savedRawMemo) return savedParsedMemo;
+      savedParsedMemo=JSON.parse(raw);
+      savedRawMemo=raw;
+      return savedParsedMemo;
     }catch(e){ return null; }
   }
 
@@ -300,7 +307,17 @@
       ".cx-unit-extras .lg p{margin:0 0 6px;line-height:1.45}" +
       ".cx-pool{display:none!important}" +
 
+      /* Scroll performance: skip layout + paint for big tiles far from the viewport.
+         contain-intrinsic-block-size:auto remembers each tile's last real height so the
+         scrollbar and scroll position stay stable. */
+      ".cx-nat-sec{content-visibility:auto;contain-intrinsic-block-size:auto 330px}" +
+
       "@media (pointer:coarse){" +
+        /* iPad/iPhone: flat, cheap paint (no blurred shadows or gradient layers per tile while scrolling) */
+        ".cx-nat-sec{background-image:none!important;box-shadow:inset 0 0 0 1px var(--lg-rim-inner,rgba(134,106,42,.22)),0 3px 8px -6px var(--lg-shadow,rgba(0,0,0,.26))!important}" +
+        ".cx-nat-sec.has-open{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rubric,#a11a1e) 45%,transparent),0 3px 8px -6px var(--lg-shadow-hover,rgba(0,0,0,.38))!important}" +
+        ".cx-tile{background-image:none!important;box-shadow:none!important;transition:border-color 160ms ease!important}" +
+        ".cx-tile.is-open{box-shadow:0 0 0 1px var(--rubric)!important}" +
         ".cx-nat-sec{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:color-mix(in srgb,var(--panel,#fbf7ed) 90%,transparent)!important}" +
         ".cx-tile{flex:0 0 clamp(236px,74vw,300px);backdrop-filter:none!important;-webkit-backdrop-filter:none!important}" +
         ".cx-ubulk select,.cx-ubulk button,.cx-stage-close{min-height:44px;font-size:15px;padding:8px 14px;touch-action:manipulation}" +
@@ -357,7 +374,7 @@
 
   /* 1. Enhance status dropdowns in BOTH Logica & Natural Philosophy (skip Study Guide selects) */
   function patchSelect(sel, savedSt){
-    if(!sel || sel.dataset.sgst || sel.id==="sgset" || sel.id==="tab-select" || sel.id==="k-tab-select") return;
+    if(!sel || sel.__cxPatched || sel.dataset.sgst || sel.id==="sgset" || sel.id==="tab-select" || sel.id==="k-tab-select") return;
     var optRev=sel.querySelector('option[value="rev"]');
     if(!optRev) return;
     if(optRev.textContent!=="Done in Class") optRev.textContent="Done in Class";
@@ -370,6 +387,7 @@
       if(optDone) sel.insertBefore(optRev2, optDone);
       else optRev.insertAdjacentElement("afterend", optRev2);
     }
+    sel.__cxPatched=true;
     var eid=sel.dataset.st || (sel.id && sel.id.indexOf("st-")===0 ? sel.id.slice(3) : "");
     if(eid && savedSt && savedSt[eid]==="rev2" && sel.value!=="rev2"){
       sel.value="rev2";
@@ -416,7 +434,8 @@
       if(cnt.textContent!==txt) cnt.textContent=txt;
     }
     if(!isNat()){
-      var metas=document.querySelectorAll(".k-umeta, .umeta, .u-meta, .sec-meta, .unit-meta, p, span, small");
+      /* The big tiles already write "done in class" themselves; scan only the rest of the page */
+      var metas=document.querySelectorAll(".k-umeta:not(.cx-nat-sec *), .umeta:not(.cx-nat-sec *), .u-meta:not(.cx-nat-sec *), .sec-meta:not(.cx-nat-sec *), .unit-meta:not(.cx-nat-sec *), p:not(.cx-nat-sec *), span:not(.cx-nat-sec *), small:not(.cx-nat-sec *)");
       for(var j=0;j<metas.length;j++){
         var el=metas[j];
         if(el.children.length>0) continue;

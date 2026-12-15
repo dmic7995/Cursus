@@ -1471,8 +1471,10 @@ function dateCtl(id,f,pfx){ const has=f==="s"?!!state.st[id]:!!state.sk[id], v=g
 function syncDate(id,f,skip){ const v=getDate(id,f);
   document.querySelectorAll(".k-dinput").forEach(i=>{ if(i!==skip&&i.dataset.dt===id&&i.dataset.f===f) i.value=v; });
   document.querySelectorAll(".k-ago").forEach(s=>{ if(s.dataset.ago===id+":"+f) s.textContent=ago(v); }); }
-function statusSelect(id){ const cur=state.st[id]||"";
-  return `<div class="k-ctl" data-ctl="${esc(id)}"><select class="k-st" data-st="${esc(id)}" aria-label="Status">${STAT.map(([v,l])=>`<option value="${v}"${v===cur?" selected":""}>${l}</option>`).join("")}</select>${dateCtl(id,"s","c")}<button type="button" class="k-skip" data-sk="${esc(id)}" aria-pressed="${state.sk[id]?"true":"false"}"><i></i>Skipped in class</button>${dateCtl(id,"k","c")}</div>`; }
+function railMode(){ return document.documentElement.classList.contains("cx-nat-rail-on")||!!document.getElementById("cursus-progress-ui"); }
+function statusSelect(id,lite){ const cur=state.st[id]||"";
+  /* lite: closed entries inside a big-tile rail keep the status select and skip button (the bulk controls need them) but not the two date inputs, which are costly on iPad Safari; the full controls come back when the entry is opened */
+  return `<div class="k-ctl" data-ctl="${esc(id)}"><select class="k-st" data-st="${esc(id)}" aria-label="Status">${STAT.map(([v,l])=>`<option value="${v}"${v===cur?" selected":""}>${l}</option>`).join("")}</select>${lite?"":dateCtl(id,"s","c")}<button type="button" class="k-skip" data-sk="${esc(id)}" aria-pressed="${state.sk[id]?"true":"false"}"><i></i>Skipped in class</button>${lite?"":dateCtl(id,"k","c")}</div>`; }
 function refreshCtl(id,focus){ document.querySelectorAll(".k-ctl").forEach(c=>{ if(c.dataset.ctl===id){ const had=c.contains(document.activeElement); c.outerHTML=statusSelect(id); } });
   if(focus){ const el=document.querySelector(`.k-ctl[data-ctl="${CSS.escape(id)}"] ${focus}`); if(el) el.focus(); } }
 function dotCls(id){ const s=state.st[id]||""; return "k-dot"+(s?" d-"+s:"")+(state.sk[id]?" d-sk":""); }
@@ -1569,7 +1571,7 @@ function entryHTML(x){
     <div class="k-ehead"><button type="button" class="k-ttl" data-open="${esc(x.id)}" aria-expanded="${open}">
       <span class="k-ref">${esc(plain(e.s))}${x.user?" · added by you":""}<span class="k-tag skt">skipped in class</span>${ed?'<span class="k-tag edt">corrected</span>':""}${state.nt[x.id]?'<span class="k-tag edt">notes</span>':""}${kdTags(x.id)}</span>
       <span class="k-etl">${e.t}</span>${gl.length?`<span class="k-en">PE: ${esc(gl.join(" · "))}</span>`:""}${(e.qg||[]).length?`<span class="k-en k-qen">QM: ${esc(e.qg.filter(g=>QL[g]).map(g=>plain(QL[g].t).split(/[;(]/)[0].trim()).join(" · "))}</span>`:""}${(e.vgg||[]).length?`<span class="k-en k-ven">Game: ${esc(e.vgg.filter(g=>VL[g]).map(g=>plain(VL[g].t).split(/[;(,]/)[0].trim()).join(" · "))}</span>`:""}
-    </button>${statusSelect(x.id)}</div>${open?entryBody(x):""}</article>`;
+    </button>${statusSelect(x.id, railMode() && !open)}</div>${open?entryBody(x):""}</article>`;
 }
 function matches(x,q){ const e=merged(x), u=units().find(v=>v.id===x.u);
   const hay=[e.t,e.s,e.h,e.p,e.x,e.c,e.la,e.q,e.qc,e.vg,e.vgc,state.nt[x.id],u&&u.title,u&&u.en].concat((e.g||[]).map(g=>GL[g]?GL[g].t:"")).concat((e.qg||[]).map(g=>QL[g]?QL[g].t:"")).concat((e.vgg||[]).map(g=>VL[g]?VL[g].t:"")).join(" ");
@@ -1587,7 +1589,7 @@ function renderList(){
       if(q&&!matches(x,q)) return false; return true; });
     if(filtering&&!xs.length&&!(q&&(u.title+" "+(u.en||"")).toLowerCase().indexOf(q)>=0)) return;
     if(u.part!==lastPart){ lastPart=u.part; h+=`<h2 class="k-h2" id="p-${esc(u.id)}">${esc(u.part)}</h2>`; }
-    const railOn=document.documentElement.classList.contains("cx-nat-rail-on")||!!document.getElementById("cursus-progress-ui");
+    const railOn=railMode();
     const a=unitAgg(u.id), open=filtering||railOn||!!UI.openU[u.id];
     const doneN=(a.rev||0)+(a.done||0)+(a["class"]||0);
     const fCls=a.n&&doneN>=a.n?" all":doneN>0?" has":"";
