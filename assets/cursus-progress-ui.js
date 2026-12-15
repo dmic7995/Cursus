@@ -12,7 +12,8 @@
         "skipped in class" spans inside native entry headers).
       - Clicking/tapping any sub-tile unfolds it downward into the full native module
         contents from that tile's horizontal origin, smoothly expanding the encompassing
-        big tile and pushing the rest of the list down.
+        big tile and pushing the rest of the list down—with zero flash of the legacy
+        vertical view (atomic synchronous transform + CSS guard + transitions bypass).
    3. Quick-Jump to Latest "In Progress" Module:
       - Responds to shell postMessage({ __cursus: 1, op: "jump-in-progress" }) and
         broadcasts live "in-progress-info" metadata for the Back-to-Top quick menu
@@ -74,6 +75,9 @@
     s.textContent=
       ":root,:root[data-theme=\"light\"]{--rev2:#2b633c;--rev2-bg:#dceadd}" +
       ":root[data-theme=\"dark\"]{--rev2:#6eb884;--rev2-bg:#172e1e}" +
+
+      /* Prevent any momentary flash of raw native vertical layout during #list re-renders */
+      ":root.cx-nat-rail-on #list > h2,:root.cx-nat-rail-on #list > article.entry{display:none!important}" +
 
       /* Green styling for the "Reviewed" (rev2) option in both trackers */
       ".entry.s-b-rev2,.cx-entry-rev2{border-left:5px solid var(--rev2)!important}" +
@@ -414,7 +418,6 @@
       .trim();
   }
 
-  /* Extract only direct/non-badge visible text from a node, skipping hidden "skipped in class" spans */
   function extractCleanNodeText(node, skipBadgeSelectors){
     if(!node) return "";
     var out=[];
@@ -577,15 +580,44 @@
     return parts.join(", ");
   }
 
+  /* Trigger pages/natural.html's native openSet toggle synchronously WITHOUT triggering
+     assets/transitions.js's 185ms accordion close/open interceptor (which caused the
+     legacy vertical view to flash momentarily). */
   function triggerNativeOpenToggle(entryId){
-    var art=document.getElementById("e-"+entryId);
-    if(!art) return false;
-    var btn=art.querySelector("[data-open]");
-    if(btn){
-      btn.click();
-      return true;
+    var proxy=document.createElement("button");
+    proxy.type="button";
+    proxy.dataset.open=entryId;
+    proxy.style.cssText="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px";
+    document.body.appendChild(proxy);
+    try{
+      proxy.click();
+    } finally {
+      proxy.remove();
     }
-    return false;
+    /* Defensive fallback if native handler ever requires the button to be inside #list */
+    if(!document.querySelector("#list > h2")){
+      var art=document.getElementById("e-"+entryId);
+      var btn=art && art.querySelector("[data-open]");
+      if(btn){
+        btn.setAttribute("aria-expanded", "false");
+        btn.click();
+      }
+    }
+  }
+
+  /* Run one or more native open/close toggles atomically and transform #list synchronously
+     in the same JS tick so the browser never paints an intermediate legacy layout frame. */
+  function atomicNativeToggle(ids){
+    if(!ids || !ids.length) return;
+    busy=true;
+    try{
+      for(var i=0;i<ids.length;i++){
+        triggerNativeOpenToggle(ids[i]);
+      }
+    } finally {
+      busy=false;
+    }
+    runAll();
   }
 
   /* ---------- 3. Latest "In Progress" Finder & Jump Controller (Natural Philosophy + Logica) ---------- */
@@ -601,7 +633,6 @@
 
     var chosenId="";
     var hx=Array.isArray(root.hx) ? root.hx : (Array.isArray(saved.hx) ? saved.hx : []);
-    /* Walk history newest-first to find the most recently touched entry that is currently "prog" */
     var bestTs=-1;
     for(var i=0;i<hx.length;i++){
       var h=hx[i];
@@ -615,7 +646,6 @@
       }
     }
 
-    /* Fallback 2: latest date in dt map */
     if(!chosenId){
       var dt=root.dt || {};
       var bestDate="";
@@ -629,7 +659,6 @@
       });
     }
 
-    /* Fallback 3: last "prog" entry in DOM order (or key order) */
     if(!chosenId){
       var domArts=document.querySelectorAll("article.entry, .k-entry, .cx-tile.st-prog");
       for(var j=domArts.length-1;j>=0;j--){
@@ -639,7 +668,6 @@
       if(!chosenId) chosenId=progIds[progIds.length-1];
     }
 
-    /* Resolve a clean label for the Back-to-Top quick menu */
     var label=chosenId;
     var tile=document.querySelector('.cx-tile[data-eid="'+chosenId+'"]');
     if(tile){
@@ -697,14 +725,12 @@
       return;
     }
 
-    /* 1. Ensure Tracker tab is visible */
     var tabSel=document.getElementById("tab-select") || document.getElementById("k-tab-select");
     if(tabSel && tabSel.value!=="track"){
       tabSel.value="track";
       tabSel.dispatchEvent(new Event("change", { bubbles: true }));
     }
 
-    /* 2. Ensure target entry is not hidden by active search/filters */
     var targetArt=document.getElementById("e-"+info.id) || document.querySelector('.cx-tile[data-eid="'+info.id+'"]');
     if(!targetArt){
       var fclear=document.getElementById("fclear");
@@ -724,7 +750,6 @@
       if(isNat()){
         runAll();
         var tile=document.querySelector('.cx-tile[data-eid="'+info.id+'"]');
-        var sec=tile ? tile.closest(".cx-nat-sec") : null;
         if(tile && !tile.classList.contains("is-open")){
           tile.click();
         }
@@ -735,12 +760,10 @@
             try{ freshTile.scrollIntoView({ behavior: "auto", inline: "center", block: "nearest" }); }catch(e){}
           }
           scrollTargetIntoView(freshSec || freshTile);
-        }, 90);
+        }, 60);
       } else {
-        /* Logica: open parent unit if collapsed, then open entry if collapsed */
         var logArt=document.getElementById("e-"+info.id);
         if(!logArt){
-          /* Look for the entry via progress strip button or unit header */
           var stripBtn=document.querySelector('#log button[data-go="'+info.id+'"], #log button[data-id="'+info.id+'"]');
           if(stripBtn){ stripBtn.click(); }
         }
@@ -761,6 +784,7 @@
 
   function transformNatList(){
     if(!isNat()) return;
+    document.documentElement.classList.add("cx-nat-rail-on");
     var list=document.getElementById("list");
     if(!list) return;
     if(list.querySelector(":scope > .cx-nat-sec")) return;
@@ -935,13 +959,25 @@
           }
           var ids=openEntries.map(function(a){ return (a.id||"").replace(/^e-/,""); });
           animateStageUp(stage, ox, function(){
-            ids.forEach(function(eid){ triggerNativeOpenToggle(eid); });
+            atomicNativeToggle(ids);
           });
         });
         bar.appendChild(crumb);
         bar.appendChild(closeBtn);
         stage.appendChild(bar);
-        openEntries.forEach(function(art){ stage.appendChild(art); });
+        openEntries.forEach(function(art){
+          /* Clicking the native entry title inside the open stage also uses our smooth close */
+          var nativeTtl=art.querySelector("button[data-open]");
+          if(nativeTtl && !nativeTtl.__cxStageCloseWired){
+            nativeTtl.__cxStageCloseWired=true;
+            nativeTtl.addEventListener("click", function(ev){
+              ev.preventDefault();
+              ev.stopImmediatePropagation();
+              closeBtn.click();
+            });
+          }
+          stage.appendChild(art);
+        });
       }
       closedEntries.forEach(function(art){ pool.appendChild(art); });
 
@@ -988,18 +1024,18 @@
 
           if(isOpen){
             animateStageUp(stage, ox, function(){
-              triggerNativeOpenToggle(eid);
+              atomicNativeToggle([eid]);
             });
             return;
           }
           pendingOpenSec=g.id;
           pendingOpenEntry=eid;
           pendingOpenOriginX=ox;
-          var otherIds=openEntries
+          var toggleIds=openEntries
             .map(function(a){ return (a.id||"").replace(/^e-/,""); })
             .filter(function(oid){ return oid!==eid; });
-          otherIds.forEach(function(oid){ triggerNativeOpenToggle(oid); });
-          triggerNativeOpenToggle(eid);
+          toggleIds.push(eid);
+          atomicNativeToggle(toggleIds);
         });
 
         rail.appendChild(tile);
@@ -1217,6 +1253,7 @@
 
   function init(){
     addCSS();
+    if(isNat()) document.documentElement.classList.add("cx-nat-rail-on");
     runAll();
     setTimeout(runAll, 150);
     setTimeout(runAll, 600);
@@ -1225,11 +1262,14 @@
       var target=document.getElementById("list") || document.getElementById("v-track") || document.querySelector("main") || document.body;
       var moT=null;
       new MutationObserver(function(){
-        if(busy || moT) return;
+        if(busy) return;
+        /* Always transform raw #list re-renders synchronously before paint, even if moT is pending */
         if(isNat() && document.querySelector("#list > h2")){
+          if(moT){ clearTimeout(moT); moT=null; }
           runAll();
           return;
         }
+        if(moT) return;
         moT=setTimeout(function(){ moT=null; runAll(); }, 30);
       }).observe(target, {childList:true, subtree:true});
     }
