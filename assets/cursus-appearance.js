@@ -7,17 +7,9 @@
      Liquid-Glass Modular Housing ("on" | "subtle" | "off"), Glass Blur slider (0–28px),
      and Renaissance Art Backdrop ("on" | "static" | "off")—all controllable from the
      bottom-right Appearance drawer.
-   - Viewport-locked full-bleed Renaissance & pre-modern Catholic art slideshows:
-     * Owned by the top-level shell window (position: fixed; 100vw x 100dvh) so scrolling
-       through Logica or Philosophia Naturalis glides frosted Liquid-Glass cards smoothly
-       over the fixed artwork without the background ever scrolling with you.
-     * Dedicated iconographic decks for Dashboard (12 plates), Logica (8 plates),
-       Cosmologia (8 plates), and Biologia et Psychologia (7 plates, auto-switched via tract
-       filter), with interactive Prev / Pause / Next pill in both Dashboard and tracker rooms.
-     * Automatically hidden on live WebGL 3D rooms (Cosmos Model & Ship Preview).
-   - Quick-Jump Back-to-Top Menu (#cx-top-pop): inside Logica & Philosophia Naturalis, tapping
-     the bottom-right ↑ button offers "Latest In Progress" (auto-opens & scrolls to the most
-     recent In Progress module) or "Back to Top".
+   - Mobile/iOS Safari GPU & memory guard: disables stacked backdrop-filter layers and
+     background image preloading/decode loops on coarse-pointer phones, and uses lighter
+     image resolutions (1280px) on touch devices to stop repeated iOS WebKit tab reloads.
    - Persisted in localStorage["cursus-appearance-v1"]; never touches progress keys or data-theme.
    - Syncs from shell -> iframes via postMessage({ __cursus: 1, op: "appearance", cfg }). */
 (function () {
@@ -51,10 +43,18 @@
     { id: "off", name: "Off" }
   ];
 
+  var coarseDevice = false;
+  try {
+    coarseDevice = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+      /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || "") ||
+      (navigator.maxTouchPoints > 1);
+  } catch (e) {}
+
   /* Verified Public-Domain Wikimedia Commons Renaissance & Pre-Modern Catholic Artworks
-     Served via Special:FilePath?width=1920 for crisp high-res display without 30MB raw transfers. */
+     Uses 1280px on touch/mobile devices to protect iOS WebKit memory and 1920px on desktop. */
   function wm(file) {
-    return "https://commons.wikimedia.org/wiki/Special:FilePath/" + file + "?width=1920";
+    var w = coarseDevice ? 1280 : 1920;
+    return "https://commons.wikimedia.org/wiki/Special:FilePath/" + file + "?width=" + w;
   }
 
   var PLATES = {
@@ -607,13 +607,13 @@
         "background:color-mix(in srgb,var(--rubric,#a11a1e) 86%,transparent)!important;color:#fbf7ed!important;border-color:var(--rubric,#a11a1e);" +
       "}" +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .vol.planned{" +
-        "background-color:color-mix(in srgb,var(--panel,#fbf7ed) 40%,transparent)!important;" +
+        "background-color:color-mix(in srgb,var(--panel,#fbf7ed) 58%,transparent)!important;" +
         "backdrop-filter:blur(var(--lg-blur)) saturate(135%);-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(135%);" +
         "border-radius:8px;" +
       "}" +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .chl-stage{" +
-        "background-color:color-mix(in srgb,var(--panel,#fbf7ed) 48%,transparent)!important;" +
-        "backdrop-filter:blur(var(--lg-blur)) saturate(140%);-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(140%);" +
+        "background-color:color-mix(in srgb,var(--panel,#fbf7ed) 64%,transparent)!important;" +
+        "backdrop-filter:blur(12px) saturate(140%);-webkit-backdrop-filter:blur(12px) saturate(140%);" +
         "border-radius:8px;" +
       "}" +
 
@@ -653,7 +653,7 @@
       "#desk .vol:not(.planned).cx-card-link{cursor:pointer;-webkit-tap-highlight-color:transparent}" +
       "#desk .vol:not(.planned).cx-card-link:focus-visible{outline:2px solid var(--rubric,#a11a1e)!important;outline-offset:3px!important}" +
 
-      /* 1. Operate & Dashboard Modular Housing Units (translucent frosted lenses revealing blurred painting) */
+      /* 1. Operate & Dashboard Modular Housing Units */
       ":root:not([data-glass=\"off\"]) .vol:not(.planned)," +
       ":root:not([data-glass=\"off\"]) .rf-card," +
       ":root:not([data-glass=\"off\"]) .cx-unit," +
@@ -688,7 +688,7 @@
         "}" +
       "}" +
 
-      /* 2. Read-Mode Entry Boxes (gently frosted glass keeping Latin/English prose sharp & continuous) */
+      /* 2. Read-Mode Entry Boxes */
       ":root:not([data-glass=\"off\"]) .entry," +
       ":root:not([data-glass=\"off\"]) .k-entry{" +
         "background-color:var(--lg-surface-read)!important;" +
@@ -703,7 +703,7 @@
         "border-radius:6px;" +
       "}" +
 
-      /* 3. Floating Functional Layer (Apple HIG Liquid Glass home: docks, popovers, sticky headers) */
+      /* 3. Floating Functional Layer */
       ":root:not([data-glass=\"off\"]) .cursus-fab-popover," +
       ":root:not([data-glass=\"off\"]) .cursus-fab-menu:not([aria-expanded=\"true\"])," +
       ":root:not([data-glass=\"off\"]) .cursus-fab-sec:not([aria-expanded=\"true\"])," +
@@ -749,6 +749,29 @@
       ":root[data-glass=\"subtle\"] .entry," +
       ":root[data-glass=\"subtle\"] .k-entry{" +
         "background-image:linear-gradient(168deg,var(--lg-top-sheen) 0%,transparent 28%);" +
+      "}" +
+
+      /* Mobile / iOS Safari GPU & memory guard: prevent WebKit tab-crash loops under glass/art */
+      "@media (pointer:coarse){" +
+        ":root:not([data-glass=\"off\"]) .vol:not(.planned)," +
+        ":root:not([data-glass=\"off\"]) .rf-card," +
+        ":root:not([data-glass=\"off\"]) .cx-unit," +
+        ":root:not([data-glass=\"off\"]) .k-unit," +
+        ":root:not([data-glass=\"off\"]) .entry," +
+        ":root:not([data-glass=\"off\"]) .k-entry," +
+        ":root:not([data-glass=\"off\"]) .desk-head," +
+        ":root:not([data-glass=\"off\"]) .aids-head," +
+        ":root:not([data-glass=\"off\"]) header.k-top," +
+        ":root:not([data-glass=\"off\"]) header.top," +
+        ":root:not([data-glass=\"off\"]) .k-controls," +
+        ":root:not([data-glass=\"off\"]) .controls," +
+        ":root:not([data-glass=\"off\"]) .foot," +
+        ":root:not([data-glass=\"off\"]) .legend," +
+        ":root:not([data-glass=\"off\"]) .dtabs button{" +
+          "backdrop-filter:none!important;-webkit-backdrop-filter:none!important;" +
+          "background-color:color-mix(in srgb,var(--panel,#fbf7ed) 86%,transparent)!important;" +
+        "}" +
+        "#cx-art-stage .cx-art-light{animation:none!important;opacity:.32}" +
       "}" +
 
       "@media (prefers-reduced-transparency:reduce){" +
@@ -898,6 +921,7 @@
     var idx = 0;
     var timer = null;
     var userPaused = false;
+    var SLIDE_MS = deckName === "desk" ? 13500 : 18000;
     var activeAnim = null;
 
     var pill = document.getElementById("cx-art-pill");
@@ -970,6 +994,7 @@
     }
 
     function preloadIndex(nextIdx) {
+      if (coarseDevice) return;
       var p = deck[nextIdx];
       if (!p) return;
       var pre = new Image();
@@ -991,7 +1016,7 @@
         if (activeAnim) { try { activeAnim.cancel(); } catch (e) {} activeAnim = null; }
 
         var aMode = document.documentElement.getAttribute("data-art");
-        if (typeof inImg.animate === "function" && aMode !== "static" && !isMotionReduced()) {
+        if (!coarseDevice && typeof inImg.animate === "function" && aMode !== "static" && !isMotionReduced()) {
           activeAnim = inImg.animate([
             { transform: plate.from || "translate3d(-1%, 0, 0) scale(1.08)" },
             { transform: plate.to || "translate3d(1%, 0, 0) scale(1.16)" }
@@ -1013,7 +1038,7 @@
 
       inImg.onload = function () {
         inImg.onload = null;
-        if (typeof inImg.decode === "function") {
+        if (!coarseDevice && typeof inImg.decode === "function") {
           inImg.decode().then(commitLayer, commitLayer);
         } else {
           commitLayer();
@@ -1236,7 +1261,7 @@
         '</span>';
       goTopBtn.addEventListener("click", function () {
         closeTopPop();
-        window.scrollTo({ top: 0, behavior: isMotionReduced() ? "auto" : "smooth" });
+        window.scrollTo({ top: 0, behavior: (isMotionReduced() || coarseDevice) ? "auto" : "smooth" });
       });
       topPop.appendChild(goTopBtn);
     }
@@ -1244,7 +1269,6 @@
     topBtn.setAttribute("aria-controls", "cx-top-pop");
     topBtn.setAttribute("aria-expanded", "false");
 
-    /* Capture click on #desk-fab-top inside Logica & Philosophia Naturalis to show the quick-jump menu */
     topBtn.addEventListener("click", function (ev) {
       var roomId = activeTrackerRoom();
       if (!roomId) {
@@ -1278,7 +1302,6 @@
       if (ev.key === "Escape") closeTopPop();
     });
 
-    /* Receive live In-Progress metadata & smooth-scroll coordinates from embedded trackers */
     window.addEventListener("message", function (ev) {
       var m = ev && ev.data;
       if (!m || m.__cursus !== 1) return;
@@ -1291,7 +1314,7 @@
         var f = activeTrackerFrame();
         var fTop = f ? (f.getBoundingClientRect().top + window.scrollY) : 0;
         var target = Math.max(0, Math.round(fTop + m.y - 24));
-        window.scrollTo({ top: target, behavior: isMotionReduced() ? "auto" : "smooth" });
+        window.scrollTo({ top: target, behavior: (isReducedMotion() || coarseDevice) ? "auto" : "smooth" });
       }
     });
   }
