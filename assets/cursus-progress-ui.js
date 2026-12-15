@@ -5,6 +5,9 @@
    2. Transforms Natural Philosophy's main class progress (#list inside #v-track)
       into Logica's collapsible article/section cards with summary counts,
       full-width segmented progress bar, and bulk status/skip controls.
+   3. Apple HIG & Impeccable craft pass: 44px coarse-pointer hit targets,
+      :focus-visible rings, prefers-reduced-motion support, dynamic aria-labels,
+      scoped MutationObserver, tighter UX copy, and inline Undo toast for bulk edits.
    Only touches the main class progress; leaves Study Guide and all other tabs intact. */
 (function(){
   "use strict";
@@ -14,6 +17,7 @@
   var isNat=!!document.getElementById("v-track");
   var openSecs=new Set();
   var busy=false;
+  var undoTimer=null;
 
   function readSavedState(){
     var key=isNat ? "hugon-natphil-v1" : "hugon-logica-merged-v1";
@@ -30,19 +34,20 @@
     s.textContent=
       ":root,:root[data-theme=\"light\"]{--rev2:#2b633c;--rev2-bg:#dceadd}" +
       ":root[data-theme=\"dark\"]{--rev2:#6eb884;--rev2-bg:#172e1e}" +
-      /* Green styling for the new "Reviewed" (rev2) option in both trackers */
+      /* Green styling for the "Reviewed" (rev2) option in both trackers */
       ".entry.s-b-rev2,.cx-entry-rev2{border-left:5px solid var(--rev2)!important}" +
       ".log button.s-rev2{background-color:var(--rev2)!important}" +
       ".cx-legend-rev2{display:inline-flex;align-items:center;gap:4px}" +
       ".cx-legend-rev2 i{display:inline-block;width:12px;height:12px;border-radius:2px;background:var(--rev2);border:1px solid var(--line)}" +
       /* Logica-style collapsible article/section cards for Natural Philosophy #list */
       ".cx-unit{background:var(--panel);border:1px solid var(--rubric-soft);border-radius:3px;margin:10px 0;overflow:hidden;transition:border-color .2s ease}" +
-      ".cx-unit:hover{border-color:var(--rubric)}" +
-      ".cx-uhead{width:100%;display:block;text-align:left;background:transparent;border:0;padding:12px 15px 10px;cursor:pointer;color:inherit}" +
+      "@media (hover:hover){.cx-unit:hover{border-color:var(--rubric)}}" +
+      ".cx-uhead{width:100%;display:block;text-align:left;background:transparent;border:0;padding:12px 15px 10px;cursor:pointer;color:inherit;min-height:44px}" +
+      ".cx-uhead:focus-visible,.cx-ubulk select:focus-visible,.cx-ubulk button:focus-visible,.cx-undo-btn:focus-visible{outline:2px solid var(--rubric);outline-offset:2px}" +
       ".cx-utop{display:flex;align-items:baseline;justify-content:space-between;gap:12px}" +
       ".cx-utitle{font-family:var(--serif);font-size:1.18rem;font-weight:600;line-height:1.25;color:var(--ink);margin:0}" +
       ".cx-utog{flex:none;font-family:var(--sans);font-size:.8rem;color:var(--mute);font-weight:500}" +
-      ".cx-umeta{font-family:var(--sans);font-size:.78rem;color:var(--mute);margin:3px 0 9px;line-height:1.35}" +
+      ".cx-umeta{font-family:var(--sans);font-size:max(12px,.78rem);color:var(--mute);margin:3px 0 9px;line-height:1.35}" +
       ".cx-ubar{height:4px;border-radius:2px;background:var(--line);overflow:hidden;display:flex;width:100%}" +
       ".cx-ubar span{display:block;height:100%;transition:width .25s ease}" +
       ".cx-seg-done{background:var(--master)}" +
@@ -52,10 +57,50 @@
       ".cx-ubody{padding:4px 14px 14px;border-top:1px solid var(--line)}" +
       ".cx-ubody[hidden]{display:none}" +
       ".cx-ubulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 10px;font-family:var(--sans);font-size:.84rem;color:var(--mute)}" +
-      ".cx-ubulk select{padding:5px 8px;border:1px solid var(--line);border-radius:2px;background:var(--bg);color:var(--ink);font-size:.82rem}" +
-      ".cx-ubulk button{padding:5px 10px;border:1px solid var(--line);border-radius:2px;background:var(--tint);color:var(--ink);font-size:.82rem;cursor:pointer}" +
-      ".cx-ubulk button:hover{border-color:var(--rubric);color:var(--rubric);background:var(--rubric-bg)}";
+      ".cx-ubulk select{min-height:32px;padding:5px 8px;border:1px solid var(--line);border-radius:2px;background:var(--bg);color:var(--ink);font-size:.84rem}" +
+      ".cx-ubulk button{min-height:32px;padding:5px 12px;border:1px solid var(--line);border-radius:2px;background:var(--tint);color:var(--ink);font-size:.84rem;cursor:pointer}" +
+      "@media (hover:hover){.cx-ubulk button:hover{border-color:var(--rubric);color:var(--rubric);background:var(--rubric-bg)}}" +
+      "@media (pointer:coarse){" +
+        ".cx-ubulk select,.cx-ubulk button{min-height:44px;font-size:16px;padding:8px 12px;touch-action:manipulation}" +
+      "}" +
+      /* Inline Undo toast for reversible bulk status/skip actions */
+      "#cx-undo-toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9980;display:inline-flex;align-items:center;gap:12px;padding:10px 14px;background:var(--panel);color:var(--ink);border:1.5px solid var(--rubric);border-radius:4px;box-shadow:0 8px 24px rgba(0,0,0,.22);font-family:var(--sans);font-size:.86rem;max-width:calc(100vw - 28px)}" +
+      "#cx-undo-toast[hidden]{display:none}" +
+      ".cx-undo-btn{min-height:30px;padding:4px 10px;border:1px solid var(--rubric);border-radius:2px;background:var(--rubric);color:#fbf7ed;font-family:var(--sans);font-size:.82rem;font-weight:600;cursor:pointer}" +
+      "@media (pointer:coarse){.cx-undo-btn{min-height:44px;padding:8px 14px}}" +
+      "@media (prefers-reduced-motion:reduce){.cx-unit,.cx-ubar span{transition:none!important}}";
     (document.head||document.documentElement).appendChild(s);
+  }
+
+  function showUndoToast(message, restoreFn){
+    var toast=document.getElementById("cx-undo-toast");
+    if(!toast){
+      toast=document.createElement("div");
+      toast.id="cx-undo-toast";
+      toast.setAttribute("role", "status");
+      toast.setAttribute("aria-live", "polite");
+      document.body.appendChild(toast);
+    }
+    toast.innerHTML="";
+    var msg=document.createElement("span");
+    msg.textContent=message;
+    var btn=document.createElement("button");
+    btn.type="button";
+    btn.className="cx-undo-btn";
+    btn.textContent="Undo";
+    btn.addEventListener("click", function(){
+      if(undoTimer){ clearTimeout(undoTimer); undoTimer=null; }
+      toast.hidden=true;
+      restoreFn();
+    });
+    toast.appendChild(msg);
+    toast.appendChild(btn);
+    toast.hidden=false;
+    if(undoTimer) clearTimeout(undoTimer);
+    undoTimer=setTimeout(function(){
+      toast.hidden=true;
+      undoTimer=null;
+    }, 6500);
   }
 
   /* 1. Enhance status dropdowns in BOTH Logica & Natural Philosophy (skip Study Guide selects) */
@@ -117,7 +162,6 @@
       if(r2>0 && txt.indexOf("reviewed")<0) txt=txt.replace(/done in class or mastered/i, "done in class or mastered, "+r2+" reviewed");
       if(cnt.textContent!==txt) cnt.textContent=txt;
     }
-    /* In Logica, relabel unit summary lines ("6 reviewed" -> "6 done in class") */
     if(!isNat){
       var metas=document.querySelectorAll(".k-umeta, .umeta, .u-meta, .sec-meta, .unit-meta, p, span, small");
       for(var j=0;j<metas.length;j++){
@@ -214,7 +258,7 @@
       head.innerHTML=
         '<div class="cx-utop"><span class="cx-utitle"></span><span class="cx-utog">'+(isOpen?"Close":"Open")+'</span></div>' +
         '<div class="cx-umeta"></div>' +
-        '<div class="cx-ubar" role="img" aria-label="Section progress">' +
+        '<div class="cx-ubar" role="img">' +
           '<span class="cx-seg-done" style="width:'+pct(c.done)+'"></span>' +
           '<span class="cx-seg-rev2" style="width:'+pct(c.rev2)+'"></span>' +
           '<span class="cx-seg-rev" style="width:'+pct(c.rev)+'"></span>' +
@@ -224,6 +268,8 @@
       var metaEl=head.querySelector(".cx-umeta");
       metaEl.dataset.base=baseMeta;
       metaEl.textContent=metaText;
+      var ubar=head.querySelector(".cx-ubar");
+      if(ubar) ubar.setAttribute("aria-label", "Section progress: "+metaText);
 
       var body=document.createElement("div");
       body.className="cx-ubody";
@@ -232,36 +278,57 @@
       var bulk=document.createElement("div");
       bulk.className="cx-ubulk";
       bulk.innerHTML=
-        '<span>Set every entry here to</span>' +
+        '<span>Set All Entries</span>' +
         '<select class="cx-bulk-st" aria-label="Set every entry in this section">' +
-          '<option value="__none">…</option>' +
+          '<option value="__none">Choose status…</option>' +
           '<option value="">Not started</option>' +
           '<option value="prog">In progress</option>' +
           '<option value="rev">Done in Class</option>' +
           '<option value="rev2">Reviewed</option>' +
           '<option value="done">Mastered</option>' +
         '</select>' +
-        '<button type="button" class="cx-bulk-sk">Mark all skipped in class</button>';
+        '<button type="button" class="cx-bulk-sk">Skip All in Class</button>';
 
       bulk.querySelector(".cx-bulk-st").addEventListener("change", function(ev){
         var val=ev.target.value;
         if(val==="__none") return;
         ev.target.value="__none";
         openSecs.add(g.id);
+        var prev=[];
         body.querySelectorAll("select.status[data-st]").forEach(function(sel){
           if(sel.value!==val){
+            prev.push({sel: sel, val: sel.value});
             sel.value=val;
             sel.dispatchEvent(new Event("change", {bubbles:true}));
           }
         });
+        if(prev.length){
+          showUndoToast("Updated "+prev.length+(prev.length===1?" entry":" entries")+" in "+g.title, function(){
+            prev.forEach(function(item){
+              item.sel.value=item.val;
+              item.sel.dispatchEvent(new Event("change", {bubbles:true}));
+            });
+            setTimeout(refreshUnitBars, 20);
+          });
+        }
         setTimeout(refreshUnitBars, 20);
       });
 
       bulk.querySelector(".cx-bulk-sk").addEventListener("click", function(){
         openSecs.add(g.id);
+        var toggled=[];
         body.querySelectorAll("button.skipbtn[data-sk]").forEach(function(b){
-          if(b.getAttribute("aria-pressed")!=="true") b.click();
+          if(b.getAttribute("aria-pressed")!=="true"){
+            toggled.push(b);
+            b.click();
+          }
         });
+        if(toggled.length){
+          showUndoToast("Marked "+toggled.length+(toggled.length===1?" entry":" entries")+" skipped in class", function(){
+            toggled.forEach(function(b){ b.click(); });
+            setTimeout(refreshUnitBars, 20);
+          });
+        }
         setTimeout(refreshUnitBars, 20);
       });
 
@@ -308,10 +375,13 @@
       var sr=card.querySelector(".cx-seg-rev"); if(sr) sr.style.width=pct(c.rev);
       var sp=card.querySelector(".cx-seg-prog"); if(sp) sp.style.width=pct(c.prog);
       var meta=card.querySelector(".cx-umeta");
+      var ubar=card.querySelector(".cx-ubar");
       if(meta){
         var base=meta.dataset.base || meta.textContent;
         var cntStr=formatSecCounts(c);
-        meta.textContent=cntStr ? (base+" · "+cntStr) : base;
+        var full=cntStr ? (base+" · "+cntStr) : base;
+        meta.textContent=full;
+        if(ubar) ubar.setAttribute("aria-label", "Section progress: "+full);
       }
     });
   }
@@ -352,11 +422,12 @@
     addCSS();
     runAll();
     if(typeof MutationObserver!=="undefined"){
+      var target=document.getElementById("list") || document.getElementById("v-track") || document.querySelector("main") || document.body;
       var moT=null;
       new MutationObserver(function(){
         if(busy || moT) return;
         moT=setTimeout(function(){ moT=null; runAll(); }, 40);
-      }).observe(document.body, {childList:true, subtree:true});
+      }).observe(target, {childList:true, subtree:true});
     }
   }
 
