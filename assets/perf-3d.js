@@ -1,153 +1,44 @@
-/* Cursus 3D Predictive FOV Streaming, Dynamic Resolution Scaling (DRS) & Liturgical Theme
+/* Cursus 3D performance guard + Apple HIG ergonomics + Liturgical Theme
    (Cosmos Model & Ship Preview):
-   1. Predictive FOV Frustum Culling (Cosmos): builds a velocity-expanded look-ahead frustum
-      (wide FOV + camera motion lead) each frame so objects entering your view are already
-      ready ahead of perspective change while off-frustum groups skip draw calls completely.
-   2. Dynamic Resolution Scaling (DRS): drops WebGL pixelRatio to 0.85x during fast camera
-      motion / scrolling so frame times stay locked under 16ms, then steps cleanly back up
-      to sharp 1.25x (desktop) / 1.0x (mobile) 180ms after motion settles.
-   3. Predictive Viewport Streaming (Ship Preview): pauses off-screen cards, biases look-ahead
-      in scroll direction, unblocks wheel/touch scrolling, and disables backdrop-filter blur.
-   4. Disables multi-pass shadow maps, pauses hidden 3D iframes completely, and applies the
-      full Cursus Rubricated Liturgical Printing typography & Light/Dark color palette. */
+   1. Fixes [P0-2] regressions from COSMOS_LAG_AND_UX_REVIEW.txt:
+      - Removes the 2.5s Box3.setFromObject(trafficGroup) freeze inside render().
+      - Removes the MSAA-reallocating DRS setPixelRatio flap during motion/scroll.
+      - Removes the single-flag skipNext rAF wrapper that desynced multi-loop frames.
+   2. Caps DPR cleanly (<= 1.5 desktop / <= 1.25 mobile), disables multi-pass WebGL
+      shadow maps, and pauses all rAF loops cleanly when hidden/inactive.
+   3. Unblocks vertical scrolling over Ship Preview cards, eliminates backdrop-filter
+      blur over live WebGL canvases, and applies Apple HIG touch/focus/motion floors
+      alongside the full Cursus Rubricated Liturgical Printing palette. */
 (function(){
   "use strict";
   if(window.__cursusPerf3D) return;
   window.__cursusPerf3D=true;
 
   var IS_MOBILE=/iPad|iPhone|iPod|Android/i.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
-  var SHARP_DPR=Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.0 : 1.25);
-  var MOTION_DPR=IS_MOBILE ? 0.75 : 0.85;
+  var MAX_DPR=Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.25 : 1.5);
 
-  /* 1. Clamp window.devicePixelRatio early */
+  /* 1. Clamp window.devicePixelRatio early (covers ES module & UMD Three.js) */
   try{
     Object.defineProperty(window, "devicePixelRatio", {
       configurable: true,
-      get: function(){ return SHARP_DPR; }
+      get: function(){ return MAX_DPR; }
     });
   }catch(e){}
 
-  /* Shared motion / DRS tracker */
-  var inMotion=false, motionTimer=null, activeRenderers=[];
-  function markMotion(){
-    if(!inMotion){
-      inMotion=true;
-      for(var i=0;i<activeRenderers.length;i++){
-        var r=activeRenderers[i];
-        if(r && r.__cxOrigPR) r.__cxOrigPR.call(r, MOTION_DPR);
-      }
-    }
-    if(motionTimer) clearTimeout(motionTimer);
-    motionTimer=setTimeout(function(){
-      inMotion=false;
-      motionTimer=null;
-      for(var i=0;i<activeRenderers.length;i++){
-        var r=activeRenderers[i];
-        if(r && r.__cxOrigPR) r.__cxOrigPR.call(r, SHARP_DPR);
-      }
-    }, 180);
-  }
-
-  ["wheel","touchmove"].forEach(function(evName){
-    window.addEventListener(evName, markMotion, {capture:true, passive:true});
-  });
-  window.addEventListener("pointermove", function(ev){
-    if(ev.buttons) markMotion();
-  }, {capture:true, passive:true});
-  window.addEventListener("scroll", markMotion, {capture:true, passive:true});
-
-  /* 2. Patch Three.js WebGLRenderer: Predictive FOV Frustum Culling + DRS + no shadow-map lag */
+  /* 2. Patch Three.js WebGLRenderer: stable capped DPR + disable multi-pass shadow maps */
   function patchThree(T){
     if(!T || !T.WebGLRenderer || !T.WebGLRenderer.prototype || T.WebGLRenderer.prototype.__cxPatched) return;
     var proto=T.WebGLRenderer.prototype;
     var origPR=proto.setPixelRatio;
     proto.setPixelRatio=function(r){
-      this.__cxOrigPR=origPR;
-      if(activeRenderers.indexOf(this)<0) activeRenderers.push(this);
-      return origPR.call(this, Math.min(r || 1, inMotion ? MOTION_DPR : SHARP_DPR));
+      return origPR.call(this, Math.min(r || 1, MAX_DPR));
     };
-
-    /* Predictive frustum & look-ahead state for Cosmos (large multi-group scene) */
-    var frustum=new T.Frustum();
-    var projMat=new T.Matrix4();
-    var lookCam=new T.PerspectiveCamera();
-    var prevPos=new T.Vector3();
-    var velVec=new T.Vector3();
-    var tmpSphere=new T.Sphere();
-    var hasPrev=false;
-    var sphereCache=new WeakMap();
-
-    function getApproxSphere(obj){
-      var cached=sphereCache.get(obj);
-      if(cached && (performance.now()-cached.t)<2500) return cached.s;
-      try{
-        var box=new T.Box3().setFromObject(obj);
-        if(box.isEmpty()) return null;
-        var sp=new T.Sphere();
-        box.getBoundingSphere(sp);
-        /* Pad radius slightly so wide rings/orbits pop in well before entering the viewport */
-        sp.radius=Math.max(sp.radius*1.25, 0.5);
-        sphereCache.set(obj, {s:sp, t:performance.now()});
-        return sp;
-      }catch(e){ return null; }
-    }
-
     var origRender=proto.render;
     proto.render=function(scene, camera){
-      if(!this.__cxOrigPR){
-        this.__cxOrigPR=origPR;
-        if(activeRenderers.indexOf(this)<0) activeRenderers.push(this);
-      }
       if(this.shadowMap && this.shadowMap.enabled){
         this.shadowMap.enabled=false;
       }
-
-      /* Predictive FOV culling on large multi-object scenes (Cosmos Model) */
-      var hiddenDuringPass=[];
-      var isLargeScene=!!(scene && scene.children && scene.children.length>18 && camera && camera.isPerspectiveCamera && !document.getElementById("showcase-main"));
-      if(isLargeScene){
-        camera.updateMatrixWorld();
-        if(hasPrev){
-          velVec.subVectors(camera.position, prevPos);
-          if(velVec.lengthSq()>0.0004) markMotion();
-        }
-        prevPos.copy(camera.position);
-        hasPrev=true;
-
-        /* Build a look-ahead camera: 1.32x wider FOV + shifted slightly along camera velocity
-           so objects ahead of the user's movement are already rendered before entering view */
-        lookCam.copy(camera);
-        lookCam.fov=Math.min(135, (camera.fov||50)*1.32);
-        lookCam.position.addScaledVector(velVec, 3.0);
-        lookCam.updateProjectionMatrix();
-        lookCam.updateMatrixWorld();
-        projMat.multiplyMatrices(lookCam.projectionMatrix, lookCam.matrixWorldInverse);
-        frustum.setFromProjectionMatrix(projMat);
-
-        var kids=scene.children;
-        for(var i=0;i<kids.length;i++){
-          var ch=kids[i];
-          if(!ch.visible || ch.isLight || ch.isPoints || ch.isCamera) continue;
-          if(ch.userData && ch.userData.alwaysVisible) continue;
-          var sp=getApproxSphere(ch);
-          if(!sp) continue;
-          /* Keep very large background domes/starfields visible */
-          if(sp.radius>120) continue;
-          tmpSphere.copy(sp);
-          if(!frustum.intersectsSphere(tmpSphere)){
-            ch.visible=false;
-            hiddenDuringPass.push(ch);
-          }
-        }
-      }
-
-      try{
-        return origRender.call(this, scene, camera);
-      } finally {
-        for(var j=0;j<hiddenDuringPass.length;j++){
-          hiddenDuringPass[j].visible=true;
-        }
-      }
+      return origRender.call(this, scene, camera);
     };
     proto.__cxPatched=true;
   }
@@ -155,43 +46,43 @@
   if(window.THREE){
     patchThree(window.THREE);
   } else {
-    var _T;
+    var _threeVal;
     try{
       Object.defineProperty(window, "THREE", {
         configurable: true,
-        enumerable: true,
-        get: function(){ return _T; },
-        set: function(v){ _T=v; patchThree(v); }
+        get: function(){ return _threeVal; },
+        set: function(v){ _threeVal=v; patchThree(v); }
       });
     }catch(e){}
   }
 
-  /* 3. Pause rAF when hidden or actively scrolling an overlay UI panel; adaptive frame pacing */
+  /* 3. Pause all rAF loops cleanly when hidden/inactive or scrolling an overlay drawer
+        (no global skipNext desync) */
   var origRAF=window.requestAnimationFrame.bind(window);
   var origCAF=window.cancelAnimationFrame.bind(window);
   var active=true, panelScrolling=false, scrollTimer=null;
   var nextFakeId=1, parked={}, parkedOrder=[];
-  var skipNext=false;
 
   function checkVisible(){
     if(document.hidden || panelScrolling) return false;
     try{
       var fe=window.frameElement;
       if(fe){
-        if(fe.hidden || fe.style.display==="none") return false;
-        var rm=fe.closest && fe.closest("#room");
-        if(rm && (rm.hidden || rm.style.display==="none")) return false;
+        if(fe.hidden) return false;
+        var st=window.getComputedStyle(fe);
+        if(st && (st.display==="none" || st.visibility==="hidden")) return false;
       }
     }catch(e){}
     return active;
   }
 
   function flushParked(){
-    if(!checkVisible() || !parkedOrder.length) return;
-    var list=parkedOrder.splice(0, parkedOrder.length);
-    for(var i=0;i<list.length;i++){
-      var id=list[i], cb=parked[id];
-      if(cb){ delete parked[id]; origRAF(cb); }
+    if(!checkVisible()) return;
+    var ids=parkedOrder.splice(0);
+    for(var i=0;i<ids.length;i++){
+      var id=ids[i], cb=parked[id];
+      delete parked[id];
+      if(cb) origRAF(cb);
     }
   }
 
@@ -209,20 +100,12 @@
         parkedOrder.push(fid);
         return;
       }
-      if(skipNext){
-        skipNext=false;
-        origRAF(cb);
-        return;
-      }
-      var t0=performance.now();
       cb(ts);
-      var dt=performance.now()-t0;
-      if(dt>20) skipNext=true;
     });
   };
   window.cancelAnimationFrame=function(id){
     if(id<0){ delete parked[id]; return; }
-    return origCAF(id);
+    origCAF(id);
   };
 
   window.addEventListener("message", function(ev){
@@ -234,7 +117,7 @@
   document.addEventListener("visibilitychange", function(){
     if(!document.hidden) flushParked();
   });
-  window.addEventListener("resize", function(){
+  window.addEventListener("focus", function(){
     if(checkVisible()) flushParked();
   });
 
@@ -258,12 +141,20 @@
     ev.stopImmediatePropagation();
   }, { capture: true, passive: true });
 
-  /* 4. Sync Light / Dark theme + apply Cursus typography & Rubricated Liturgical palette */
+  /* 4. Sync Light / Dark theme + apply Cursus typography, Rubricated Liturgical palette,
+        and Apple HIG accessibility / touch ergonomics */
   function applyThemeAttr(t){
     document.documentElement.setAttribute("data-theme", t==="dark" ? "dark" : "light");
   }
   try{
-    applyThemeAttr(localStorage.getItem("cursus-theme")==="dark" ? "dark" : "light");
+    var savedTheme=localStorage.getItem("cursus-theme");
+    if(savedTheme==="dark" || savedTheme==="light"){
+      applyThemeAttr(savedTheme);
+    } else if(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches){
+      applyThemeAttr("dark");
+    } else {
+      applyThemeAttr("light");
+    }
   }catch(e){ applyThemeAttr("light"); }
 
   function ensureFonts(){
@@ -335,7 +226,18 @@
       "body{font-family:var(--serif)!important;color:var(--ink)!important}" +
       "h1{font-family:var(--fraktur)!important;font-weight:400!important;letter-spacing:.01em!important;color:var(--ink)!important}" +
       "h2,h3,h4{font-family:var(--serif)!important;color:var(--rubric)!important;font-weight:600!important}" +
-      "button,input,select,textarea{font-family:var(--sans)!important}";
+      "button,input,select,textarea{font-family:var(--sans)!important}" +
+      /* Apple HIG focus rings, safe-area & coarse-pointer ergonomics */
+      "button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--rubric)!important;outline-offset:2px!important}" +
+      ".app-shell{transition:none!important}" +
+      ".sidebar-tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}" +
+      "@media (pointer:coarse){" +
+        "button:not(.cursus-fab-btn):not(.cursus-fab-pop-item),select{min-height:44px!important;touch-action:manipulation}" +
+        "input[type=\"search\"],input[type=\"text\"],select,textarea{font-size:16px!important}" +
+      "}" +
+      "@media (prefers-reduced-motion:reduce){" +
+        "*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}" +
+      "}";
 
     if(!isShips){
       css+=
@@ -357,7 +259,7 @@
           "color:var(--ink)!important;font-family:var(--serif);" +
         "}" +
         ".cx-liturgical-panel small,.cx-liturgical-panel [class*=\"mute\"],.cx-liturgical-panel [class*=\"sub\"],.cx-liturgical-panel [class*=\"meta\"]{" +
-          "color:var(--mute)!important;font-family:var(--sans)!important;" +
+          "color:var(--mute)!important;font-family:var(--sans)!important;font-size:max(11px,0.75rem);" +
         "}" +
         ".cx-liturgical-panel a{color:var(--rubric)!important}" +
         ".cx-liturgical-panel hr{border-color:var(--line)!important}" +
@@ -367,9 +269,9 @@
           "font-family:var(--sans)!important;box-shadow:none!important;" +
           "transition:background-color .16s ease,color .16s ease,border-color .16s ease!important;" +
         "}" +
-        "button:not(.cursus-fab-btn):not(.cursus-fab-pop-item):hover{" +
+        "@media (hover:hover){button:not(.cursus-fab-btn):not(.cursus-fab-pop-item):hover{" +
           "background:var(--rubric-bg)!important;color:var(--rubric)!important;border-color:var(--rubric)!important;" +
-        "}" +
+        "}}" +
         "button:not(.cursus-fab-btn):not(.cursus-fab-pop-item):is(.active,.is-active,.on,.selected,[aria-pressed=\"true\"],[aria-selected=\"true\"]){" +
           "background:var(--rubric)!important;color:#fbf7ed!important;border-color:var(--rubric)!important;" +
         "}" +
@@ -394,17 +296,17 @@
         ".section-head h2{font-family:var(--serif)!important;font-size:1.3rem!important;color:var(--rubric)!important;font-variant:small-caps;letter-spacing:.04em}" +
         ".section-head span{font-family:var(--sans)!important;color:var(--mute)!important}" +
         ".card{background:var(--panel)!important;border:1px solid var(--rubric-soft)!important;border-radius:2px!important;box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 4px var(--line)!important}" +
-        ".card:hover{border-color:var(--rubric)!important;box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 4px var(--rubric-soft),0 8px 22px rgba(34,25,15,.12)!important}" +
-        ":root[data-theme=\"dark\"] .card:hover{box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 4px var(--rubric-soft),0 10px 26px rgba(0,0,0,.5)!important}" +
+        "@media (hover:hover){.card:hover{border-color:var(--rubric)!important;box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 4px var(--rubric-soft),0 8px 22px rgba(34,25,15,.12)!important}}" +
+        "@media (hover:hover){:root[data-theme=\"dark\"] .card:hover{box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 4px var(--rubric-soft),0 10px 26px rgba(0,0,0,.5)!important}}" +
         ".viewport{background:radial-gradient(circle at 50% 45%,#231b14 0%,#130e0a 82%)!important;border-bottom:1px solid var(--line)!important}" +
         ".card-title{font-family:var(--serif)!important;font-size:1.12rem!important;font-weight:600!important;color:var(--ink)!important}" +
-        ".card-cat{font-family:var(--serif)!important;font-variant:small-caps!important;letter-spacing:.08em!important;color:var(--gilt)!important}" +
-        ".card-desc{font-family:var(--serif)!important;font-size:.94rem!important;line-height:1.45!important;color:var(--mute)!important}" +
+        ".card-cat{font-family:var(--serif)!important;font-variant:small-caps!important;letter-spacing:.08em!important;color:var(--gilt)!important;font-size:max(11px,0.72rem)!important}" +
+        ".card-desc{font-family:var(--serif)!important;font-size:.94rem!important;line-height:1.48!important;color:var(--mute)!important}" +
         ".scale-bar-wrap{font-family:var(--sans)!important;color:var(--mute)!important}" +
         ".scale-track{background:var(--track)!important;border:1px solid var(--line)!important;height:6px!important;border-radius:2px!important}" +
         ".scale-fill{background:linear-gradient(90deg,var(--rubric),var(--gilt))!important;border-radius:1px!important}" +
         ".tab-btn{background:var(--tint)!important;color:var(--ink)!important;border:1px solid var(--rubric-soft)!important;border-radius:2px!important;font-family:var(--serif)!important;font-variant:small-caps!important;letter-spacing:.04em!important;font-size:.88rem!important}" +
-        ".tab-btn:hover{background:var(--rubric-bg)!important;color:var(--rubric)!important;border-color:var(--rubric)!important}" +
+        "@media (hover:hover){.tab-btn:hover{background:var(--rubric-bg)!important;color:var(--rubric)!important;border-color:var(--rubric)!important}}" +
         ".tab-btn.is-active{background:var(--rubric)!important;color:#fbf7ed!important;border-color:var(--rubric)!important}" +
         ":root[data-theme=\"dark\"] .tab-btn.is-active{background:#9b1f23!important;border-color:#e05a5d!important;color:#fbf7ed!important}" +
         ".vp-badge{background:var(--panel)!important;color:var(--rubric)!important;border:1px solid var(--rubric-soft)!important;border-radius:2px!important;font-family:var(--sans)!important}";
@@ -419,8 +321,8 @@
         var moTimer=null;
         new MutationObserver(function(){
           if(moTimer) return;
-          moTimer=setTimeout(function(){ moTimer=null; tagCosmosPanels(); }, 180);
-        }).observe(document.body, {childList:true, subtree:true});
+          moTimer=setTimeout(function(){ moTimer=null; tagCosmosPanels(); }, 250);
+        }).observe(document.body, {childList:true, subtree:false});
       }
     }
   }
