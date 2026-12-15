@@ -6,11 +6,10 @@
    - Independent Body Font, Reading Size (90%–120%), Line Height (1.45–1.80), Motion,
      Liquid-Glass Modular Housing ("on" | "subtle" | "off"), and Renaissance Art Backdrop
      ("on" | "static" | "off")—all controllable from the bottom-right Appearance drawer.
-   - Full-bleed, full-viewport public-domain Renaissance & pre-modern art slideshow
-     (12 plates on Dashboard with interactive Prev/Next/Pause pill; tailored decks for Logica,
-     Cosmologia, and Biologia et Psychologia; disabled on live WebGL 3D rooms) with solid
-     backgrounds removed so translucent Liquid-Glass modules and essential frosted headers
-     float gently over the dynamic artwork.
+   - Full-bleed edge-to-edge public-domain Renaissance & pre-modern art slideshow (oversized
+     116% viewport bleed with max-width/height unlocked so zero borders or frames ever appear),
+     visible continuously through translucent, gently blurred Liquid-Glass module buttons and
+     cards across Dashboard, Logica, Cosmologia, and Biologia et Psychologia.
    - Persisted in localStorage["cursus-appearance-v1"]; never touches progress keys or data-theme.
    - Syncs from shell -> iframes via postMessage({ __cursus: 1, op: "appearance", cfg }). */
 (function () {
@@ -55,112 +54,112 @@
       title: "Triumph of St. Thomas Aquinas",
       artist: "Andrea di Bonaiuto (S. Maria Novella, 1365)",
       pos: "50% 42%",
-      from: "translate3d(-1.4%, -0.8%, 0) scale(1.05)",
-      to: "translate3d(1.6%, 1.0%, 0) scale(1.13)"
+      from: "translate3d(-1.4%, -0.8%, 0) scale(1.08)",
+      to: "translate3d(1.6%, 1.0%, 0) scale(1.16)"
     },
     bonaiuto_detail: {
       url: wm("Andrea_di_bonaiuto,_apoteosi_di_san_tommaso_d%27aquino,_10_san_tommaso.jpg"),
       title: "St. Thomas Enthroned (Detail)",
       artist: "Andrea di Bonaiuto (1365)",
       pos: "50% 30%",
-      from: "translate3d(1.2%, 1.2%, 0) scale(1.06)",
-      to: "translate3d(-1.4%, -1.0%, 0) scale(1.14)"
+      from: "translate3d(1.2%, 1.0%, 0) scale(1.08)",
+      to: "translate3d(-1.4%, -1.0%, 0) scale(1.16)"
     },
     lippi_full: {
       url: wm("Carafa_Kapelle;_Triumph_des_Hl_Thomas.JPG"),
       title: "Triumph of St. Thomas over the Heretics",
       artist: "Filippino Lippi (Carafa Chapel, 1489)",
       pos: "50% 38%",
-      from: "translate3d(-1.5%, 0.6%, 0) scale(1.05)",
-      to: "translate3d(1.5%, -0.8%, 0) scale(1.13)"
+      from: "translate3d(-1.4%, 0.6%, 0) scale(1.10)",
+      to: "translate3d(1.4%, -0.8%, 0) scale(1.18)"
     },
     lippi_detail: {
       url: wm("Filippino_Lippi_-_Triumph_of_St_Thomas_Aquinas_over_the_Heretics_(detail)_-_WGA13118.jpg"),
       title: "Dialectica & Philosophia (Detail)",
       artist: "Filippino Lippi (1489–1491)",
       pos: "50% 36%",
-      from: "translate3d(1.4%, -0.6%, 0) scale(1.06)",
-      to: "translate3d(-1.4%, 0.9%, 0) scale(1.14)"
+      from: "translate3d(1.4%, -0.6%, 0) scale(1.08)",
+      to: "translate3d(-1.4%, 0.9%, 0) scale(1.16)"
     },
     gozzoli_louvre: {
       url: wm("Le_Triomphe_de_saint_Thomas_d%27Aquin_-_Benozzo_Gozzoli_-_Mus%C3%A9e_du_Louvre_Peintures_INV_104_;_MR_255_-_avec_cadre.jpg"),
       title: "Triumph of St. Thomas Aquinas",
       artist: "Benozzo Gozzoli (Louvre, 1471)",
-      pos: "50% 34%",
-      from: "translate3d(0%, -1.8%, 0) scale(1.06)",
-      to: "translate3d(0%, 1.8%, 0) scale(1.14)"
+      pos: "50% 38%",
+      from: "translate3d(0%, -1.2%, 0) scale(1.26)",
+      to: "translate3d(0%, 1.2%, 0) scale(1.33)"
     },
     memmi_pisa: {
       url: wm("Lippo_memmi_e_francesco_traini,_apoteosi_di_san_tommao_d%27aquino,_1363,_01.jpg"),
       title: "Apotheosis of St. Thomas Aquinas",
       artist: "Lippo Memmi & Francesco Traini (Pisa, 1363)",
       pos: "50% 35%",
-      from: "translate3d(-1.0%, 1.2%, 0) scale(1.05)",
-      to: "translate3d(1.2%, -1.2%, 0) scale(1.13)"
+      from: "translate3d(-1.0%, 1.0%, 0) scale(1.12)",
+      to: "translate3d(1.2%, -1.0%, 0) scale(1.20)"
     },
     angelico_annunc: {
       url: wm("Fra_Angelico_-_Annunciation.jpg"),
       title: "The Annunciation (San Marco)",
       artist: "Fra Angelico, O.P. (c. 1438–1447)",
       pos: "50% 44%",
-      from: "translate3d(-1.8%, 0.4%, 0) scale(1.05)",
-      to: "translate3d(1.8%, -0.6%, 0) scale(1.12)"
+      from: "translate3d(-1.6%, 0.4%, 0) scale(1.08)",
+      to: "translate3d(1.6%, -0.6%, 0) scale(1.16)"
     },
     raphael_disputa: {
       url: wm("Disputa_del_Sacramento_(Rafael).jpg"),
       title: "Disputation of the Holy Sacrament",
       artist: "Raphael (Vatican, 1509–1510)",
       pos: "50% 42%",
-      from: "translate3d(1.5%, -0.8%, 0) scale(1.05)",
-      to: "translate3d(-1.5%, 0.8%, 0) scale(1.13)"
+      from: "translate3d(1.5%, -0.8%, 0) scale(1.08)",
+      to: "translate3d(-1.5%, 0.8%, 0) scale(1.16)"
     },
     raphael_athens: {
       url: wm("Raphael_School_of_Athens.jpg"),
       title: "The School of Athens",
       artist: "Raphael (Vatican, 1509–1511)",
       pos: "50% 45%",
-      from: "translate3d(-1.6%, 0.8%, 0) scale(1.05)",
-      to: "translate3d(1.6%, -0.8%, 0) scale(1.13)"
+      from: "translate3d(-1.6%, 0.8%, 0) scale(1.08)",
+      to: "translate3d(1.6%, -0.8%, 0) scale(1.16)"
     },
     giovanni_creation: {
       url: wm("Giovanni_di_Paolo_(Giovanni_di_Paolo_di_Grazia)_(Italian,_Udine_1487%E2%80%931564_Rome)_-_The_Creation_of_the_World_and_the_Expulsion_from_Paradise_-_Google_Art_Project.jpg"),
       title: "The Creation of the World",
       artist: "Giovanni di Paolo (Siena, 1445)",
       pos: "34% 48%",
-      from: "translate3d(-1.4%, -0.8%, 0) scale(1.06)",
-      to: "translate3d(1.6%, 0.8%, 0) scale(1.14)"
+      from: "translate3d(-1.4%, -0.8%, 0) scale(1.10)",
+      to: "translate3d(1.6%, 0.8%, 0) scale(1.18)"
     },
     botticelli_ognissanti: {
       url: wm("Sandro_botticelli,_sant%27agostino_nello_studio,_1480_circa,_dall%27ex-coro_dei_frati_umiliati,_01.jpg"),
       title: "St. Augustine in His Study",
       artist: "Sandro Botticelli (Ognissanti, 1480)",
       pos: "50% 34%",
-      from: "translate3d(1.0%, 1.2%, 0) scale(1.05)",
-      to: "translate3d(-1.2%, -1.0%, 0) scale(1.13)"
+      from: "translate3d(1.0%, 1.0%, 0) scale(1.10)",
+      to: "translate3d(-1.2%, -1.0%, 0) scale(1.18)"
     },
     botticelli_uffizi: {
       url: wm("Sandro_Botticelli_-_St_Augustin_dans_son_cabinet_de_travail.jpg"),
       title: "St. Augustine in His Cell",
       artist: "Sandro Botticelli (Uffizi, c. 1494)",
       pos: "50% 38%",
-      from: "translate3d(-1.2%, -0.8%, 0) scale(1.06)",
-      to: "translate3d(1.2%, 1.0%, 0) scale(1.13)"
+      from: "translate3d(-1.2%, -0.8%, 0) scale(1.10)",
+      to: "translate3d(1.2%, 1.0%, 0) scale(1.18)"
     },
     cellarius_ptolemy: {
       url: wm("Cellarius_ptolemaic_system.jpg"),
       title: "Harmonia Macrocosmica (Ptolemaic System)",
       artist: "Andreas Cellarius (1660)",
       pos: "50% 50%",
-      from: "translate3d(-1.2%, 0.8%, 0) scale(1.04)",
-      to: "translate3d(1.2%, -0.8%, 0) scale(1.12)"
+      from: "translate3d(-1.2%, 0.8%, 0) scale(1.12)",
+      to: "translate3d(1.2%, -0.8%, 0) scale(1.20)"
     },
     agnese_world: {
       url: wm("1544_Battista_Agnese_Worldmap.jpg"),
       title: "Portolan World Atlas",
       artist: "Battista Agnese (Venice, 1544)",
       pos: "50% 50%",
-      from: "translate3d(1.4%, -0.6%, 0) scale(1.05)",
-      to: "translate3d(-1.4%, 0.6%, 0) scale(1.12)"
+      from: "translate3d(1.4%, -0.6%, 0) scale(1.14)",
+      to: "translate3d(-1.4%, 0.6%, 0) scale(1.22)"
     }
   };
 
@@ -403,43 +402,44 @@
     var s = document.createElement("style");
     s.id = "cursus-liquid-glass-css";
     s.textContent =
-      /* Optical Liquid-Glass tokens tuned for vivid full-bleed painting behind modules */
+      /* Optical Liquid-Glass tokens: translucent frosted lenses so the painting flows continuously
+         behind and gently blurred through every module button, card, and header plaque */
       ":root,:root[data-theme=\"light\"]{" +
-        "--lg-surface:color-mix(in srgb,var(--panel,#fbf7ed) 74%,rgba(255,253,247,.32));" +
-        "--lg-surface-read:color-mix(in srgb,var(--panel,#fbf7ed) 86%,rgba(255,253,247,.28));" +
-        "--lg-surface-float:color-mix(in srgb,var(--panel,#fbf7ed) 76%,rgba(255,253,247,.36));" +
-        "--lg-rim-top:rgba(255,254,250,.92);" +
-        "--lg-rim-inner:color-mix(in srgb,var(--gilt,#866a2a) 26%,rgba(255,255,255,.52));" +
-        "--lg-spot:rgba(255,253,246,.68);" +
+        "--lg-surface:color-mix(in srgb,var(--panel,#fbf7ed) 54%,transparent);" +
+        "--lg-surface-read:color-mix(in srgb,var(--panel,#fbf7ed) 74%,transparent);" +
+        "--lg-surface-float:color-mix(in srgb,var(--panel,#fbf7ed) 58%,transparent);" +
+        "--lg-rim-top:rgba(255,254,250,.88);" +
+        "--lg-rim-inner:color-mix(in srgb,var(--gilt,#866a2a) 28%,rgba(255,255,255,.48));" +
+        "--lg-spot:rgba(255,253,246,.52);" +
         "--lg-halo:color-mix(in srgb,var(--gilt,#866a2a) 16%,transparent);" +
-        "--lg-top-sheen:rgba(255,253,248,.58);" +
+        "--lg-top-sheen:rgba(255,253,248,.42);" +
         "--lg-bot-tint:color-mix(in srgb,var(--rubric,#a11a1e) 6%,transparent);" +
-        "--lg-shadow:rgba(24,16,8,.18);" +
-        "--lg-shadow-hover:rgba(24,16,8,.26);" +
-        "--lg-blur:18px;" +
-        "--cx-art-op:.94;" +
-        "--cx-art-filter:brightness(1.03) saturate(.98) contrast(1.02);" +
-        "--cx-art-veil:radial-gradient(ellipse at 50% 42%,color-mix(in srgb,var(--bg,#f7f0de) 14%,transparent) 0%,color-mix(in srgb,var(--bg,#f7f0de) 42%,transparent) 100%);" +
+        "--lg-shadow:rgba(24,16,8,.20);" +
+        "--lg-shadow-hover:rgba(24,16,8,.30);" +
+        "--lg-blur:14px;" +
+        "--cx-art-op:.96;" +
+        "--cx-art-filter:brightness(1.02) saturate(.98) contrast(1.02);" +
+        "--cx-art-veil:radial-gradient(ellipse at 50% 42%,color-mix(in srgb,var(--bg,#f7f0de) 8%,transparent) 0%,color-mix(in srgb,var(--bg,#f7f0de) 34%,transparent) 100%);" +
       "}" +
       ":root[data-theme=\"dark\"]{" +
-        "--lg-surface:color-mix(in srgb,var(--panel,#1e1812) 72%,rgba(255,238,200,.06));" +
-        "--lg-surface-read:color-mix(in srgb,var(--panel,#1e1812) 85%,rgba(255,238,200,.04));" +
-        "--lg-surface-float:color-mix(in srgb,var(--panel,#1e1812) 74%,rgba(255,238,200,.08));" +
-        "--lg-rim-top:rgba(255,244,218,.26);" +
-        "--lg-rim-inner:color-mix(in srgb,var(--gilt,#d4ae5a) 28%,rgba(255,255,255,.08));" +
+        "--lg-surface:color-mix(in srgb,var(--panel,#1e1812) 50%,transparent);" +
+        "--lg-surface-read:color-mix(in srgb,var(--panel,#1e1812) 72%,transparent);" +
+        "--lg-surface-float:color-mix(in srgb,var(--panel,#1e1812) 56%,transparent);" +
+        "--lg-rim-top:rgba(255,244,218,.28);" +
+        "--lg-rim-inner:color-mix(in srgb,var(--gilt,#d4ae5a) 30%,rgba(255,255,255,.08));" +
         "--lg-spot:color-mix(in srgb,var(--gilt,#d4ae5a) 22%,rgba(255,248,230,.14));" +
         "--lg-halo:color-mix(in srgb,var(--rubric,#e05a5d) 12%,transparent);" +
-        "--lg-top-sheen:rgba(255,245,222,.11);" +
+        "--lg-top-sheen:rgba(255,245,222,.10);" +
         "--lg-bot-tint:rgba(0,0,0,.22);" +
-        "--lg-shadow:rgba(0,0,0,.48);" +
-        "--lg-shadow-hover:rgba(0,0,0,.66);" +
-        "--lg-blur:18px;" +
-        "--cx-art-op:.88;" +
-        "--cx-art-filter:brightness(.74) saturate(.98) contrast(1.06);" +
-        "--cx-art-veil:radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--bg,#15110d) 24%,transparent) 0%,color-mix(in srgb,var(--bg,#15110d) 62%,transparent) 100%);" +
+        "--lg-shadow:rgba(0,0,0,.52);" +
+        "--lg-shadow-hover:rgba(0,0,0,.70);" +
+        "--lg-blur:15px;" +
+        "--cx-art-op:.92;" +
+        "--cx-art-filter:brightness(.76) saturate(1.0) contrast(1.06);" +
+        "--cx-art-veil:radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--bg,#15110d) 18%,transparent) 0%,color-mix(in srgb,var(--bg,#15110d) 54%,transparent) 100%);" +
       "}" +
 
-      /* Full-Viewport Renaissance Art Cinematographic Stage */
+      /* Full-Viewport Renaissance Art Cinematographic Stage (116% bleed, max-width unlocked so zero borders show) */
       "#cx-art-stage{" +
         "position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:0;pointer-events:none;overflow:hidden;" +
         "opacity:1;transition:opacity 520ms ease;" +
@@ -449,8 +449,10 @@
         "opacity:0;visibility:hidden;" +
       "}" +
       "#cx-art-stage .cx-art-layer{" +
-        "position:absolute;inset:-4%;width:108%;height:108%;" +
-        "object-fit:cover;opacity:0;will-change:transform,opacity;" +
+        "position:absolute;top:-8%;left:-8%;right:auto;bottom:auto;" +
+        "width:116%!important;height:116%!important;max-width:none!important;max-height:none!important;" +
+        "min-width:116%!important;min-height:116%!important;margin:0!important;padding:0!important;border:0!important;" +
+        "object-fit:cover!important;opacity:0;will-change:transform,opacity;" +
         "filter:var(--cx-art-filter);" +
         "transition:opacity 2000ms cubic-bezier(.22,1,.36,1);" +
       "}" +
@@ -459,9 +461,9 @@
         "position:absolute;inset:0;background:var(--cx-art-veil);" +
       "}" +
       "@keyframes cxLightSweep{" +
-        "0%{transform:translate3d(-6%,-4%,0) scale(1);opacity:.38}" +
-        "50%{transform:translate3d(6%,5%,0) scale(1.08);opacity:.68}" +
-        "100%{transform:translate3d(-6%,-4%,0) scale(1);opacity:.38}" +
+        "0%{transform:translate3d(-6%,-4%,0) scale(1);opacity:.36}" +
+        "50%{transform:translate3d(6%,5%,0) scale(1.08);opacity:.64}" +
+        "100%{transform:translate3d(-6%,-4%,0) scale(1);opacity:.36}" +
       "}" +
       "#cx-art-stage .cx-art-light{" +
         "position:absolute;inset:-12%;" +
@@ -469,7 +471,7 @@
         "animation:cxLightSweep 22s ease-in-out infinite;" +
       "}" +
       ":root[data-art=\"static\"] #cx-art-stage .cx-art-light," +
-      ":root[data-motion=\"reduced\"] #cx-art-stage .cx-art-light{animation:none!important;opacity:.38}" +
+      ":root[data-motion=\"reduced\"] #cx-art-stage .cx-art-light{animation:none!important;opacity:.36}" +
 
       /* Remove solid outer backgrounds so the dynamic painting occupies the entire screen */
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) body{" +
@@ -495,12 +497,12 @@
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .desk-head," +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) header.k-top," +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) header.top{" +
-        "background-color:var(--lg-surface-float);" +
+        "background-color:var(--lg-surface-float)!important;" +
         "background-image:" +
           "radial-gradient(420px circle at var(--lg-x,50%) var(--lg-y,0%),var(--lg-spot) 0%,var(--lg-halo) 42%,transparent 75%)," +
           "linear-gradient(164deg,var(--lg-top-sheen) 0%,transparent 46%);" +
-        "backdrop-filter:blur(var(--lg-blur)) saturate(150%);" +
-        "-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(150%);" +
+        "backdrop-filter:blur(var(--lg-blur)) saturate(148%);" +
+        "-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(148%);" +
         "border:1px solid color-mix(in srgb,var(--rubric-soft,#cb847d) 55%,var(--line,#d9cbae));" +
         "border-radius:10px;" +
         "padding:clamp(14px,1.8vw,22px) clamp(16px,2.2vw,26px)!important;" +
@@ -514,19 +516,19 @@
         "border-top:0;padding-top:4px;" +
       "}" +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .aids-head{" +
-        "background-color:var(--lg-surface-float);" +
+        "background-color:var(--lg-surface-float)!important;" +
         "background-image:linear-gradient(164deg,var(--lg-top-sheen) 0%,transparent 52%);" +
-        "backdrop-filter:blur(16px) saturate(145%);" +
-        "-webkit-backdrop-filter:blur(16px) saturate(145%);" +
+        "backdrop-filter:blur(var(--lg-blur)) saturate(145%);" +
+        "-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(145%);" +
         "border:1px solid color-mix(in srgb,var(--rubric-soft,#cb847d) 50%,var(--line,#d9cbae));" +
         "border-radius:8px;padding:10px 16px;" +
         "box-shadow:inset 0 1px 0 var(--lg-rim-top),0 6px 18px -6px var(--lg-shadow);" +
       "}" +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .foot," +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .legend{" +
-        "background-color:var(--lg-surface-float);" +
-        "backdrop-filter:blur(14px) saturate(140%);" +
-        "-webkit-backdrop-filter:blur(14px) saturate(140%);" +
+        "background-color:var(--lg-surface-float)!important;" +
+        "backdrop-filter:blur(var(--lg-blur)) saturate(140%);" +
+        "-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(140%);" +
         "border:1px solid color-mix(in srgb,var(--line,#d9cbae) 70%,transparent);" +
         "border-radius:8px;padding:9px 14px!important;" +
         "box-shadow:inset 0 1px 0 var(--lg-rim-top),0 4px 14px -6px var(--lg-shadow);" +
@@ -535,22 +537,27 @@
         "border-bottom-color:transparent;gap:6px;" +
       "}" +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .dtabs button{" +
-        "background:var(--lg-surface-float);border-radius:999px;border:1px solid color-mix(in srgb,var(--rubric-soft,#cb847d) 55%,var(--line,#d9cbae));" +
-        "backdrop-filter:blur(14px) saturate(145%);-webkit-backdrop-filter:blur(14px) saturate(145%);" +
+        "background:var(--lg-surface-float)!important;border-radius:999px;border:1px solid color-mix(in srgb,var(--rubric-soft,#cb847d) 55%,var(--line,#d9cbae));" +
+        "backdrop-filter:blur(var(--lg-blur)) saturate(145%);-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(145%);" +
         "margin-bottom:0;box-shadow:inset 0 1px 0 var(--lg-rim-top),0 4px 14px -6px var(--lg-shadow);" +
       "}" +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .dtabs button[aria-selected=\"true\"]{" +
-        "background:var(--rubric,#a11a1e);color:#fbf7ed;border-color:var(--rubric,#a11a1e);" +
+        "background:color-mix(in srgb,var(--rubric,#a11a1e) 86%,transparent)!important;color:#fbf7ed!important;border-color:var(--rubric,#a11a1e);" +
       "}" +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .vol.planned{" +
-        "background-color:color-mix(in srgb,var(--panel,#fbf7ed) 58%,transparent);" +
-        "backdrop-filter:blur(14px) saturate(135%);-webkit-backdrop-filter:blur(14px) saturate(135%);" +
+        "background-color:color-mix(in srgb,var(--panel,#fbf7ed) 40%,transparent)!important;" +
+        "backdrop-filter:blur(var(--lg-blur)) saturate(135%);-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(135%);" +
+        "border-radius:8px;" +
+      "}" +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .chl-stage{" +
+        "background-color:color-mix(in srgb,var(--panel,#fbf7ed) 48%,transparent)!important;" +
+        "backdrop-filter:blur(12px) saturate(140%);-webkit-backdrop-filter:blur(12px) saturate(140%);" +
         "border-radius:8px;" +
       "}" +
 
-      /* Dashboard Interactive Art Caption & Plate Stepper Pill (bottom-left, clear of right FAB dock) */
+      /* Dashboard Interactive Art Caption & Plate Stepper Pill (lifted clear of Sync: off chip) */
       "#cx-art-pill{" +
-        "position:fixed;left:max(14px,env(safe-area-inset-left,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));" +
+        "position:fixed;left:max(14px,env(safe-area-inset-left,0px));bottom:max(54px,calc(env(safe-area-inset-bottom,0px) + 46px));" +
         "z-index:9940;display:inline-flex;align-items:center;gap:6px;max-width:min(360px,calc(100vw - 170px));" +
         "padding:5px 8px 5px 11px;border-radius:999px;" +
         "border:1px solid color-mix(in srgb,var(--rubric-soft,#cb847d) 65%,var(--line,#d9cbae));" +
@@ -584,22 +591,22 @@
       "#desk .vol:not(.planned).cx-card-link{cursor:pointer;-webkit-tap-highlight-color:transparent}" +
       "#desk .vol:not(.planned).cx-card-link:focus-visible{outline:2px solid var(--rubric,#a11a1e)!important;outline-offset:3px!important}" +
 
-      /* 1. Operate & Dashboard Modular Housing Units (preserving liturgical double-rule insets) */
+      /* 1. Operate & Dashboard Modular Housing Units (translucent frosted lenses revealing blurred painting) */
       ":root:not([data-glass=\"off\"]) .vol:not(.planned)," +
       ":root:not([data-glass=\"off\"]) .rf-card," +
       ":root:not([data-glass=\"off\"]) .cx-unit," +
       ":root:not([data-glass=\"off\"]) .k-unit," +
       ":root:not([data-glass=\"off\"]) .k-kdban," +
       ":root:not([data-glass=\"off\"]) .k-offpanel{" +
-        "background-color:var(--lg-surface);" +
+        "background-color:var(--lg-surface)!important;" +
         "background-image:" +
           "radial-gradient(340px circle at var(--lg-x,50%) var(--lg-y,-15%),var(--lg-spot) 0%,var(--lg-halo) 40%,transparent 74%)," +
           "linear-gradient(162deg,var(--lg-top-sheen) 0%,transparent 36%,transparent 78%,var(--lg-bot-tint) 100%);" +
-        "backdrop-filter:blur(var(--lg-blur)) saturate(152%);" +
-        "-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(152%);" +
+        "backdrop-filter:blur(var(--lg-blur)) saturate(148%);" +
+        "-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(148%);" +
         "box-shadow:" +
           "inset 0 1px 0 var(--lg-rim-top)," +
-          "inset 0 0 0 3px color-mix(in srgb,var(--panel,#fbf7ed) 58%,transparent)," +
+          "inset 0 0 0 3px color-mix(in srgb,var(--panel,#fbf7ed) 26%,transparent)," +
           "inset 0 0 0 4px var(--lg-rim-inner)," +
           "0 10px 28px -8px var(--lg-shadow);" +
         "border-radius:8px;" +
@@ -610,23 +617,24 @@
         ":root:not([data-glass=\"off\"]) .rf-card:hover," +
         ":root:not([data-glass=\"off\"]) .cx-unit:hover," +
         ":root:not([data-glass=\"off\"]) .k-unit:hover{" +
+          "background-color:color-mix(in srgb,var(--lg-surface) 88%,var(--panel,#fbf7ed) 12%)!important;" +
           "box-shadow:" +
             "inset 0 1px 0 var(--lg-rim-top)," +
-            "inset 0 0 0 3px color-mix(in srgb,var(--panel,#fbf7ed) 64%,transparent)," +
-            "inset 0 0 0 4px color-mix(in srgb,var(--rubric,#a11a1e) 48%,var(--lg-rim-inner))," +
+            "inset 0 0 0 3px color-mix(in srgb,var(--panel,#fbf7ed) 34%,transparent)," +
+            "inset 0 0 0 4px color-mix(in srgb,var(--rubric,#a11a1e) 52%,var(--lg-rim-inner))," +
             "0 16px 34px -8px var(--lg-shadow-hover);" +
         "}" +
       "}" +
 
-      /* 2. Read-Mode Entry Boxes (high-clarity frosted glass for WCAG AA reading comfort) */
+      /* 2. Read-Mode Entry Boxes (gently frosted glass keeping Latin/English prose sharp & continuous) */
       ":root:not([data-glass=\"off\"]) .entry," +
       ":root:not([data-glass=\"off\"]) .k-entry{" +
-        "background-color:var(--lg-surface-read);" +
+        "background-color:var(--lg-surface-read)!important;" +
         "background-image:" +
           "radial-gradient(300px circle at var(--lg-x,50%) var(--lg-y,-20%),var(--lg-spot) 0%,var(--lg-halo) 36%,transparent 70%)," +
           "linear-gradient(170deg,var(--lg-top-sheen) 0%,transparent 28%);" +
-        "backdrop-filter:blur(16px) saturate(140%);" +
-        "-webkit-backdrop-filter:blur(16px) saturate(140%);" +
+        "backdrop-filter:blur(16px) saturate(138%);" +
+        "-webkit-backdrop-filter:blur(16px) saturate(138%);" +
         "box-shadow:" +
           "inset 0 1px 0 var(--lg-rim-top)," +
           "0 4px 14px -4px var(--lg-shadow);" +
@@ -639,7 +647,7 @@
       ":root:not([data-glass=\"off\"]) .cursus-fab-sec:not([aria-expanded=\"true\"])," +
       ":root:not([data-glass=\"off\"]) .k-sticky," +
       ":root:not([data-glass=\"off\"]) .sticky{" +
-        "background-color:var(--lg-surface-float);" +
+        "background-color:var(--lg-surface-float)!important;" +
         "background-image:" +
           "radial-gradient(240px circle at var(--lg-x,50%) var(--lg-y,0%),var(--lg-spot) 0%,var(--lg-halo) 44%,transparent 75%)," +
           "linear-gradient(160deg,var(--lg-top-sheen) 0%,transparent 48%,var(--lg-bot-tint) 100%);" +
@@ -647,7 +655,7 @@
         "-webkit-backdrop-filter:blur(18px) saturate(155%);" +
         "box-shadow:" +
           "inset 0 1px 0 var(--lg-rim-top)," +
-          "inset 0 0 0 3px color-mix(in srgb,var(--panel,#fbf7ed) 60%,transparent)," +
+          "inset 0 0 0 3px color-mix(in srgb,var(--panel,#fbf7ed) 32%,transparent)," +
           "inset 0 0 0 4px var(--lg-rim-inner)," +
           "0 12px 32px -6px var(--lg-shadow-hover);" +
       "}" +
@@ -687,6 +695,7 @@
           "background:var(--bg,#f7f0de)!important;" +
         "}" +
         ":root:not([data-glass=\"off\"]) .vol:not(.planned)," +
+        ":root:not([data-glass=\"off\"]) .vol.planned," +
         ":root:not([data-glass=\"off\"]) .rf-card," +
         ":root:not([data-glass=\"off\"]) .desk-head," +
         ":root:not([data-glass=\"off\"]) .aids-head," +
@@ -715,7 +724,7 @@
         "--lg-x:50%;--lg-y:0%;" +
       "}" +
       "@media (prefers-reduced-motion:reduce){" +
-        ":root:not([data-motion=\"full\"]) #cx-art-stage .cx-art-light{animation:none!important;opacity:.38}" +
+        ":root:not([data-motion=\"full\"]) #cx-art-stage .cx-art-light{animation:none!important;opacity:.36}" +
       "}";
     (document.head || document.documentElement).appendChild(s);
   }
@@ -899,11 +908,11 @@
         var aMode = document.documentElement.getAttribute("data-art");
         if (typeof inImg.animate === "function" && aMode !== "static" && !isMotionReduced()) {
           activeAnim = inImg.animate([
-            { transform: plate.from || "translate3d(-1%, 0, 0) scale(1.05)" },
-            { transform: plate.to || "translate3d(1%, 0, 0) scale(1.13)" }
+            { transform: plate.from || "translate3d(-1%, 0, 0) scale(1.08)" },
+            { transform: plate.to || "translate3d(1%, 0, 0) scale(1.16)" }
           ], { duration: SLIDE_MS + 2400, easing: "ease-in-out", fill: "forwards" });
         } else {
-          inImg.style.transform = "scale(1.04)";
+          inImg.style.transform = plate.from || "scale(1.08)";
         }
 
         inImg.classList.add("is-live");
