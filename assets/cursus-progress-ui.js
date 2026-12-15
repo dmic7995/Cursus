@@ -6,6 +6,8 @@
       - Encompasses each major article heading, its horizontal swipe/scroll rail of
         modular sub-tiles, and the expanded module contents inside ONE unified
         Liquid-Glass "big tile" (.cx-nat-sec).
+      - Uses solid-enough card opacity + clean fallbacks so mobile Safari / WebKit
+        never runs out of GPU/compositor memory and crashes with "A problem repeatedly occurred".
       - Each sub-tile bears a translucent tint of its completion-status color
         (--oil In progress, --water Done in Class, --rev2 Reviewed, --master Mastered)
         with clean Tract/Question/Article/Number/Page metadata (ignoring hidden
@@ -13,7 +15,7 @@
       - Clicking/tapping any sub-tile unfolds it downward into the full native module
         contents from that tile's horizontal origin, smoothly expanding the encompassing
         big tile and pushing the rest of the list down—with zero flash of the legacy
-        vertical view (atomic synchronous transform + CSS guard + transitions bypass).
+        vertical view.
    3. Quick-Jump to Latest "In Progress" Module:
       - Responds to shell postMessage({ __cursus: 1, op: "jump-in-progress" }) and
         broadcasts live "in-progress-info" metadata for the Back-to-Top quick menu
@@ -51,6 +53,13 @@
       document.getElementById("hdr-toggle") ||
       document.querySelector("#v-track #list")
     );
+  }
+
+  function isCoarsePointer(){
+    try{
+      if(window.matchMedia && window.matchMedia("(pointer: coarse)").matches) return true;
+    }catch(e){}
+    return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || "") || (navigator.maxTouchPoints > 1);
   }
 
   function isReducedMotion(){
@@ -96,17 +105,17 @@
       /* ---------- Natural Philosophy: Unified Encompassing Big Tile (.cx-nat-sec) ---------- */
       ".cx-nat-sec{" +
         "margin:18px 0 24px;position:relative;overflow:hidden;" +
-        "background-color:var(--lg-surface,var(--panel));" +
+        "background-color:color-mix(in srgb,var(--panel,#fbf7ed) 78%,transparent);" +
         "background-image:" +
           "radial-gradient(420px circle at var(--lg-x,50%) var(--lg-y,-12%),var(--lg-spot,rgba(255,253,246,.22)) 0%,var(--lg-halo,transparent) 42%,transparent 74%)," +
           "linear-gradient(164deg,var(--lg-top-sheen,rgba(255,253,248,.22)) 0%,transparent 36%,var(--lg-bot-tint,transparent) 100%);" +
-        "backdrop-filter:blur(var(--lg-blur,14px)) saturate(148%);" +
-        "-webkit-backdrop-filter:blur(var(--lg-blur,14px)) saturate(148%);" +
+        "backdrop-filter:blur(min(var(--lg-blur,14px),12px)) saturate(135%);" +
+        "-webkit-backdrop-filter:blur(min(var(--lg-blur,14px),12px)) saturate(135%);" +
         "border:1px solid color-mix(in srgb,var(--rubric-soft,#cb847d) 58%,var(--line,#d9cbae));" +
         "border-radius:12px;" +
         "box-shadow:" +
           "inset 0 1px 0 var(--lg-rim-top,rgba(255,254,250,.55))," +
-          "inset 0 0 0 3px color-mix(in srgb,var(--panel,#fbf7ed) 22%,transparent)," +
+          "inset 0 0 0 3px color-mix(in srgb,var(--panel,#fbf7ed) 26%,transparent)," +
           "inset 0 0 0 4px var(--lg-rim-inner,rgba(134,106,42,.22))," +
           "0 10px 28px -8px var(--lg-shadow,rgba(0,0,0,.26));" +
         "transition:border-color 220ms ease,box-shadow 220ms ease;" +
@@ -115,7 +124,7 @@
         "border-color:color-mix(in srgb,var(--rubric,#a11a1e) 78%,var(--line,#d9cbae));" +
         "box-shadow:" +
           "inset 0 1px 0 var(--lg-rim-top,rgba(255,254,250,.65))," +
-          "inset 0 0 0 3px color-mix(in srgb,var(--panel,#fbf7ed) 26%,transparent)," +
+          "inset 0 0 0 3px color-mix(in srgb,var(--panel,#fbf7ed) 30%,transparent)," +
           "inset 0 0 0 4px color-mix(in srgb,var(--rubric,#a11a1e) 38%,var(--lg-rim-inner,transparent))," +
           "0 16px 38px -10px var(--lg-shadow-hover,rgba(0,0,0,.38));" +
       "}" +
@@ -124,7 +133,7 @@
       ".cx-nat-head{" +
         "display:flex;flex-direction:column;gap:5px;" +
         "padding:14px 18px 12px;" +
-        "background:color-mix(in srgb,var(--panel,#fbf7ed) 22%,transparent);" +
+        "background:color-mix(in srgb,var(--panel,#fbf7ed) 28%,transparent);" +
         "border-bottom:1px solid color-mix(in srgb,var(--line,#d9cbae) 65%,transparent);" +
       "}" +
       ".cx-nat-htop{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}" +
@@ -186,14 +195,14 @@
       "}" +
       ".cx-rail-nav:focus-visible{display:inline-flex;outline:2px solid var(--rubric);outline-offset:2px}" +
 
-      /* Individual Horizontal Modular Sub-Tile (tinted by completion status color) */
+      /* Individual Horizontal Modular Sub-Tile (no nested backdrop-filter on phones to avoid WebKit crash) */
       ".cx-tile{" +
         "--cx-st-color:var(--line);" +
         "position:relative;flex:0 0 clamp(224px,23vw,284px);min-height:126px;" +
         "scroll-snap-align:start;text-align:left;cursor:pointer;" +
         "display:flex;flex-direction:column;justify-content:space-between;gap:8px;" +
         "padding:11px 13px 10px;" +
-        "background-color:color-mix(in srgb,var(--panel,#fbf7ed) 48%,transparent);" +
+        "background-color:color-mix(in srgb,var(--panel,#fbf7ed) 78%,transparent);" +
         "background-image:linear-gradient(162deg,var(--lg-top-sheen,rgba(255,253,248,.22)) 0%,transparent 52%);" +
         "border:1px solid color-mix(in srgb,var(--line,#d9cbae) 78%,transparent);" +
         "border-top:3px solid var(--cx-st-color);" +
@@ -202,25 +211,24 @@
         "transition:transform 160ms cubic-bezier(.23,1,.32,1),border-color 180ms ease,box-shadow 180ms ease,background-color 180ms ease;" +
         "-webkit-tap-highlight-color:transparent;" +
       "}" +
-      /* Status-color glass tints matching the completion list */
       ".cx-tile.st-prog{" +
         "--cx-st-color:var(--oil);" +
-        "background-color:color-mix(in srgb,var(--oil) 19%,color-mix(in srgb,var(--panel,#fbf7ed) 54%,transparent));" +
+        "background-color:color-mix(in srgb,var(--oil) 22%,color-mix(in srgb,var(--panel,#fbf7ed) 76%,transparent));" +
         "border-color:color-mix(in srgb,var(--oil) 48%,var(--line));" +
       "}" +
       ".cx-tile.st-rev{" +
         "--cx-st-color:var(--water);" +
-        "background-color:color-mix(in srgb,var(--water) 19%,color-mix(in srgb,var(--panel,#fbf7ed) 54%,transparent));" +
+        "background-color:color-mix(in srgb,var(--water) 22%,color-mix(in srgb,var(--panel,#fbf7ed) 76%,transparent));" +
         "border-color:color-mix(in srgb,var(--water) 48%,var(--line));" +
       "}" +
       ".cx-tile.st-rev2{" +
         "--cx-st-color:var(--rev2);" +
-        "background-color:color-mix(in srgb,var(--rev2) 20%,color-mix(in srgb,var(--panel,#fbf7ed) 54%,transparent));" +
+        "background-color:color-mix(in srgb,var(--rev2) 24%,color-mix(in srgb,var(--panel,#fbf7ed) 76%,transparent));" +
         "border-color:color-mix(in srgb,var(--rev2) 50%,var(--line));" +
       "}" +
       ".cx-tile.st-done{" +
         "--cx-st-color:var(--master);" +
-        "background-color:color-mix(in srgb,var(--master) 19%,color-mix(in srgb,var(--panel,#fbf7ed) 54%,transparent));" +
+        "background-color:color-mix(in srgb,var(--master) 22%,color-mix(in srgb,var(--panel,#fbf7ed) 76%,transparent));" +
         "border-color:color-mix(in srgb,var(--master) 48%,var(--line));" +
       "}" +
 
@@ -240,7 +248,7 @@
 
       ".cx-tile-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}" +
       ".cx-tile-ref{font-family:var(--sans);font-size:11.5px;font-weight:600;color:var(--rubric);line-height:1.3;letter-spacing:.01em}" +
-      ".cx-tile-kind{flex:none;font-family:var(--sans);font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;padding:2px 6px;border-radius:999px;background:color-mix(in srgb,var(--panel,#fbf7ed) 58%,transparent);color:var(--mute);border:1px solid color-mix(in srgb,var(--line,#d9cbae) 75%,transparent)}" +
+      ".cx-tile-kind{flex:none;font-family:var(--sans);font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;padding:2px 6px;border-radius:999px;background:color-mix(in srgb,var(--panel,#fbf7ed) 78%,transparent);color:var(--mute);border:1px solid color-mix(in srgb,var(--line,#d9cbae) 75%,transparent)}" +
       ".cx-tile-body{display:flex;flex-direction:column;gap:3px;min-width:0}" +
       ".cx-tile-la{font-family:var(--serif);font-size:1.05rem;font-weight:600;line-height:1.22;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}" +
       ".cx-tile-en{font-family:var(--sans);font-size:12px;line-height:1.35;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}" +
@@ -269,15 +277,17 @@
       ".cx-stage-crumb{font-family:var(--sans);font-size:11.5px;font-weight:600;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
       ".cx-stage-close{" +
         "appearance:none;flex:none;min-height:30px;padding:4px 12px;border-radius:999px;" +
-        "border:1px solid var(--rubric-soft);background:color-mix(in srgb,var(--panel,#fbf7ed) 72%,transparent);" +
+        "border:1px solid var(--rubric-soft);background:color-mix(in srgb,var(--panel,#fbf7ed) 85%,transparent);" +
         "color:var(--rubric);font-family:var(--sans);font-size:12px;font-weight:600;cursor:pointer;" +
       "}" +
       "@media (hover:hover){.cx-stage-close:hover{background:var(--rubric);color:#fbf7ed;border-color:var(--rubric)}}" +
       ".cx-stage-close:focus-visible{outline:2px solid var(--rubric);outline-offset:2px}" +
       ".cx-pool{display:none!important}" +
 
+      /* Mobile / coarse-pointer stability: avoid stacking many backdrop-filter layers that trigger iOS WebKit tab reloads */
       "@media (pointer:coarse){" +
-        ".cx-tile{flex:0 0 clamp(236px,74vw,300px)}" +
+        ".cx-nat-sec{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:color-mix(in srgb,var(--panel,#fbf7ed) 90%,transparent)!important}" +
+        ".cx-tile{flex:0 0 clamp(236px,74vw,300px);backdrop-filter:none!important;-webkit-backdrop-filter:none!important}" +
         ".cx-ubulk select,.cx-ubulk button,.cx-stage-close{min-height:44px;font-size:15px;padding:8px 14px;touch-action:manipulation}" +
       "}" +
 
@@ -515,7 +525,7 @@
   }
 
   function animateStageDown(stageEl, originX){
-    if(!stageEl || isReducedMotion() || typeof stageEl.animate!=="function") return;
+    if(!stageEl || isReducedMotion() || isCoarsePointer() || typeof stageEl.animate!=="function") return;
     var prev=activeStageAnims.get(stageEl);
     if(prev){ try{ prev.cancel(); }catch(e){} }
     var fullH=stageEl.scrollHeight;
@@ -524,9 +534,9 @@
     stageEl.style.overflow="hidden";
     var ox=(typeof originX==="number" && !isNaN(originX)) ? Math.round(originX) + "px" : "50%";
     stageEl.style.transformOrigin=ox + " top";
-    var dur=Math.max(240, Math.min(360, Math.round(210 + fullH * 0.14)));
+    var dur=Math.max(220, Math.min(340, Math.round(200 + fullH * 0.12)));
     var anim=stageEl.animate([
-      { height: "0px", opacity: 0, transform: "scale(0.96, 0.90) translate3d(0,-10px,0)" },
+      { height: "0px", opacity: 0, transform: "scale(0.97, 0.92) translate3d(0,-8px,0)" },
       { height: fullH + "px", opacity: 1, transform: "scale(1, 1) translate3d(0,0,0)" }
     ], { duration: dur, easing: "cubic-bezier(0.32, 0.72, 0, 1)" });
     activeStageAnims.set(stageEl, anim);
@@ -541,7 +551,7 @@
   }
 
   function animateStageUp(stageEl, originX, onDone){
-    if(!stageEl || isReducedMotion() || typeof stageEl.animate!=="function"){
+    if(!stageEl || isReducedMotion() || isCoarsePointer() || typeof stageEl.animate!=="function"){
       onDone();
       return;
     }
@@ -563,8 +573,8 @@
     };
     var anim=stageEl.animate([
       { height: h + "px", opacity: 1, transform: "scale(1, 1) translate3d(0,0,0)" },
-      { height: "0px", opacity: 0, transform: "scale(0.96, 0.90) translate3d(0,-8px,0)" }
-    ], { duration: 220, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" });
+      { height: "0px", opacity: 0, transform: "scale(0.97, 0.92) translate3d(0,-6px,0)" }
+    ], { duration: 200, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" });
     activeStageAnims.set(stageEl, anim);
     anim.onfinish=finishOnce;
     anim.oncancel=finishOnce;
@@ -580,9 +590,6 @@
     return parts.join(", ");
   }
 
-  /* Trigger pages/natural.html's native openSet toggle synchronously WITHOUT triggering
-     assets/transitions.js's 185ms accordion close/open interceptor (which caused the
-     legacy vertical view to flash momentarily). */
   function triggerNativeOpenToggle(entryId){
     var proxy=document.createElement("button");
     proxy.type="button";
@@ -594,7 +601,6 @@
     } finally {
       proxy.remove();
     }
-    /* Defensive fallback if native handler ever requires the button to be inside #list */
     if(!document.querySelector("#list > h2")){
       var art=document.getElementById("e-"+entryId);
       var btn=art && art.querySelector("[data-open]");
@@ -605,8 +611,6 @@
     }
   }
 
-  /* Run one or more native open/close toggles atomically and transform #list synchronously
-     in the same JS tick so the browser never paints an intermediate legacy layout frame. */
   function atomicNativeToggle(ids){
     if(!ids || !ids.length) return;
     busy=true;
@@ -701,9 +705,11 @@
 
   function scrollTargetIntoView(el){
     if(!el) return;
-    el.classList.remove("cx-jump-pulse");
-    void el.offsetWidth;
-    el.classList.add("cx-jump-pulse");
+    if(!isCoarsePointer()){
+      el.classList.remove("cx-jump-pulse");
+      void el.offsetWidth;
+      el.classList.add("cx-jump-pulse");
+    }
     var rect=el.getBoundingClientRect();
     var embedded=false;
     try{ embedded=!!(window.parent && window.parent!==window); }catch(e){}
@@ -714,7 +720,7 @@
       }catch(e){}
     }
     try{
-      el.scrollIntoView({ behavior: isReducedMotion() ? "auto" : "smooth", block: "start" });
+      el.scrollIntoView({ behavior: (isReducedMotion() || isCoarsePointer()) ? "auto" : "smooth", block: "start" });
     }catch(e){}
   }
 
@@ -966,7 +972,6 @@
         bar.appendChild(closeBtn);
         stage.appendChild(bar);
         openEntries.forEach(function(art){
-          /* Clicking the native entry title inside the open stage also uses our smooth close */
           var nativeTtl=art.querySelector("button[data-open]");
           if(nativeTtl && !nativeTtl.__cxStageCloseWired){
             nativeTtl.__cxStageCloseWired=true;
@@ -1045,10 +1050,10 @@
         railScrollMap[g.id]=rail.scrollLeft;
       }, { passive: true });
       prevBtn.addEventListener("click", function(){
-        rail.scrollBy({ left: -Math.max(260, rail.clientWidth * 0.72), behavior: isReducedMotion() ? "auto" : "smooth" });
+        rail.scrollBy({ left: -Math.max(260, rail.clientWidth * 0.72), behavior: (isReducedMotion() || isCoarsePointer()) ? "auto" : "smooth" });
       });
       nextBtn.addEventListener("click", function(){
-        rail.scrollBy({ left: Math.max(260, rail.clientWidth * 0.72), behavior: isReducedMotion() ? "auto" : "smooth" });
+        rail.scrollBy({ left: Math.max(260, rail.clientWidth * 0.72), behavior: (isReducedMotion() || isCoarsePointer()) ? "auto" : "smooth" });
       });
 
       bulkDet.querySelector(".cx-bulk-st").addEventListener("change", function(ev){
@@ -1263,7 +1268,6 @@
       var moT=null;
       new MutationObserver(function(){
         if(busy) return;
-        /* Always transform raw #list re-renders synchronously before paint, even if moT is pending */
         if(isNat() && document.querySelector("#list > h2")){
           if(moT){ clearTimeout(moT); moT=null; }
           runAll();
