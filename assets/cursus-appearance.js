@@ -1,14 +1,13 @@
 /* Cursus Curated Pre-1955 Appearance Engine + Dynamically Illuminated Liquid-Glass Housing
-   (shell + all embedded iframes: Logica, Philosophia Naturalis, Cosmos, Ships).
+   + Clickable Dashboard Module Cards (shell + all embedded iframes).
    - 6 WCAG-AA curated pre-1955 palettes (each with Light & Dark modes) inspired by
      Lethielleux, Ditchling Woodcut Press, Choir Stall & Beeswax, and Liturgical vestments.
    - Independent Body Font, Reading Size (90%–120%), Line Height (1.45–1.80), Motion, and
-     Liquid-Glass Modular Housing ("on" | "subtle" | "off").
-   - Liquid-Glass Modular Housing augments existing boxes & modules (volume cards, section
-     cards, entry boxes, sticky bars, floating docks/popovers, 3D panels) with pointer-reactive
-     specular illumination, beveled top-edge refraction, and translucent frosting while preserving
-     Cursus's Rubricated Liturgical Printing identity, WCAG AA contrast, and WebGL performance
-     (zero backdrop-filter over live WebGL canvases).
+     Liquid-Glass Modular Housing ("on" | "subtle" | "off"), with a 1-click Housing selector
+     inside the bottom-right Appearance drawer.
+   - Dashboard module cards (.vol:not(.planned) in #vols and #aids): removes the "Open _____"
+     button and makes the entire module card tap/click/keyboard-accessible to enter the course
+     content while preserving secondary links (a.open.alt) and smooth #cx-veil transitions.
    - Persisted in localStorage["cursus-appearance-v1"]; never touches progress keys or data-theme.
    - Syncs from shell -> iframes via postMessage({ __cursus: 1, op: "appearance", cfg }). */
 (function () {
@@ -173,6 +172,16 @@
     return st;
   }
 
+  function broadcastConfigToFrames(cfg) {
+    var frames = document.querySelectorAll("#stage iframe, iframe");
+    var msg = { __cursus: 1, op: "appearance", cfg: cfg };
+    for (var i = 0; i < frames.length; i++) {
+      try {
+        if (frames[i].contentWindow) frames[i].contentWindow.postMessage(msg, "*");
+      } catch (e) {}
+    }
+  }
+
   /* ---------- Dynamically Illuminated Liquid-Glass Modular Housing Units ---------- */
   var HOUSING_SELECTOR = [
     ".vol:not(.planned)",
@@ -228,6 +237,12 @@
         "--lg-shadow-hover:rgba(0,0,0,.58);" +
         "--lg-blur:14px;" +
       "}" +
+
+      /* Clickable dashboard module cards (replaces "Open _____" button with full-card tap/click) */
+      "#desk .vol:not(.planned) button.open:not(.alt){display:none!important}" +
+      "#desk .vol:not(.planned) .row.cx-row-empty{display:none!important}" +
+      "#desk .vol:not(.planned).cx-card-link{cursor:pointer;-webkit-tap-highlight-color:transparent}" +
+      "#desk .vol:not(.planned).cx-card-link:focus-visible{outline:2px solid var(--rubric,#a11a1e)!important;outline-offset:3px!important}" +
 
       /* 1. Operate & Dashboard Modular Housing Units (preserving liturgical double-rule insets) */
       ":root:not([data-glass=\"off\"]) .vol:not(.planned)," +
@@ -412,6 +427,104 @@
     }, { passive: true });
   }
 
+  /* ---------- Dashboard Shell Enhancements: Housing Selector + Full-Card Module Tap/Click ---------- */
+  function injectHousingSelector() {
+    var fabHost = document.getElementById("desk-fab-content");
+    if (!fabHost) return;
+    var body = fabHost.querySelector(".cursus-fab-aes .cursus-aes-body");
+    if (!body || body.querySelector("#cursus-aes-glass")) return;
+
+    var gsel = document.createElement("select");
+    gsel.id = "cursus-aes-glass";
+    gsel.className = "cursus-aes-sel";
+    gsel.setAttribute("aria-label", "Modular housing style");
+    var curGlass = state.glass || DEFAULTS.glass;
+    for (var i = 0; i < GLASS_MODES.length; i++) {
+      var gm = GLASS_MODES[i];
+      var opt = document.createElement("option");
+      opt.value = gm.id;
+      opt.textContent = "Housing: " + gm.name;
+      if (curGlass === gm.id) opt.selected = true;
+      gsel.appendChild(opt);
+    }
+    gsel.addEventListener("change", function () {
+      var nextCfg = set({ glass: gsel.value });
+      broadcastConfigToFrames(nextCfg);
+    });
+    body.appendChild(gsel);
+  }
+
+  function enhanceModuleCards() {
+    var desk = document.getElementById("desk");
+    if (!desk) return;
+    var cards = desk.querySelectorAll(".vol:not(.planned)");
+    for (var i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      var openBtn = card.querySelector("button.open:not(.alt)");
+      if (!openBtn) continue;
+
+      openBtn.setAttribute("aria-hidden", "true");
+      openBtn.tabIndex = -1;
+
+      var row = openBtn.closest(".row");
+      if (row) {
+        var hasOther = false;
+        for (var j = 0; j < row.children.length; j++) {
+          if (row.children[j] !== openBtn) { hasOther = true; break; }
+        }
+        row.classList.toggle("cx-row-empty", !hasOther);
+      }
+
+      if (card.__cxCardWired) continue;
+      card.__cxCardWired = true;
+      card.classList.add("cx-card-link");
+      card.tabIndex = 0;
+      var label = (openBtn.textContent || "").trim();
+      if (label) card.setAttribute("aria-label", label);
+      if (!card.querySelector("a, button:not(.open)")) {
+        card.setAttribute("role", "button");
+      }
+
+      (function (c, btn) {
+        c.addEventListener("click", function (ev) {
+          if (ev.target && ev.target.closest && ev.target.closest("a, button, input, select, textarea, summary")) return;
+          if (window.getSelection && String(window.getSelection()).trim().length > 0) return;
+          btn.click();
+        });
+        c.addEventListener("keydown", function (ev) {
+          if (ev.target !== c) return;
+          if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            btn.click();
+          }
+        });
+      })(card, openBtn);
+    }
+  }
+
+  function initDashboardShellEnhancements() {
+    if (!document.getElementById("desk")) return;
+    injectHousingSelector();
+    enhanceModuleCards();
+
+    if (typeof MutationObserver === "function") {
+      var fabHost = document.getElementById("desk-fab-content");
+      if (fabHost) {
+        new MutationObserver(function () {
+          injectHousingSelector();
+        }).observe(fabHost, { childList: true, subtree: true });
+      }
+      var vols = document.getElementById("vols");
+      var aids = document.getElementById("aids");
+      [vols, aids].forEach(function (container) {
+        if (!container) return;
+        new MutationObserver(function () {
+          enhanceModuleCards();
+        }).observe(container, { childList: true });
+      });
+    }
+  }
+
   var state = load();
 
   function apply(next) {
@@ -443,6 +556,11 @@
     root.setAttribute("data-palette", pal.id);
     root.setAttribute("data-motion", state.motion || DEFAULTS.motion);
     root.setAttribute("data-glass", state.glass || DEFAULTS.glass);
+
+    var gsel = document.getElementById("cursus-aes-glass");
+    if (gsel && gsel.value !== (state.glass || DEFAULTS.glass)) {
+      gsel.value = state.glass || DEFAULTS.glass;
+    }
     return state;
   }
 
@@ -461,6 +579,11 @@
 
   apply(state);
   initDynamicIllumination();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initDashboardShellEnhancements);
+  } else {
+    initDashboardShellEnhancements();
+  }
 
   window.addEventListener("message", function (ev) {
     var m = ev && ev.data;
