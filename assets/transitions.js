@@ -608,7 +608,20 @@
     if(proto!=="https:" && host!=="localhost" && host!=="127.0.0.1") return;
     if(!("serviceWorker" in navigator)) return;
     try{
-      navigator.serviceWorker.register("./sw.js", {scope:"./"}).catch(function(){});
+      var hadController=!!navigator.serviceWorker.controller;
+      var swReloaded=false;
+      if(hadController){
+        navigator.serviceWorker.addEventListener("controllerchange", function(){
+          if(swReloaded) return;
+          swReloaded=true;
+          location.reload();
+        });
+      }
+      navigator.serviceWorker.register("./sw.js", {scope:"./"}).then(function(reg){
+        if(reg && typeof reg.update==="function"){
+          reg.update().catch(function(){});
+        }
+      }).catch(function(){});
       if(navigator.storage && navigator.storage.persist){
         navigator.storage.persist().catch(function(){});
       }

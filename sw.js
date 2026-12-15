@@ -9,7 +9,7 @@
    - Wraps optional third-party font/CDN caching in try/catch so Brave Shields never blocks install. */
 "use strict";
 
-var CACHE_NAME = "cursus-offline-v2";
+var CACHE_NAME = "cursus-offline-v3";
 var CDN_CACHE = "cursus-cdn-v1";
 
 var CORE_URLS = [
@@ -124,10 +124,13 @@ self.addEventListener("fetch", function (event) {
   if (url.protocol !== "https:" && url.protocol !== "http:") return;
   if (url.hostname === "api.github.com") return;
 
-  /* Same-origin Cursus files: Network-First with Cache Fallback */
+  /* Same-origin Cursus files: Network-First with Cache Fallback (ETag revalidation) */
   if (url.origin === self.location.origin) {
     event.respondWith(
-      fetch(req).then(function (resp) {
+      (req.mode === "navigate"
+        ? fetch(req.url, { cache: "no-cache" })
+        : fetch(new Request(req, { cache: "no-cache" }))
+      ).then(function (resp) {
         if (resp && resp.ok) {
           var copy = resp.clone();
           caches.open(CACHE_NAME).then(function (c) { c.put(req, copy); }).catch(function () {});
