@@ -7,8 +7,12 @@
      Liquid-Glass Modular Housing ("on" | "subtle" | "off"), Glass Blur slider (0–28px),
      and Renaissance Art Backdrop ("on" | "static" | "off")—all controllable from the
      bottom-right Appearance drawer.
-   - Mobile/iOS Safari GPU & memory guard: disables stacked backdrop-filter layers and
-     background image preloading/decode loops on coarse-pointer phones, and uses lighter
+   - Dynamic detail-roaming Renaissance & pre-modern Catholic art slideshows:
+     * Each plate moves organically across architectural, manuscript, and cosmological
+       details with smooth multi-waypoint drift (pan + detail zoom + subtle rotation),
+       never feeling static even between slide changes.
+   - Mobile/iOS Safari GPU & memory guard: caps blur radius, avoids stacking dozens of
+     full-bleed backdrop-filter layers on coarse-pointer phones, and uses lighter
      image resolutions (1280px) on touch devices to stop repeated iOS WebKit tab reloads.
    - Persisted in localStorage["cursus-appearance-v1"]; never touches progress keys or data-theme.
    - Syncs from shell -> iframes via postMessage({ __cursus: 1, op: "appearance", cfg }). */
@@ -57,118 +61,176 @@
     return "https://commons.wikimedia.org/wiki/Special:FilePath/" + file + "?width=" + w;
   }
 
+  /* Each plate defines a multi-waypoint detail tour across the canvas so the background
+     continuously explores figures, niches, spheres, and inscriptions rather than holding a single pan. */
   var PLATES = {
     bonaiuto_full: {
       url: wm("Andrea_di_bonaiuto,_cappellone_degli_spagnoli_09.jpg"),
       title: "Triumph of St. Thomas Aquinas",
       artist: "Andrea di Bonaiuto (S. Maria Novella, 1365)",
       pos: "50% 42%",
-      from: "translate3d(-1.4%, -0.8%, 0) scale(1.08)",
-      to: "translate3d(1.6%, 1.0%, 0) scale(1.16)"
+      tour: [
+        "translate3d(-2.2%, -1.4%, 0) scale(1.12)",
+        "translate3d(0.6%, -2.6%, 0) scale(1.26)",
+        "translate3d(2.4%, 1.2%, 0) scale(1.22)",
+        "translate3d(-1.4%, 1.8%, 0) scale(1.16)"
+      ]
     },
     bonaiuto_detail: {
       url: wm("Andrea_di_bonaiuto,_apoteosi_di_san_tommaso_d%27aquino,_10_san_tommaso.jpg"),
       title: "St. Thomas Enthroned (Detail)",
       artist: "Andrea di Bonaiuto (1365)",
       pos: "50% 30%",
-      from: "translate3d(1.2%, 1.0%, 0) scale(1.08)",
-      to: "translate3d(-1.4%, -1.0%, 0) scale(1.16)"
+      tour: [
+        "translate3d(1.6%, 1.4%, 0) scale(1.10)",
+        "translate3d(0.4%, -2.2%, 0) scale(1.25)",
+        "translate3d(-1.8%, 0.4%, 0) scale(1.20)",
+        "translate3d(1.0%, 1.6%, 0) scale(1.12)"
+      ]
     },
     lippi_full: {
       url: wm("Carafa_Kapelle;_Triumph_des_Hl_Thomas.JPG"),
       title: "Triumph of St. Thomas over the Heretics",
       artist: "Filippino Lippi (Carafa Chapel, 1489)",
       pos: "50% 38%",
-      from: "translate3d(-1.4%, 0.6%, 0) scale(1.10)",
-      to: "translate3d(1.4%, -0.8%, 0) scale(1.18)"
+      tour: [
+        "translate3d(-2.0%, 0.8%, 0) scale(1.14)",
+        "translate3d(0.0%, -2.0%, 0) scale(1.28)",
+        "translate3d(2.2%, 0.6%, 0) scale(1.22)",
+        "translate3d(-1.2%, 1.4%, 0) scale(1.15)"
+      ]
     },
     lippi_detail: {
       url: wm("Filippino_Lippi_-_Triumph_of_St_Thomas_Aquinas_over_the_Heretics_(detail)_-_WGA13118.jpg"),
       title: "Dialectica & Philosophia (Detail)",
       artist: "Filippino Lippi (1489–1491)",
       pos: "50% 36%",
-      from: "translate3d(1.4%, -0.6%, 0) scale(1.08)",
-      to: "translate3d(-1.4%, 0.9%, 0) scale(1.16)"
+      tour: [
+        "translate3d(1.8%, -1.0%, 0) scale(1.12)",
+        "translate3d(-1.8%, -1.6%, 0) scale(1.24)",
+        "translate3d(1.4%, 1.5%, 0) scale(1.20)",
+        "translate3d(-1.0%, 0.8%, 0) scale(1.12)"
+      ]
     },
     gozzoli_louvre: {
       url: wm("Le_Triomphe_de_saint_Thomas_d%27Aquin_-_Benozzo_Gozzoli_-_Mus%C3%A9e_du_Louvre_Peintures_INV_104_;_MR_255_-_avec_cadre.jpg"),
       title: "Triumph of St. Thomas Aquinas",
       artist: "Benozzo Gozzoli (Louvre, 1471)",
       pos: "50% 38%",
-      from: "translate3d(0%, -1.2%, 0) scale(1.26)",
-      to: "translate3d(0%, 1.2%, 0) scale(1.33)"
+      tour: [
+        "translate3d(0.0%, -2.2%, 0) scale(1.28)",
+        "translate3d(-1.8%, 0.4%, 0) scale(1.36)",
+        "translate3d(1.8%, 1.2%, 0) scale(1.34)",
+        "translate3d(0.0%, 2.2%, 0) scale(1.29)"
+      ]
     },
     memmi_pisa: {
       url: wm("Lippo_memmi_e_francesco_traini,_apoteosi_di_san_tommao_d%27aquino,_1363,_01.jpg"),
       title: "Apotheosis of St. Thomas Aquinas",
       artist: "Lippo Memmi & Francesco Traini (Pisa, 1363)",
       pos: "50% 35%",
-      from: "translate3d(-1.0%, 1.0%, 0) scale(1.12)",
-      to: "translate3d(1.2%, -1.0%, 0) scale(1.20)"
+      tour: [
+        "translate3d(-1.4%, 1.2%, 0) scale(1.15)",
+        "translate3d(0.2%, -2.4%, 0) scale(1.28)",
+        "translate3d(1.8%, 0.8%, 0) scale(1.22)",
+        "translate3d(-1.2%, 1.6%, 0) scale(1.16)"
+      ]
     },
     angelico_annunc: {
       url: wm("Fra_Angelico_-_Annunciation.jpg"),
       title: "The Annunciation (San Marco)",
       artist: "Fra Angelico, O.P. (c. 1438–1447)",
       pos: "50% 44%",
-      from: "translate3d(-1.6%, 0.4%, 0) scale(1.08)",
-      to: "translate3d(1.6%, -0.6%, 0) scale(1.16)"
+      tour: [
+        "translate3d(-2.2%, 0.6%, 0) scale(1.12)",
+        "translate3d(-0.4%, -1.6%, 0) scale(1.24)",
+        "translate3d(2.2%, 0.4%, 0) scale(1.20)",
+        "translate3d(0.4%, 1.4%, 0) scale(1.14)"
+      ]
     },
     raphael_disputa: {
       url: wm("Disputa_del_Sacramento_(Rafael).jpg"),
       title: "Disputation of the Holy Sacrament",
       artist: "Raphael (Vatican, 1509–1510)",
       pos: "50% 42%",
-      from: "translate3d(1.5%, -0.8%, 0) scale(1.08)",
-      to: "translate3d(-1.5%, 0.8%, 0) scale(1.16)"
+      tour: [
+        "translate3d(1.8%, -1.4%, 0) scale(1.12)",
+        "translate3d(0.0%, -2.4%, 0) scale(1.26)",
+        "translate3d(-2.0%, 1.2%, 0) scale(1.22)",
+        "translate3d(1.2%, 1.6%, 0) scale(1.14)"
+      ]
     },
     raphael_athens: {
       url: wm("Raphael_School_of_Athens.jpg"),
       title: "The School of Athens",
       artist: "Raphael (Vatican, 1509–1511)",
       pos: "50% 45%",
-      from: "translate3d(-1.6%, 0.8%, 0) scale(1.08)",
-      to: "translate3d(1.6%, -0.8%, 0) scale(1.16)"
+      tour: [
+        "translate3d(-2.0%, 0.8%, 0) scale(1.12)",
+        "translate3d(0.2%, -1.8%, 0) scale(1.25)",
+        "translate3d(2.0%, 1.0%, 0) scale(1.22)",
+        "translate3d(-1.0%, 1.4%, 0) scale(1.14)"
+      ]
     },
     giovanni_creation: {
       url: wm("Giovanni_di_Paolo_(Giovanni_di_Paolo_di_Grazia)_(Italian,_Udine_1487%E2%80%931564_Rome)_-_The_Creation_of_the_World_and_the_Expulsion_from_Paradise_-_Google_Art_Project.jpg"),
       title: "The Creation of the World",
       artist: "Giovanni di Paolo (Siena, 1445)",
       pos: "34% 48%",
-      from: "translate3d(-1.4%, -0.8%, 0) scale(1.10)",
-      to: "translate3d(1.6%, 0.8%, 0) scale(1.18)"
+      tour: [
+        "translate3d(-1.8%, -1.0%, 0) scale(1.14)",
+        "translate3d(-2.4%, -0.4%, 0) scale(1.28)",
+        "translate3d(1.8%, 0.8%, 0) scale(1.24)",
+        "translate3d(0.4%, 1.4%, 0) scale(1.16)"
+      ]
     },
     botticelli_ognissanti: {
       url: wm("Sandro_botticelli,_sant%27agostino_nello_studio,_1480_circa,_dall%27ex-coro_dei_frati_umiliati,_01.jpg"),
       title: "St. Augustine in His Study",
       artist: "Sandro Botticelli (Ognissanti, 1480)",
       pos: "50% 34%",
-      from: "translate3d(1.0%, 1.0%, 0) scale(1.10)",
-      to: "translate3d(-1.2%, -1.0%, 0) scale(1.18)"
+      tour: [
+        "translate3d(1.4%, 1.2%, 0) scale(1.14)",
+        "translate3d(1.6%, -1.8%, 0) scale(1.26)",
+        "translate3d(-1.8%, 0.8%, 0) scale(1.22)",
+        "translate3d(0.6%, 1.6%, 0) scale(1.16)"
+      ]
     },
     botticelli_uffizi: {
       url: wm("Sandro_Botticelli_-_St_Augustin_dans_son_cabinet_de_travail.jpg"),
       title: "St. Augustine in His Cell",
       artist: "Sandro Botticelli (Uffizi, c. 1494)",
       pos: "50% 38%",
-      from: "translate3d(-1.2%, -0.8%, 0) scale(1.10)",
-      to: "translate3d(1.2%, 1.0%, 0) scale(1.18)"
+      tour: [
+        "translate3d(-1.6%, -1.0%, 0) scale(1.14)",
+        "translate3d(1.6%, -1.4%, 0) scale(1.26)",
+        "translate3d(1.4%, 1.4%, 0) scale(1.20)",
+        "translate3d(-1.2%, 1.0%, 0) scale(1.14)"
+      ]
     },
     cellarius_ptolemy: {
       url: wm("Cellarius_ptolemaic_system.jpg"),
       title: "Harmonia Macrocosmica (Ptolemaic System)",
       artist: "Andreas Cellarius (1660)",
       pos: "50% 50%",
-      from: "translate3d(-1.2%, 0.8%, 0) scale(1.12)",
-      to: "translate3d(1.2%, -0.8%, 0) scale(1.20)"
+      tour: [
+        "translate3d(-1.6%, 1.0%, 0) scale(1.16)",
+        "translate3d(1.4%, -1.6%, 0) scale(1.28)",
+        "translate3d(1.8%, 1.2%, 0) scale(1.24)",
+        "translate3d(-1.4%, -0.8%, 0) scale(1.18)"
+      ]
     },
     agnese_world: {
       url: wm("1544_Battista_Agnese_Worldmap.jpg"),
       title: "Portolan World Atlas",
       artist: "Battista Agnese (Venice, 1544)",
       pos: "50% 50%",
-      from: "translate3d(1.4%, -0.6%, 0) scale(1.14)",
-      to: "translate3d(-1.4%, 0.6%, 0) scale(1.22)"
+      tour: [
+        "translate3d(1.8%, -0.8%, 0) scale(1.18)",
+        "translate3d(-2.0%, 1.2%, 0) scale(1.30)",
+        "translate3d(-1.4%, -1.4%, 0) scale(1.24)",
+        "translate3d(1.2%, 1.0%, 0) scale(1.18)"
+      ]
     }
   };
 
@@ -433,7 +495,6 @@
     var s = document.createElement("style");
     s.id = "cursus-liquid-glass-css";
     s.textContent =
-      /* Optical Liquid-Glass tokens: translucent frosted lenses controlled live by --lg-blur */
       ":root,:root[data-theme=\"light\"]{" +
         "--lg-surface:color-mix(in srgb,var(--panel,#fbf7ed) 54%,transparent);" +
         "--lg-surface-read:color-mix(in srgb,var(--panel,#fbf7ed) 74%,transparent);" +
@@ -469,7 +530,7 @@
         "--cx-art-veil:radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--bg,#15110d) 18%,transparent) 0%,color-mix(in srgb,var(--bg,#15110d) 54%,transparent) 100%);" +
       "}" +
 
-      /* Appearance Drawer Blur Slider styling (Apple HIG touch & keyboard floor) */
+      /* Appearance Drawer Blur Slider styling */
       ".cursus-aes-blur-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font:500 .74rem var(--sans,system-ui,sans-serif);color:var(--mute)}" +
       ".cursus-aes-blur-ctl{display:inline-flex;align-items:center;gap:6px;flex:1;justify-content:flex-end;min-width:0}" +
       "#cursus-aes-blur{width:100%;max-width:118px;min-height:28px;margin:0;accent-color:var(--rubric,#a11a1e);cursor:pointer;touch-action:pan-x}" +
@@ -505,9 +566,9 @@
         "opacity:0;visibility:hidden;" +
       "}" +
       "#cx-art-stage .cx-art-layer{" +
-        "position:absolute;top:-8%;left:-8%;right:auto;bottom:auto;" +
-        "width:116%!important;height:116%!important;max-width:none!important;max-height:none!important;" +
-        "min-width:116%!important;min-height:116%!important;margin:0!important;padding:0!important;border:0!important;" +
+        "position:absolute;top:-10%;left:-10%;right:auto;bottom:auto;" +
+        "width:120%!important;height:120%!important;max-width:none!important;max-height:none!important;" +
+        "min-width:120%!important;min-height:120%!important;margin:0!important;padding:0!important;border:0!important;" +
         "object-fit:cover!important;opacity:0;will-change:transform,opacity;" +
         "filter:var(--cx-art-filter);" +
         "transition:opacity 2000ms cubic-bezier(.22,1,.36,1);" +
@@ -517,14 +578,14 @@
         "position:absolute;inset:0;background:var(--cx-art-veil);" +
       "}" +
       "@keyframes cxLightSweep{" +
-        "0%{transform:translate3d(-6%,-4%,0) scale(1);opacity:.36}" +
-        "50%{transform:translate3d(6%,5%,0) scale(1.08);opacity:.64}" +
-        "100%{transform:translate3d(-6%,-4%,0) scale(1);opacity:.36}" +
+        "0%{transform:translate3d(-7%,-5%,0) scale(1);opacity:.38}" +
+        "50%{transform:translate3d(7%,5%,0) scale(1.10);opacity:.72}" +
+        "100%{transform:translate3d(-7%,-5%,0) scale(1);opacity:.38}" +
       "}" +
       "#cx-art-stage .cx-art-light{" +
         "position:absolute;inset:-12%;" +
-        "background:radial-gradient(50% 45% at 32% 24%,color-mix(in srgb,var(--gilt,#866a2a) 18%,transparent) 0%,transparent 72%);" +
-        "animation:cxLightSweep 22s ease-in-out infinite;" +
+        "background:radial-gradient(50% 45% at 32% 24%,color-mix(in srgb,var(--gilt,#866a2a) 20%,transparent) 0%,transparent 72%);" +
+        "animation:cxLightSweep 18s ease-in-out infinite;" +
       "}" +
       ":root[data-art=\"static\"] #cx-art-stage .cx-art-light," +
       ":root[data-motion=\"reduced\"] #cx-art-stage .cx-art-light{animation:none!important;opacity:.36}" +
@@ -867,8 +928,30 @@
     }, { passive: true });
   }
 
-  /* ---------- Fixed-Viewport Multi-Perspective Renaissance Art Slideshow Engine ---------- */
+  /* ---------- Fixed-Viewport Dynamic Detail-Roaming Renaissance Art Slideshow Engine ---------- */
   var artController = null;
+
+  function startDetailTour(imgEl, plate, durationMs){
+    if(!imgEl || typeof imgEl.animate!=="function") return null;
+    var frames=(plate && Array.isArray(plate.tour) && plate.tour.length>=2)
+      ? plate.tour.map(function(t){ return { transform: t }; })
+      : [
+          { transform: "translate3d(-1.8%, -1.0%, 0) scale(1.12)" },
+          { transform: "translate3d(1.6%, -1.8%, 0) scale(1.24)" },
+          { transform: "translate3d(1.8%, 1.2%, 0) scale(1.20)" },
+          { transform: "translate3d(-1.2%, 1.2%, 0) scale(1.14)" }
+        ];
+    try{
+      return imgEl.animate(frames, {
+        duration: Math.max(12000, durationMs || 24000),
+        easing: "ease-in-out",
+        iterations: Infinity,
+        direction: "alternate"
+      });
+    }catch(e){
+      return null;
+    }
+  }
 
   function initArtBackdrop() {
     if (artController) return;
@@ -921,7 +1004,6 @@
     var idx = 0;
     var timer = null;
     var userPaused = false;
-    var SLIDE_MS = deckName === "desk" ? 13500 : 18000;
     var activeAnim = null;
 
     var pill = document.getElementById("cx-art-pill");
@@ -944,7 +1026,7 @@
     var pillPause = pill.querySelector('[data-art-act="pause"]');
 
     function slideDuration() {
-      return deckName === "desk" ? 13500 : 18000;
+      return deckName === "desk" ? 16000 : 22000;
     }
 
     function resolveShellDeck() {
@@ -1016,13 +1098,10 @@
         if (activeAnim) { try { activeAnim.cancel(); } catch (e) {} activeAnim = null; }
 
         var aMode = document.documentElement.getAttribute("data-art");
-        if (!coarseDevice && typeof inImg.animate === "function" && aMode !== "static" && !isMotionReduced()) {
-          activeAnim = inImg.animate([
-            { transform: plate.from || "translate3d(-1%, 0, 0) scale(1.08)" },
-            { transform: plate.to || "translate3d(1%, 0, 0) scale(1.16)" }
-          ], { duration: slideDuration() + 2400, easing: "ease-in-out", fill: "forwards" });
+        if (!coarseDevice && aMode !== "static" && !isMotionReduced()) {
+          activeAnim = startDetailTour(inImg, plate, slideDuration() * 1.45);
         } else {
-          inImg.style.transform = plate.from || "scale(1.08)";
+          inImg.style.transform = (plate.tour && plate.tour[0]) || "scale(1.12)";
         }
 
         inImg.classList.add("is-live");

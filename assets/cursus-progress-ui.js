@@ -2,20 +2,19 @@
    1. Re-labels status "rev" from "Reviewed" -> "Done in Class" (preserving all
       existing progress, dates, and history) and adds a new "Reviewed" option
       ("rev2") styled in distinct forest green (--rev2).
-   2. Natural Philosophy (#list inside #v-track):
-      - Encompasses each major article heading, its horizontal swipe/scroll rail of
-        modular sub-tiles, and the expanded module contents inside ONE unified
-        Liquid-Glass "big tile" (.cx-nat-sec).
-      - Uses solid-enough card opacity + clean fallbacks so mobile Safari / WebKit
-        never runs out of GPU/compositor memory and crashes with "A problem repeatedly occurred".
-      - Each sub-tile bears a translucent tint of its completion-status color
-        (--oil In progress, --water Done in Class, --rev2 Reviewed, --master Mastered)
-        with clean Tract/Question/Article/Number/Page metadata (ignoring hidden
-        "skipped in class" spans inside native entry headers).
-      - Clicking/tapping any sub-tile unfolds it downward into the full native module
-        contents from that tile's horizontal origin, smoothly expanding the encompassing
-        big tile and pushing the rest of the list down—with zero flash of the legacy
-        vertical view.
+   2. Unified Encompassing Big Tile + Horizontal Sub-Tile Rail + Downward Stage:
+      - Works on BOTH Philosophia Naturalis (#list inside #v-track) AND Logica (#list
+        inside #v-track):
+        * Encompasses each major article/unit heading, its horizontal swipe/scroll rail
+          of modular sub-tiles, and the expanded module contents inside ONE unified
+          Liquid-Glass "big tile" (.cx-nat-sec).
+        * Each sub-tile bears a translucent tint of its completion-status color
+          (--oil In progress, --water Done in Class, --rev2 Reviewed, --master Mastered)
+          with clean reference/title metadata (ignoring hidden "skipped in class" spans).
+        * Clicking/tapping any sub-tile unfolds it downward into the full native module
+          contents from that tile's horizontal origin, smoothly expanding the
+          encompassing big tile and pushing the rest of the list down—with zero flash
+          of the legacy vertical layout.
    3. Quick-Jump to Latest "In Progress" Module:
       - Responds to shell postMessage({ __cursus: 1, op: "jump-in-progress" }) and
         broadcasts live "in-progress-info" metadata for the Back-to-Top quick menu
@@ -41,6 +40,7 @@
     "": "Not started",
     "prog": "In progress",
     "rev": "Done in Class",
+    "class": "Done in Class",
     "rev2": "Reviewed",
     "done": "Mastered"
   };
@@ -53,6 +53,14 @@
       document.getElementById("hdr-toggle") ||
       document.querySelector("#v-track #list")
     );
+  }
+
+  function isLogica(){
+    return !!(document.getElementById("k-tab-select") || document.getElementById("k-hdr-toggle"));
+  }
+
+  function isRailTracker(){
+    return isNat() || isLogica();
   }
 
   function isCoarsePointer(){
@@ -86,11 +94,12 @@
       ":root[data-theme=\"dark\"]{--rev2:#6eb884;--rev2-bg:#172e1e}" +
 
       /* Prevent any momentary flash of raw native vertical layout during #list re-renders */
-      ":root.cx-nat-rail-on #list > h2,:root.cx-nat-rail-on #list > article.entry{display:none!important}" +
+      ":root.cx-nat-rail-on #list > h2,:root.cx-nat-rail-on #list > article.entry," +
+      ":root.cx-nat-rail-on #list > section.k-unit,:root.cx-nat-rail-on #list > .k-entry{display:none!important}" +
 
       /* Green styling for the "Reviewed" (rev2) option in both trackers */
-      ".entry.s-b-rev2,.cx-entry-rev2{border-left:5px solid var(--rev2)!important}" +
-      ".log button.s-rev2{background-color:var(--rev2)!important}" +
+      ".entry.s-b-rev2,.cx-entry-rev2,.k-entry.s-b-rev2,.k-entry.cx-entry-rev2{border-left:5px solid var(--rev2)!important}" +
+      ".log button.s-rev2,.k-log button.s-rev2{background-color:var(--rev2)!important}" +
       ".cx-legend-rev2{display:inline-flex;align-items:center;gap:4px}" +
       ".cx-legend-rev2 i{display:inline-block;width:12px;height:12px;border-radius:2px;background:var(--rev2);border:1px solid var(--line)}" +
 
@@ -102,7 +111,7 @@
       "}" +
       ".cx-jump-pulse{animation:cxJumpPulse 1.1s ease-out 1}" +
 
-      /* ---------- Natural Philosophy: Unified Encompassing Big Tile (.cx-nat-sec) ---------- */
+      /* ---------- Unified Encompassing Big Tile (.cx-nat-sec) for Natural Philosophy & Logica ---------- */
       ".cx-nat-sec{" +
         "margin:18px 0 24px;position:relative;overflow:hidden;" +
         "background-color:color-mix(in srgb,var(--panel,#fbf7ed) 78%,transparent);" +
@@ -195,7 +204,7 @@
       "}" +
       ".cx-rail-nav:focus-visible{display:inline-flex;outline:2px solid var(--rubric);outline-offset:2px}" +
 
-      /* Individual Horizontal Modular Sub-Tile (no nested backdrop-filter on phones to avoid WebKit crash) */
+      /* Individual Horizontal Modular Sub-Tile (tinted by completion status color) */
       ".cx-tile{" +
         "--cx-st-color:var(--line);" +
         "position:relative;flex:0 0 clamp(224px,23vw,284px);min-height:126px;" +
@@ -216,7 +225,7 @@
         "background-color:color-mix(in srgb,var(--oil) 22%,color-mix(in srgb,var(--panel,#fbf7ed) 76%,transparent));" +
         "border-color:color-mix(in srgb,var(--oil) 48%,var(--line));" +
       "}" +
-      ".cx-tile.st-rev{" +
+      ".cx-tile.st-rev,.cx-tile.st-class{" +
         "--cx-st-color:var(--water);" +
         "background-color:color-mix(in srgb,var(--water) 22%,color-mix(in srgb,var(--panel,#fbf7ed) 76%,transparent));" +
         "border-color:color-mix(in srgb,var(--water) 48%,var(--line));" +
@@ -266,7 +275,7 @@
         "overflow:visible;" +
       "}" +
       ".cx-stage[hidden]{display:none!important}" +
-      ".cx-stage .entry{" +
+      ".cx-stage .entry,.cx-stage .k-entry{" +
         "margin:0!important;" +
         "background-color:color-mix(in srgb,var(--cx-stage-tint,var(--panel)) 10%,var(--lg-surface-read,var(--panel)))!important;" +
         "border:1px solid color-mix(in srgb,var(--cx-stage-tint,var(--rubric)) 55%,var(--line))!important;" +
@@ -284,7 +293,6 @@
       ".cx-stage-close:focus-visible{outline:2px solid var(--rubric);outline-offset:2px}" +
       ".cx-pool{display:none!important}" +
 
-      /* Mobile / coarse-pointer stability: avoid stacking many backdrop-filter layers that trigger iOS WebKit tab reloads */
       "@media (pointer:coarse){" +
         ".cx-nat-sec{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:color-mix(in srgb,var(--panel,#fbf7ed) 90%,transparent)!important}" +
         ".cx-tile{flex:0 0 clamp(236px,74vw,300px);backdrop-filter:none!important;-webkit-backdrop-filter:none!important}" +
@@ -413,7 +421,7 @@
     }
   }
 
-  /* 2. Natural Philosophy: Extract clean tile metadata from native <article class="entry"> */
+  /* 2. Extract clean tile metadata from native entries (Natural Philosophy & Logica) */
   function extractTractPrefix(secSub){
     var m=/^(Prolegomena|Tract\.[^,.;]+(?:,\s*Q\.[^,.;]+)?)/i.exec(secSub || "");
     return m ? m[1].trim() : "";
@@ -452,8 +460,17 @@
     return cleanMetaText(out.join(" "));
   }
 
-  function extractEntryMeta(art, tractPrefix){
-    var ttl=art.querySelector(".ttl");
+  function getEntryId(art){
+    if(!art) return "";
+    if(art.dataset && art.dataset.entry) return art.dataset.entry;
+    var openBtn=art.querySelector("[data-open]");
+    if(openBtn && openBtn.dataset && openBtn.dataset.open) return openBtn.dataset.open;
+    return (art.id || "").replace(/^e-/, "");
+  }
+
+  function extractEntryMeta(art, tractPrefix, fallbackTitle){
+    var eid=getEntryId(art);
+    var ttl=art.querySelector(".ttl, .k-ttl");
     var ref="", kind="", la="", en="";
     if(ttl){
       var kindCandidates=ttl.querySelectorAll(".kind, .ktag, .badge, .tag, em");
@@ -465,15 +482,15 @@
         }
       }
 
-      var refEl=ttl.querySelector(".ref, .er, .meta, .eref");
+      var refEl=ttl.querySelector(".ref, .er, .meta, .eref, .k-num, .k-ref");
       if(refEl){
         ref=extractCleanNodeText(refEl, ".kind, .ktag, .badge, .tag, em");
       }
 
-      var laEl=ttl.querySelector('[lang="la"], .la, .ela, strong, b');
+      var laEl=ttl.querySelector('[lang="la"], .la, .ela, .k-la');
       if(laEl) la=cleanMetaText(laEl.textContent);
 
-      var enEl=ttl.querySelector(".en, .een, .sub, small");
+      var enEl=ttl.querySelector(".en, .een, .sub, .k-en, small");
       if(enEl && enEl!==refEl && enEl!==laEl) en=cleanMetaText(enEl.textContent);
 
       if(!ref || !la){
@@ -496,6 +513,11 @@
         if(!la && lines.length>=2) la=lines[1].txt;
         if(!en && lines.length>=3) en=lines[2].txt;
       }
+
+      if(!la){
+        var rawTtl=extractCleanNodeText(ttl, ".kind, .ktag, .badge, .tag, .ref, .er, .meta, .eref, .k-num, .k-ref, .en, .een, .sub, .k-en, small, em");
+        if(rawTtl) la=rawTtl;
+      }
     }
 
     ref=cleanMetaText(ref);
@@ -511,14 +533,14 @@
         fullRef=tractPrefix + " · " + fullRef;
       }
     } else if(!fullRef){
-      fullRef=tractPrefix || (art.id || "").replace(/^e-/, "");
+      fullRef=tractPrefix || fallbackTitle || eid;
     }
-    return { ref: cleanMetaText(fullRef), kind: cleanMetaText(kind), la: la || (art.id || "").replace(/^e-/, ""), en: en };
+    return { ref: cleanMetaText(fullRef), kind: cleanMetaText(kind), la: la || eid, en: en };
   }
 
   function statusColorVar(sKey){
     if(sKey==="prog") return "var(--oil)";
-    if(sKey==="rev")  return "var(--water)";
+    if(sKey==="rev" || sKey==="class") return "var(--water)";
     if(sKey==="rev2") return "var(--rev2)";
     if(sKey==="done") return "var(--master)";
     return "var(--rubric)";
@@ -590,6 +612,8 @@
     return parts.join(", ");
   }
 
+  /* Trigger native openSet toggle via a detached proxy button so assets/transitions.js
+     does not run a conflicting accordion delay before our atomic rail rebuild. */
   function triggerNativeOpenToggle(entryId){
     var proxy=document.createElement("button");
     proxy.type="button";
@@ -601,7 +625,7 @@
     } finally {
       proxy.remove();
     }
-    if(!document.querySelector("#list > h2")){
+    if(!document.querySelector("#list > h2, #list > section.k-unit")){
       var art=document.getElementById("e-"+entryId);
       var btn=art && art.querySelector("[data-open]");
       if(btn){
@@ -624,7 +648,7 @@
     runAll();
   }
 
-  /* ---------- 3. Latest "In Progress" Finder & Jump Controller (Natural Philosophy + Logica) ---------- */
+  /* ---------- Latest "In Progress" Finder & Jump Controller ---------- */
   function findLatestInProgress(){
     var saved=readSavedState() || {};
     var root=(!isNat() && saved.s) ? saved.s : saved;
@@ -666,7 +690,7 @@
     if(!chosenId){
       var domArts=document.querySelectorAll("article.entry, .k-entry, .cx-tile.st-prog");
       for(var j=domArts.length-1;j>=0;j--){
-        var aid=(domArts[j].dataset && domArts[j].dataset.eid) || (domArts[j].id || "").replace(/^e-/, "");
+        var aid=(domArts[j].dataset && domArts[j].dataset.eid) || getEntryId(domArts[j]);
         if(aid && progSet[aid]){ chosenId=aid; break; }
       }
       if(!chosenId) chosenId=progIds[progIds.length-1];
@@ -753,80 +777,107 @@
     }
 
     setTimeout(function(){
-      if(isNat()){
-        runAll();
-        var tile=document.querySelector('.cx-tile[data-eid="'+info.id+'"]');
-        if(tile && !tile.classList.contains("is-open")){
-          tile.click();
-        }
-        setTimeout(function(){
-          var freshTile=document.querySelector('.cx-tile[data-eid="'+info.id+'"]');
-          var freshSec=freshTile ? freshTile.closest(".cx-nat-sec") : document.getElementById("e-"+info.id);
-          if(freshTile && typeof freshTile.scrollIntoView==="function"){
-            try{ freshTile.scrollIntoView({ behavior: "auto", inline: "center", block: "nearest" }); }catch(e){}
-          }
-          scrollTargetIntoView(freshSec || freshTile);
-        }, 60);
-      } else {
-        var logArt=document.getElementById("e-"+info.id);
-        if(!logArt){
-          var stripBtn=document.querySelector('#log button[data-go="'+info.id+'"], #log button[data-id="'+info.id+'"]');
-          if(stripBtn){ stripBtn.click(); }
-        }
-        setTimeout(function(){
-          var a2=document.getElementById("e-"+info.id);
-          if(a2){
-            var openBtn=a2.querySelector('button[data-open][aria-expanded="false"]');
-            if(openBtn) openBtn.click();
-            setTimeout(function(){
-              var a3=document.getElementById("e-"+info.id) || a2;
-              scrollTargetIntoView(a3);
-            }, 90);
-          }
-        }, 60);
+      runAll();
+      var tile=document.querySelector('.cx-tile[data-eid="'+info.id+'"]');
+      if(tile && !tile.classList.contains("is-open")){
+        tile.click();
       }
+      setTimeout(function(){
+        var freshTile=document.querySelector('.cx-tile[data-eid="'+info.id+'"]');
+        var freshSec=freshTile ? freshTile.closest(".cx-nat-sec") : document.getElementById("e-"+info.id);
+        if(freshTile && typeof freshTile.scrollIntoView==="function"){
+          try{ freshTile.scrollIntoView({ behavior: "auto", inline: "center", block: "nearest" }); }catch(e){}
+        }
+        scrollTargetIntoView(freshSec || freshTile);
+      }, 60);
     }, 50);
   }
 
+  /* ---------- 2. Unified Big-Tile + Horizontal Sub-Tile Rail Builder (Natural Philosophy & Logica) ---------- */
+  function collectGroupsFromList(list){
+    var groups=[], cur=null, currentPartLabel="";
+    var kids=Array.prototype.slice.call(list.children);
+
+    if(isNat()){
+      for(var i=0;i<kids.length;i++){
+        var ch=kids[i];
+        if(ch.tagName==="H2"){
+          var sm=ch.querySelector("small");
+          var sub=sm ? sm.textContent.trim() : "";
+          var fracEl=ch.querySelector(".sec-frac");
+          var fracTxt=fracEl ? fracEl.textContent.trim() : "";
+          var titleEl=ch.querySelector('[lang="la"]');
+          var titleTxt=titleEl ? titleEl.textContent.trim() : "";
+          if(!titleTxt){
+            var clone=ch.cloneNode(true);
+            clone.querySelectorAll("small, .sec-frac").forEach(function(n){ n.remove(); });
+            titleTxt=clone.textContent.trim();
+          }
+          cur={
+            id: ch.id || ("sec-"+i),
+            title: titleTxt,
+            sub: sub,
+            fracTxt: fracTxt,
+            entries: []
+          };
+          groups.push(cur);
+        } else if(cur && ch.classList.contains("entry")){
+          cur.entries.push(ch);
+        }
+      }
+      return groups;
+    }
+
+    /* Logica: #list contains <h2 class="k-h2"> part banners and <section class="k-unit" id="u-..."> units */
+    for(var j=0;j<kids.length;j++){
+      var node=kids[j];
+      if(node.tagName==="H2" && node.classList.contains("k-h2")){
+        currentPartLabel=cleanMetaText(node.textContent);
+      } else if(node.tagName==="SECTION" && node.classList.contains("k-unit")){
+        var utl=node.querySelector(".k-utl");
+        var uTitleEl=utl && utl.querySelector(".k-ut, [lang='la']");
+        var uTitle=uTitleEl ? cleanMetaText(uTitleEl.textContent) : (utl ? cleanMetaText(utl.textContent) : (node.id || "Unit"));
+        var uMetaEl=utl && utl.querySelector(".k-um");
+        var uSub=uMetaEl ? cleanMetaText(uMetaEl.textContent) : "";
+        if(currentPartLabel){
+          uSub=uSub ? (currentPartLabel + " · " + uSub) : currentPartLabel;
+        }
+        var uFracEl=utl && utl.querySelector(".k-frac");
+        var uFracTxt=uFracEl ? cleanMetaText(uFracEl.textContent) : "";
+
+        /* Entries may either be rendered inside .k-ubody (when unit open) or absent (when closed) */
+        var uEntries=Array.prototype.slice.call(node.querySelectorAll(".k-ubody > .k-entry, .k-ubody .k-entry"));
+        var unitObj={
+          id: node.id || ("unit-"+j),
+          title: uTitle,
+          sub: uSub,
+          fracTxt: uFracTxt,
+          entries: uEntries,
+          nativeUnitEl: node,
+          nativeToggleBtn: node.querySelector("button.k-utl[data-unit]")
+        };
+        groups.push(unitObj);
+      }
+    }
+    return groups;
+  }
+
   function transformNatList(){
-    if(!isNat()) return;
+    if(!isRailTracker()) return;
     document.documentElement.classList.add("cx-nat-rail-on");
     var list=document.getElementById("list");
     if(!list) return;
     if(list.querySelector(":scope > .cx-nat-sec")) return;
-    var firstH2=list.querySelector(":scope > h2");
-    if(!firstH2) return;
+
+    var hasRawNodes=isNat()
+      ? !!list.querySelector(":scope > h2")
+      : !!list.querySelector(":scope > section.k-unit");
+    if(!hasRawNodes) return;
 
     var saved=readSavedState() || {};
-    var st=saved.st || {}, sk=saved.sk || {};
-    var groups=[], cur=null;
-    var kids=Array.prototype.slice.call(list.children);
-    for(var i=0;i<kids.length;i++){
-      var ch=kids[i];
-      if(ch.tagName==="H2"){
-        var sm=ch.querySelector("small");
-        var sub=sm ? sm.textContent.trim() : "";
-        var fracEl=ch.querySelector(".sec-frac");
-        var fracTxt=fracEl ? fracEl.textContent.trim() : "";
-        var titleEl=ch.querySelector('[lang="la"]');
-        var titleTxt=titleEl ? titleEl.textContent.trim() : "";
-        if(!titleTxt){
-          var clone=ch.cloneNode(true);
-          clone.querySelectorAll("small, .sec-frac").forEach(function(n){ n.remove(); });
-          titleTxt=clone.textContent.trim();
-        }
-        cur={
-          id: ch.id || ("sec-"+i),
-          title: titleTxt,
-          sub: sub,
-          fracTxt: fracTxt,
-          entries: []
-        };
-        groups.push(cur);
-      } else if(cur && ch.classList.contains("entry")){
-        cur.entries.push(ch);
-      }
-    }
+    var root=(!isNat() && saved.s) ? saved.s : saved;
+    var st=root.st || {}, sk=root.sk || {};
+    var groups=collectGroupsFromList(list);
     if(!groups.length) return;
 
     var frag=document.createDocumentFragment();
@@ -840,26 +891,38 @@
       var openEntries=[];
       var closedEntries=[];
 
+      var isLogicaGroup=!!g.nativeUnitEl;
+      var unitOpenAttr=g.nativeToggleBtn && g.nativeToggleBtn.getAttribute("aria-expanded")==="true";
+
       g.entries.forEach(function(art){
-        var id=(art.id||"").replace(/^e-/,"");
+        var id=getEntryId(art);
         var s=st[id] || "";
-        if(s==="rev") c.rev++;
+        if(s==="rev" || s==="class") c.rev++;
         else if(s==="rev2") c.rev2++;
         else if(s==="done") c.done++;
         else if(s==="prog") c.prog++;
         if(sk[id]) c.sk++;
-        if(art.classList.contains("open")) openEntries.push(art);
+
+        var entryIsOpen=isLogicaGroup ? !!unitOpenAttr : art.classList.contains("open");
+        if(entryIsOpen) openEntries.push(art);
         else closedEntries.push(art);
       });
+
+      /* If a Logica unit was opened so its entries were rendered inside .k-ubody, keep the
+         first entry as the active stage item (or if no entry was marked open yet, open the first) */
+      if(isLogicaGroup && unitOpenAttr && g.entries.length>0 && openEntries.length===0){
+        openEntries.push(g.entries[0]);
+        closedEntries=g.entries.slice(1);
+      }
 
       var tot=g.entries.length || 1;
       var pct=function(n){ return (100*n/tot).toFixed(2)+"%"; };
       var doneTotal=c.rev + c.rev2 + c.done;
-      var fracStr=g.fracTxt || (doneTotal + "/" + g.entries.length);
-      var fracClass="cx-nat-frac" + (doneTotal>=g.entries.length && g.entries.length ? " all" : doneTotal>0 ? " has" : "");
-      var baseMeta=g.entries.length + (g.entries.length===1 ? " module" : " modules");
+      var fracStr=g.fracTxt || (g.entries.length ? (doneTotal + "/" + g.entries.length) : "");
+      var fracClass="cx-nat-frac" + (g.entries.length && doneTotal>=g.entries.length ? " all" : doneTotal>0 ? " has" : "");
+      var baseMeta=g.entries.length ? (g.entries.length + (g.entries.length===1 ? " module" : " modules")) : "";
       var cntStr=formatSecCounts(c);
-      var metaText=cntStr ? (baseMeta + " · " + cntStr) : baseMeta;
+      var metaText=[baseMeta, cntStr].filter(Boolean).join(" · ");
       var tractPrefix=extractTractPrefix(g.sub);
 
       var sec=document.createElement("section");
@@ -883,33 +946,82 @@
           '<span class="cx-seg-prog" style="width:'+pct(c.prog)+'"></span>' +
         '</div>';
       head.querySelector(".cx-nat-title").textContent=g.title;
-      head.querySelector(".cx-nat-frac").textContent=fracStr;
+      var fracNode=head.querySelector(".cx-nat-frac");
+      if(fracStr) fracNode.textContent=fracStr;
+      else fracNode.hidden=true;
       var subEl=head.querySelector(".cx-nat-sub");
       if(g.sub) subEl.textContent=g.sub;
       else subEl.hidden=true;
       var metaEl=head.querySelector(".cx-nat-meta");
-      metaEl.dataset.base=baseMeta;
-      metaEl.textContent=metaText;
+      if(metaText){
+        metaEl.dataset.base=baseMeta;
+        metaEl.textContent=metaText;
+      } else {
+        metaEl.hidden=true;
+      }
       var ubar=head.querySelector(".cx-ubar");
-      if(ubar) ubar.setAttribute("aria-label", "Section progress: "+metaText);
+      if(ubar) ubar.setAttribute("aria-label", "Section progress: "+(metaText || g.title));
 
-      var bulkDet=document.createElement("details");
-      bulkDet.className="cx-bulk-det";
-      bulkDet.innerHTML=
-        '<summary>Bulk status &amp; skip controls ▾</summary>' +
-        '<div class="cx-ubulk">' +
-          '<span>Set All Entries</span>' +
-          '<select class="cx-bulk-st" aria-label="Set every entry in this section">' +
-            '<option value="__none">Choose status…</option>' +
-            '<option value="">Not started</option>' +
-            '<option value="prog">In progress</option>' +
-            '<option value="rev">Done in Class</option>' +
-            '<option value="rev2">Reviewed</option>' +
-            '<option value="done">Mastered</option>' +
-          '</select>' +
-          '<button type="button" class="cx-bulk-sk">Skip All in Class</button>' +
-        '</div>';
-      head.appendChild(bulkDet);
+      if(g.entries.length>0){
+        var bulkDet=document.createElement("details");
+        bulkDet.className="cx-bulk-det";
+        bulkDet.innerHTML=
+          '<summary>Bulk status &amp; skip controls ▾</summary>' +
+          '<div class="cx-ubulk">' +
+            '<span>Set All Entries</span>' +
+            '<select class="cx-bulk-st" aria-label="Set every entry in this section">' +
+              '<option value="__none">Choose status…</option>' +
+              '<option value="">Not started</option>' +
+              '<option value="prog">In progress</option>' +
+              '<option value="rev">Done in Class</option>' +
+              '<option value="rev2">Reviewed</option>' +
+              '<option value="done">Mastered</option>' +
+            '</select>' +
+            '<button type="button" class="cx-bulk-sk">Skip All in Class</button>' +
+          '</div>';
+        head.appendChild(bulkDet);
+
+        bulkDet.querySelector(".cx-bulk-st").addEventListener("change", function(ev){
+          var val=ev.target.value;
+          if(val==="__none") return;
+          ev.target.value="__none";
+          var prev=[];
+          sec.querySelectorAll("select.status[data-st], select[id^='st-']").forEach(function(sel){
+            if(sel.value!==val){
+              prev.push({sel: sel, val: sel.value});
+              sel.value=val;
+              sel.dispatchEvent(new Event("change", {bubbles:true}));
+            }
+          });
+          if(prev.length){
+            showUndoToast("Updated "+prev.length+(prev.length===1?" entry":" entries")+" in "+g.title, function(){
+              prev.forEach(function(item){
+                item.sel.value=item.val;
+                item.sel.dispatchEvent(new Event("change", {bubbles:true}));
+              });
+              setTimeout(refreshUnitBars, 20);
+            });
+          }
+          setTimeout(refreshUnitBars, 20);
+        });
+
+        bulkDet.querySelector(".cx-bulk-sk").addEventListener("click", function(){
+          var toggled=[];
+          sec.querySelectorAll("button.skipbtn[data-sk], button[data-sk]").forEach(function(b){
+            if(b.getAttribute("aria-pressed")!=="true"){
+              toggled.push(b);
+              b.click();
+            }
+          });
+          if(toggled.length){
+            showUndoToast("Marked "+toggled.length+(toggled.length===1?" entry":" entries")+" skipped in class", function(){
+              toggled.forEach(function(b){ b.click(); });
+              setTimeout(refreshUnitBars, 20);
+            });
+          }
+          setTimeout(refreshUnitBars, 20);
+        });
+      }
 
       var body=document.createElement("div");
       body.className="cx-nat-body";
@@ -941,9 +1053,9 @@
       pool.setAttribute("aria-hidden", "true");
 
       if(openEntries.length>0){
-        var firstOpenId=(openEntries[0].id||"").replace(/^e-/,"");
+        var firstOpenId=getEntryId(openEntries[0]);
         var activeStatusKey=st[firstOpenId] || "";
-        var activeMeta=extractEntryMeta(openEntries[0], tractPrefix);
+        var activeMeta=extractEntryMeta(openEntries[0], tractPrefix, g.title);
         stage.style.setProperty("--cx-stage-tint", statusColorVar(activeStatusKey));
 
         var bar=document.createElement("div");
@@ -963,10 +1075,19 @@
             var tr=activeTile.getBoundingClientRect(), br=body.getBoundingClientRect();
             ox=(tr.left - br.left) + tr.width/2;
           }
-          var ids=openEntries.map(function(a){ return (a.id||"").replace(/^e-/,""); });
-          animateStageUp(stage, ox, function(){
-            atomicNativeToggle(ids);
-          });
+          if(isLogicaGroup && g.nativeToggleBtn){
+            var uid=(g.id || "").replace(/^u-/, "");
+            animateStageUp(stage, ox, function(){
+              busy=true;
+              try{ g.nativeToggleBtn.click(); } finally { busy=false; }
+              runAll();
+            });
+          } else {
+            var ids=openEntries.map(function(a){ return getEntryId(a); });
+            animateStageUp(stage, ox, function(){
+              atomicNativeToggle(ids);
+            });
+          }
         });
         bar.appendChild(crumb);
         bar.appendChild(closeBtn);
@@ -986,65 +1107,103 @@
       }
       closedEntries.forEach(function(art){ pool.appendChild(art); });
 
-      g.entries.forEach(function(art){
-        var eid=(art.id||"").replace(/^e-/,"");
-        var isOpen=art.classList.contains("open");
-        var sKey=st[eid] || "";
-        var isSkipped=!!sk[eid];
-        var meta=extractEntryMeta(art, tractPrefix);
+      if(g.entries.length>0){
+        g.entries.forEach(function(art){
+          var eid=getEntryId(art);
+          var isOpen=openEntries.indexOf(art)>=0;
+          var sKey=st[eid] || "";
+          var isSkipped=!!sk[eid];
+          var meta=extractEntryMeta(art, tractPrefix, g.title);
 
-        var tile=document.createElement("button");
-        tile.type="button";
-        tile.className="cx-tile" + (sKey ? " st-"+sKey : "") + (isOpen ? " is-open" : "");
-        tile.dataset.eid=eid;
-        tile.setAttribute("role", "listitem");
-        tile.setAttribute("aria-expanded", isOpen ? "true" : "false");
-        tile.innerHTML=
-          '<div class="cx-tile-top">' +
-            '<span class="cx-tile-ref"></span>' +
-            (meta.kind ? '<span class="cx-tile-kind"></span>' : '') +
-          '</div>' +
-          '<div class="cx-tile-body">' +
-            '<span class="cx-tile-la" lang="la"></span>' +
-            (meta.en ? '<span class="cx-tile-en"></span>' : '') +
-          '</div>' +
-          '<div class="cx-tile-foot">' +
-            '<span class="cx-tile-st"><i class="cx-tile-dot" aria-hidden="true"></i><span class="cx-tile-st-lbl"></span></span>' +
-            (isSkipped ? '<span class="cx-tile-sk">Skipped</span>' : '') +
-            '<span class="cx-tile-chev" aria-hidden="true">▾</span>' +
-          '</div>';
+          var tile=document.createElement("button");
+          tile.type="button";
+          tile.className="cx-tile" + (sKey ? " st-"+sKey : "") + (isOpen ? " is-open" : "");
+          tile.dataset.eid=eid;
+          tile.setAttribute("role", "listitem");
+          tile.setAttribute("aria-expanded", isOpen ? "true" : "false");
+          tile.innerHTML=
+            '<div class="cx-tile-top">' +
+              '<span class="cx-tile-ref"></span>' +
+              (meta.kind ? '<span class="cx-tile-kind"></span>' : '') +
+            '</div>' +
+            '<div class="cx-tile-body">' +
+              '<span class="cx-tile-la" lang="la"></span>' +
+              (meta.en ? '<span class="cx-tile-en"></span>' : '') +
+            '</div>' +
+            '<div class="cx-tile-foot">' +
+              '<span class="cx-tile-st"><i class="cx-tile-dot" aria-hidden="true"></i><span class="cx-tile-st-lbl"></span></span>' +
+              (isSkipped ? '<span class="cx-tile-sk">Skipped</span>' : '') +
+              '<span class="cx-tile-chev" aria-hidden="true">▾</span>' +
+            '</div>';
 
-        tile.querySelector(".cx-tile-ref").textContent=meta.ref;
-        if(meta.kind) tile.querySelector(".cx-tile-kind").textContent=meta.kind;
-        tile.querySelector(".cx-tile-la").textContent=meta.la;
-        if(meta.en) tile.querySelector(".cx-tile-en").textContent=meta.en;
-        tile.querySelector(".cx-tile-st-lbl").textContent=STAT_LABELS[sKey] || "Not started";
+          tile.querySelector(".cx-tile-ref").textContent=meta.ref;
+          if(meta.kind) tile.querySelector(".cx-tile-kind").textContent=meta.kind;
+          tile.querySelector(".cx-tile-la").textContent=meta.la;
+          if(meta.en) tile.querySelector(".cx-tile-en").textContent=meta.en;
+          tile.querySelector(".cx-tile-st-lbl").textContent=STAT_LABELS[sKey] || "Not started";
 
-        if(isOpen && pendingOpenEntry===eid) tileToReveal=tile;
+          if(isOpen && pendingOpenEntry===eid) tileToReveal=tile;
 
-        tile.addEventListener("click", function(){
-          railScrollMap[g.id]=rail.scrollLeft;
-          var tr=tile.getBoundingClientRect(), br=body.getBoundingClientRect();
-          var ox=(tr.left - br.left) + tr.width/2;
+          tile.addEventListener("click", function(){
+            railScrollMap[g.id]=rail.scrollLeft;
+            var tr=tile.getBoundingClientRect(), br=body.getBoundingClientRect();
+            var ox=(tr.left - br.left) + tr.width/2;
 
-          if(isOpen){
-            animateStageUp(stage, ox, function(){
-              atomicNativeToggle([eid]);
-            });
-            return;
-          }
-          pendingOpenSec=g.id;
-          pendingOpenEntry=eid;
-          pendingOpenOriginX=ox;
-          var toggleIds=openEntries
-            .map(function(a){ return (a.id||"").replace(/^e-/,""); })
-            .filter(function(oid){ return oid!==eid; });
-          toggleIds.push(eid);
-          atomicNativeToggle(toggleIds);
+            if(isOpen){
+              if(isLogicaGroup && g.nativeToggleBtn){
+                animateStageUp(stage, ox, function(){
+                  busy=true;
+                  try{ g.nativeToggleBtn.click(); } finally { busy=false; }
+                  runAll();
+                });
+              } else {
+                animateStageUp(stage, ox, function(){
+                  atomicNativeToggle([eid]);
+                });
+              }
+              return;
+            }
+            pendingOpenSec=g.id;
+            pendingOpenEntry=eid;
+            pendingOpenOriginX=ox;
+            var toggleIds=openEntries
+              .map(function(a){ return getEntryId(a); })
+              .filter(function(oid){ return oid && oid!==eid; });
+            toggleIds.push(eid);
+            atomicNativeToggle(toggleIds);
+          });
+
+          rail.appendChild(tile);
         });
+      } else if(isLogicaGroup && g.nativeToggleBtn){
+        /* Collapsed Logica unit: single tile that expands the unit & reveals its entries */
+        var uTile=document.createElement("button");
+        uTile.type="button";
+        uTile.className="cx-tile";
+        uTile.setAttribute("role", "listitem");
+        uTile.setAttribute("aria-expanded", "false");
+        uTile.innerHTML=
+          '<div class="cx-tile-top"><span class="cx-tile-ref"></span></div>' +
+          '<div class="cx-tile-body"><span class="cx-tile-la" lang="la"></span><span class="cx-tile-en">Tap to load &amp; open article modules</span></div>' +
+          '<div class="cx-tile-foot"><span class="cx-tile-st"><i class="cx-tile-dot" aria-hidden="true"></i><span>Expand Article</span></span><span class="cx-tile-chev" aria-hidden="true">▾</span></div>';
+        uTile.querySelector(".cx-tile-ref").textContent=g.sub || "Logica Article";
+        uTile.querySelector(".cx-tile-la").textContent=g.title;
+        uTile.addEventListener("click", function(){
+          railScrollMap[g.id]=rail.scrollLeft;
+          var tr=uTile.getBoundingClientRect(), br=body.getBoundingClientRect();
+          pendingOpenSec=g.id;
+          pendingOpenOriginX=(tr.left - br.left) + tr.width/2;
+          busy=true;
+          try{ g.nativeToggleBtn.click(); } finally { busy=false; }
+          runAll();
+        });
+        rail.appendChild(uTile);
+      }
 
-        rail.appendChild(tile);
-      });
+      /* Preserve hidden native <section class="k-unit"> in pool if Logica needs its internal state */
+      if(isLogicaGroup && g.nativeUnitEl){
+        pool.appendChild(g.nativeUnitEl);
+      }
 
       rail.addEventListener("scroll", function(){
         railScrollMap[g.id]=rail.scrollLeft;
@@ -1054,47 +1213,6 @@
       });
       nextBtn.addEventListener("click", function(){
         rail.scrollBy({ left: Math.max(260, rail.clientWidth * 0.72), behavior: (isReducedMotion() || isCoarsePointer()) ? "auto" : "smooth" });
-      });
-
-      bulkDet.querySelector(".cx-bulk-st").addEventListener("change", function(ev){
-        var val=ev.target.value;
-        if(val==="__none") return;
-        ev.target.value="__none";
-        var prev=[];
-        sec.querySelectorAll("select.status[data-st]").forEach(function(sel){
-          if(sel.value!==val){
-            prev.push({sel: sel, val: sel.value});
-            sel.value=val;
-            sel.dispatchEvent(new Event("change", {bubbles:true}));
-          }
-        });
-        if(prev.length){
-          showUndoToast("Updated "+prev.length+(prev.length===1?" entry":" entries")+" in "+g.title, function(){
-            prev.forEach(function(item){
-              item.sel.value=item.val;
-              item.sel.dispatchEvent(new Event("change", {bubbles:true}));
-            });
-            setTimeout(refreshUnitBars, 20);
-          });
-        }
-        setTimeout(refreshUnitBars, 20);
-      });
-
-      bulkDet.querySelector(".cx-bulk-sk").addEventListener("click", function(){
-        var toggled=[];
-        sec.querySelectorAll("button.skipbtn[data-sk]").forEach(function(b){
-          if(b.getAttribute("aria-pressed")!=="true"){
-            toggled.push(b);
-            b.click();
-          }
-        });
-        if(toggled.length){
-          showUndoToast("Marked "+toggled.length+(toggled.length===1?" entry":" entries")+" skipped in class", function(){
-            toggled.forEach(function(b){ b.click(); });
-            setTimeout(refreshUnitBars, 20);
-          });
-        }
-        setTimeout(refreshUnitBars, 20);
       });
 
       railWrap.appendChild(prevBtn);
@@ -1140,26 +1258,28 @@
   }
 
   function refreshUnitBars(){
-    if(!isNat()) return;
+    if(!isRailTracker()) return;
     var saved=readSavedState() || {};
-    var st=saved.st || {}, sk=saved.sk || {};
+    var root=(!isNat() && saved.s) ? saved.s : saved;
+    var st=root.st || {}, sk=root.sk || {};
     document.querySelectorAll("#list > .cx-nat-sec").forEach(function(sec){
-      var entries=sec.querySelectorAll("article.entry");
+      var entries=sec.querySelectorAll("article.entry, .k-entry");
+      if(!entries.length) return;
       var c={rev:0, rev2:0, done:0, prog:0, sk:0};
       var openStKey=null;
       entries.forEach(function(art){
-        var id=(art.id||"").replace(/^e-/,"");
+        var id=getEntryId(art);
         var s=st[id] || "";
-        if(s==="rev") c.rev++;
+        if(s==="rev" || s==="class") c.rev++;
         else if(s==="rev2") c.rev2++;
         else if(s==="done") c.done++;
         else if(s==="prog") c.prog++;
         if(sk[id]) c.sk++;
-        if(art.classList.contains("open") && openStKey===null) openStKey=s;
+        if((art.classList.contains("open") || sec.classList.contains("has-open")) && openStKey===null) openStKey=s;
 
         var tile=sec.querySelector('.cx-tile[data-eid="'+id+'"]');
         if(tile){
-          tile.classList.remove("st-prog","st-rev","st-rev2","st-done");
+          tile.classList.remove("st-prog","st-rev","st-class","st-rev2","st-done");
           if(s) tile.classList.add("st-"+s);
           var lbl=tile.querySelector(".cx-tile-st-lbl");
           if(lbl) lbl.textContent=STAT_LABELS[s] || "Not started";
@@ -1189,16 +1309,16 @@
       var sp=sec.querySelector(".cx-seg-prog"); if(sp) sp.style.width=pct(c.prog);
       var doneTotal=c.rev + c.rev2 + c.done;
       var frac=sec.querySelector(".cx-nat-frac");
-      if(frac){
+      if(frac && !frac.hidden){
         frac.textContent=doneTotal+"/"+entries.length;
         frac.className="cx-nat-frac" + (doneTotal>=entries.length && entries.length ? " all" : doneTotal>0 ? " has" : "");
       }
       var meta=sec.querySelector(".cx-nat-meta");
       var ubar=sec.querySelector(".cx-ubar");
-      if(meta){
-        var base=meta.dataset.base || meta.textContent;
+      if(meta && !meta.hidden){
+        var base=meta.dataset.base || "";
         var cntStr=formatSecCounts(c);
-        var full=cntStr ? (base+" · "+cntStr) : base;
+        var full=[base, cntStr].filter(Boolean).join(" · ");
         meta.textContent=full;
         if(ubar) ubar.setAttribute("aria-label", "Section progress: "+full);
       }
@@ -1239,7 +1359,7 @@
   }, false);
 
   document.addEventListener("keydown", function(ev){
-    if(!isNat() || ev.key!=="Escape") return;
+    if(!isRailTracker() || ev.key!=="Escape") return;
     var activeTag=(ev.target && ev.target.tagName) || "";
     if(activeTag==="INPUT" || activeTag==="TEXTAREA" || activeTag==="SELECT") return;
     var openCloseBtn=document.querySelector("#list .cx-stage:not([hidden]) .cx-stage-close");
@@ -1258,7 +1378,7 @@
 
   function init(){
     addCSS();
-    if(isNat()) document.documentElement.classList.add("cx-nat-rail-on");
+    if(isRailTracker()) document.documentElement.classList.add("cx-nat-rail-on");
     runAll();
     setTimeout(runAll, 150);
     setTimeout(runAll, 600);
@@ -1268,7 +1388,7 @@
       var moT=null;
       new MutationObserver(function(){
         if(busy) return;
-        if(isNat() && document.querySelector("#list > h2")){
+        if(isRailTracker() && document.querySelector("#list > h2, #list > section.k-unit")){
           if(moT){ clearTimeout(moT); moT=null; }
           runAll();
           return;
@@ -1278,7 +1398,7 @@
       }).observe(target, {childList:true, subtree:true});
     }
     window.addEventListener("resize", function(){
-      if(!isNat()) return;
+      if(!isRailTracker()) return;
       document.querySelectorAll(".cx-rail-wrap").forEach(function(wrap){
         var r=wrap.querySelector(".cx-rail");
         if(r) wrap.classList.toggle("has-overflow", r.scrollWidth > r.clientWidth + 6);
