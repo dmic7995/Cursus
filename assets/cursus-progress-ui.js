@@ -8,17 +8,13 @@
         * Encompasses each major article/unit heading, its horizontal swipe/scroll rail
           of modular sub-tiles, and the expanded module contents inside ONE unified
           Liquid-Glass "big tile" (.cx-nat-sec).
-        * In Logica, when a unit (.k-unit) is closed, its entries are not in the DOM
-          yet until the unit is opened—so clicking the unit's sub-tile opens the unit
-          in-place in the pool first, extracts its real sub-section entries (.k-entry)
-          into the horizontal rail, and unfolds the selected sub-module downward into
-          the stage without any raw-list flash.
         * Each sub-tile bears a translucent tint of its completion-status color
           (--oil In progress, --water Done in Class, --rev2 Reviewed, --master Mastered)
           with clean reference/title metadata (ignoring hidden "skipped in class" spans).
-        * Clicking/tapping any sub-tile unfolds it downward into the full native module
-          contents from that tile's horizontal origin, smoothly expanding the
-          encompassing big tile and pushing the rest of the list down.
+        * Clicking/tapping any sub-tile anchors/scrolls the encompassing big tile's
+          header (.cx-nat-head) to the top of the view and unfolds the module inside
+          the big tile while keeping the big tile pinned/visible at the top of the screen
+          and folding back cleanly when closed.
    3. Quick-Jump to Latest "In Progress" Module:
       - Responds to shell postMessage({ __cursus: 1, op: "jump-in-progress" }) and
         broadcasts live "in-progress-info" metadata for the Back-to-Top quick menu
@@ -38,6 +34,8 @@
   var pendingOpenSec=null;
   var pendingOpenEntry=null;
   var pendingOpenOriginX=null;
+  var pendingAutoSelectFirstSub=false;
+  var pendingAnchorSecId=null;
   var activeStageAnims=new WeakMap();
 
   var STAT_LABELS={
@@ -81,18 +79,15 @@
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
 
-  /* Parsed once per distinct saved string: runAll() and the helpers it calls read this many
-     times per pass, and the tracker's saved state can be large. Callers only read it. */
-  var savedRawMemo=null, savedParsedMemo=null;
+  function isEmbeddedWindow(){
+    try{ return !!(window.parent && window.parent!==window); }catch(e){ return false; }
+  }
+
   function readSavedState(){
     var key=isNat() ? "hugon-natphil-v1" : "hugon-logica-merged-v1";
     try{
       var raw=localStorage.getItem(key);
-      if(!raw) return null;
-      if(raw===savedRawMemo) return savedParsedMemo;
-      savedParsedMemo=JSON.parse(raw);
-      savedRawMemo=raw;
-      return savedParsedMemo;
+      return raw ? JSON.parse(raw) : null;
     }catch(e){ return null; }
   }
 
@@ -124,7 +119,7 @@
 
       /* ---------- Unified Encompassing Big Tile (.cx-nat-sec) for Natural Philosophy & Logica ---------- */
       ".cx-nat-sec{" +
-        "margin:18px 0 24px;position:relative;overflow:hidden;" +
+        "margin:18px 0 24px;position:relative;overflow-x:clip;overflow-y:visible;scroll-margin-top:12px;" +
         "background-color:color-mix(in srgb,var(--panel,#fbf7ed) 78%,transparent);" +
         "background-image:" +
           "radial-gradient(420px circle at var(--lg-x,50%) var(--lg-y,-12%),var(--lg-spot,rgba(255,253,246,.22)) 0%,var(--lg-halo,transparent) 42%,transparent 74%)," +
@@ -149,12 +144,18 @@
           "0 16px 38px -10px var(--lg-shadow-hover,rgba(0,0,0,.38));" +
       "}" +
 
-      /* Top part of the Big Tile: Major Heading */
+      /* Top part of the Big Tile: Major Heading (pins cleanly at top of screen when module is open) */
       ".cx-nat-head{" +
         "display:flex;flex-direction:column;gap:5px;" +
         "padding:14px 18px 12px;" +
-        "background:color-mix(in srgb,var(--panel,#fbf7ed) 28%,transparent);" +
+        "background-color:color-mix(in srgb,var(--panel,#fbf7ed) 86%,transparent);" +
         "border-bottom:1px solid color-mix(in srgb,var(--line,#d9cbae) 65%,transparent);" +
+        "border-top-left-radius:11px;border-top-right-radius:11px;" +
+      "}" +
+      ".cx-nat-sec.has-open > .cx-nat-head{" +
+        "position:sticky;top:env(safe-area-inset-top,0px);z-index:12;" +
+        "background-color:var(--panel,#fbf7ed);" +
+        "box-shadow:0 6px 18px -8px var(--lg-shadow,rgba(0,0,0,.28));" +
       "}" +
       ".cx-nat-htop{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}" +
       ".cx-nat-title{font-family:var(--serif);font-size:clamp(1.24rem,1.05rem + .55vw,1.56rem);font-weight:600;line-height:1.2;color:var(--rubric);margin:0}" +
@@ -302,22 +303,9 @@
       "}" +
       "@media (hover:hover){.cx-stage-close:hover{background:var(--rubric);color:#fbf7ed;border-color:var(--rubric)}}" +
       ".cx-stage-close:focus-visible{outline:2px solid var(--rubric);outline-offset:2px}" +
-      ".cx-empty-note{font-family:var(--sans);font-size:12.5px;color:var(--mute);margin:4px 2px;line-height:1.4}" +
-      ".cx-unit-extras{display:flex;flex-direction:column;gap:8px;margin:8px 0 2px;font-family:var(--sans);font-size:.86rem}" +
-      ".cx-unit-extras .lg p{margin:0 0 6px;line-height:1.45}" +
       ".cx-pool{display:none!important}" +
 
-      /* Scroll performance: skip layout + paint for big tiles far from the viewport.
-         contain-intrinsic-block-size:auto remembers each tile's last real height so the
-         scrollbar and scroll position stay stable. */
-      ".cx-nat-sec{content-visibility:auto;contain-intrinsic-block-size:auto 330px}" +
-
       "@media (pointer:coarse){" +
-        /* iPad/iPhone: flat, cheap paint (no blurred shadows or gradient layers per tile while scrolling) */
-        ".cx-nat-sec{background-image:none!important;box-shadow:inset 0 0 0 1px var(--lg-rim-inner,rgba(134,106,42,.22)),0 3px 8px -6px var(--lg-shadow,rgba(0,0,0,.26))!important}" +
-        ".cx-nat-sec.has-open{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rubric,#a11a1e) 45%,transparent),0 3px 8px -6px var(--lg-shadow-hover,rgba(0,0,0,.38))!important}" +
-        ".cx-tile{background-image:none!important;box-shadow:none!important;transition:border-color 160ms ease!important}" +
-        ".cx-tile.is-open{box-shadow:0 0 0 1px var(--rubric)!important}" +
         ".cx-nat-sec{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:color-mix(in srgb,var(--panel,#fbf7ed) 90%,transparent)!important}" +
         ".cx-tile{flex:0 0 clamp(236px,74vw,300px);backdrop-filter:none!important;-webkit-backdrop-filter:none!important}" +
         ".cx-ubulk select,.cx-ubulk button,.cx-stage-close{min-height:44px;font-size:15px;padding:8px 14px;touch-action:manipulation}" +
@@ -337,6 +325,33 @@
         ".cx-jump-pulse{animation:none!important}" +
       "}";
     (document.head||document.documentElement).appendChild(s);
+  }
+
+  /* Bring the encompassing big tile's title (.cx-nat-head) to the top of the visible viewport
+     (both inside an embedded iframe/shell and on standalone pages) without auto-scrolling down
+     into the bottom of a tall opened module. */
+  function pinBigTileTop(secEl){
+    if(!secEl) return;
+    var headEl=secEl.querySelector(":scope > .cx-nat-head") || secEl;
+    var rect=headEl.getBoundingClientRect();
+    var padTop=isEmbeddedWindow() ? 8 : 14;
+    if(isEmbeddedWindow()){
+      try{
+        window.parent.postMessage({
+          __cursus: 1,
+          op: "scroll-to-y",
+          y: rect.top - padTop,
+          instant: true
+        }, "*");
+        return;
+      }catch(e){}
+    }
+    var targetY=Math.max(0, Math.round((window.scrollY || window.pageYOffset || 0) + rect.top - padTop));
+    try{
+      window.scrollTo({ top: targetY, behavior: "auto" });
+    }catch(e){
+      window.scrollTo(0, targetY);
+    }
   }
 
   function showUndoToast(message, restoreFn){
@@ -374,7 +389,7 @@
 
   /* 1. Enhance status dropdowns in BOTH Logica & Natural Philosophy (skip Study Guide selects) */
   function patchSelect(sel, savedSt){
-    if(!sel || sel.__cxPatched || sel.dataset.sgst || sel.id==="sgset" || sel.id==="tab-select" || sel.id==="k-tab-select") return;
+    if(!sel || sel.dataset.sgst || sel.id==="sgset" || sel.id==="tab-select" || sel.id==="k-tab-select") return;
     var optRev=sel.querySelector('option[value="rev"]');
     if(!optRev) return;
     if(optRev.textContent!=="Done in Class") optRev.textContent="Done in Class";
@@ -387,7 +402,6 @@
       if(optDone) sel.insertBefore(optRev2, optDone);
       else optRev.insertAdjacentElement("afterend", optRev2);
     }
-    sel.__cxPatched=true;
     var eid=sel.dataset.st || (sel.id && sel.id.indexOf("st-")===0 ? sel.id.slice(3) : "");
     if(eid && savedSt && savedSt[eid]==="rev2" && sel.value!=="rev2"){
       sel.value="rev2";
@@ -434,8 +448,7 @@
       if(cnt.textContent!==txt) cnt.textContent=txt;
     }
     if(!isNat()){
-      /* The big tiles already write "done in class" themselves; scan only the rest of the page */
-      var metas=document.querySelectorAll(".k-umeta:not(.cx-nat-sec *), .umeta:not(.cx-nat-sec *), .u-meta:not(.cx-nat-sec *), .sec-meta:not(.cx-nat-sec *), .unit-meta:not(.cx-nat-sec *), p:not(.cx-nat-sec *), span:not(.cx-nat-sec *), small:not(.cx-nat-sec *)");
+      var metas=document.querySelectorAll(".k-umeta, .umeta, .u-meta, .sec-meta, .unit-meta, p, span, small");
       for(var j=0;j<metas.length;j++){
         var el=metas[j];
         if(el.children.length>0) continue;
@@ -510,10 +523,10 @@
 
       var refEl=ttl.querySelector(".ref, .er, .meta, .eref, .k-num, .k-ref");
       if(refEl){
-        ref=extractCleanNodeText(refEl, ".kind, .ktag, .k-tag, .badge, .tag, em");
+        ref=extractCleanNodeText(refEl, ".kind, .ktag, .badge, .tag, em");
       }
 
-      var laEl=ttl.querySelector('[lang="la"], .la, .ela, .k-la, .k-etl');
+      var laEl=ttl.querySelector('[lang="la"], .la, .ela, .k-la');
       if(laEl) la=cleanMetaText(laEl.textContent);
 
       var enEl=ttl.querySelector(".en, .een, .sub, .k-en, small");
@@ -534,14 +547,14 @@
               if(kt0 && !/skipped/i.test(kt0)) kind=kt0;
             }
           }
-          ref=extractCleanNodeText(lines[0].el, ".kind, .ktag, .k-tag, .badge, .tag, em");
+          ref=extractCleanNodeText(lines[0].el, ".kind, .ktag, .badge, .tag, em");
         }
         if(!la && lines.length>=2) la=lines[1].txt;
         if(!en && lines.length>=3) en=lines[2].txt;
       }
 
       if(!la){
-        var rawTtl=extractCleanNodeText(ttl, ".kind, .ktag, .k-tag, .badge, .tag, .ref, .er, .meta, .eref, .k-num, .k-ref, .en, .een, .sub, .k-en, small, em");
+        var rawTtl=extractCleanNodeText(ttl, ".kind, .ktag, .badge, .tag, .ref, .er, .meta, .eref, .k-num, .k-ref, .en, .een, .sub, .k-en, small, em");
         if(rawTtl) la=rawTtl;
       }
     }
@@ -572,12 +585,18 @@
     return "var(--rubric)";
   }
 
-  function animateStageDown(stageEl, originX){
-    if(!stageEl || isReducedMotion() || isCoarsePointer() || typeof stageEl.animate!=="function") return;
+  function animateStageDown(stageEl, originX, onAfter){
+    if(!stageEl || isReducedMotion() || isCoarsePointer() || typeof stageEl.animate!=="function"){
+      if(onAfter) onAfter();
+      return;
+    }
     var prev=activeStageAnims.get(stageEl);
     if(prev){ try{ prev.cancel(); }catch(e){} }
     var fullH=stageEl.scrollHeight;
-    if(fullH<=0) return;
+    if(fullH<=0){
+      if(onAfter) onAfter();
+      return;
+    }
     var prevOv=stageEl.style.overflow;
     stageEl.style.overflow="hidden";
     var ox=(typeof originX==="number" && !isNaN(originX)) ? Math.round(originX) + "px" : "50%";
@@ -593,6 +612,7 @@
       stageEl.style.transformOrigin="";
       if(activeStageAnims.get(stageEl)===anim) activeStageAnims.delete(stageEl);
       try{ window.dispatchEvent(new Event("resize")); }catch(e){}
+      if(onAfter) onAfter();
     };
     anim.onfinish=done;
     anim.oncancel=done;
@@ -638,8 +658,6 @@
     return parts.join(", ");
   }
 
-  /* Trigger native openSet toggle via a detached proxy button so assets/transitions.js
-     does not run a conflicting accordion delay before our atomic rail rebuild. */
   function triggerNativeOpenToggle(entryId){
     var proxy=document.createElement("button");
     proxy.type="button";
@@ -854,7 +872,6 @@
       return groups;
     }
 
-    /* Logica: #list contains <h2 class="k-h2"> part banners and <section class="k-unit" id="u-..."> units */
     for(var j=0;j<kids.length;j++){
       var node=kids[j];
       if(node.tagName==="H2" && node.classList.contains("k-h2")){
@@ -881,9 +898,8 @@
           sub: uSub,
           fracTxt: uFracTxt,
           entries: uEntries,
-          readBtn: uBody ? uBody.querySelector("button[data-read]") : null,
-          introEl: uBody ? uBody.querySelector(":scope > .lg") : null,
-          unitNotesEl: uBody ? uBody.querySelector(":scope > textarea[data-un]") : null
+          nativeUnitEl: node,
+          nativeToggleBtn: node.querySelector("button.k-utl[data-unit]")
         };
         groups.push(unitObj);
       }
@@ -914,11 +930,16 @@
     var stageToAnimate=null;
     var animateOrigin=null;
     var tileToReveal=null;
+    var secToPinTop=null;
+    var followUpUnitToggleBtn=null;
 
     groups.forEach(function(g){
       var c={rev:0, rev2:0, done:0, prog:0, sk:0};
       var openEntries=[];
       var closedEntries=[];
+
+      var isLogicaGroup=!!g.nativeUnitEl;
+      var unitOpenAttr=g.nativeToggleBtn && g.nativeToggleBtn.getAttribute("aria-expanded")==="true";
 
       g.entries.forEach(function(art){
         var id=getEntryId(art);
@@ -929,11 +950,29 @@
         else if(s==="prog") c.prog++;
         if(sk[id]) c.sk++;
 
-        var openBtn=art.querySelector("button[data-open]");
-        var entryIsOpen=art.classList.contains("open") || !!(openBtn && openBtn.getAttribute("aria-expanded")==="true");
-        if(entryIsOpen) openEntries.push(art);
-        else closedEntries.push(art);
+        if(isLogicaGroup){
+          if(pendingOpenEntry){
+            if(id===pendingOpenEntry) openEntries.push(art);
+            else closedEntries.push(art);
+          } else if(art.classList.contains("open")){
+            openEntries.push(art);
+          } else {
+            closedEntries.push(art);
+          }
+        } else if(art.classList.contains("open")){
+          openEntries.push(art);
+        } else {
+          closedEntries.push(art);
+        }
       });
+
+      if(isLogicaGroup && unitOpenAttr && g.entries.length>0 && openEntries.length===0 && !pendingOpenEntry){
+        if(pendingAutoSelectFirstSub){
+          openEntries.push(g.entries[0]);
+          closedEntries=g.entries.slice(1);
+          pendingAutoSelectFirstSub=false;
+        }
+      }
 
       var tot=g.entries.length || 1;
       var pct=function(n){ return (100*n/tot).toFixed(2)+"%"; };
@@ -1006,7 +1045,7 @@
           if(val==="__none") return;
           ev.target.value="__none";
           var prev=[];
-          sec.querySelectorAll("select.status[data-st], select[data-st], select[id^='st-']").forEach(function(sel){
+          sec.querySelectorAll("select.status[data-st], select[id^='st-']").forEach(function(sel){
             if(sel.value!==val){
               prev.push({sel: sel, val: sel.value});
               sel.value=val;
@@ -1041,26 +1080,6 @@
           }
           setTimeout(refreshUnitBars, 20);
         });
-      }
-
-      if(g.readBtn || g.introEl || g.unitNotesEl){
-        var extraDet=document.createElement("details");
-        extraDet.className="cx-bulk-det";
-        var extraSum=document.createElement("summary");
-        extraSum.textContent="Article intro, Latin text & notes ▾";
-        var extraBox=document.createElement("div");
-        extraBox.className="cx-unit-extras";
-        if(g.readBtn){
-          var readWrap=document.createElement("div");
-          readWrap.className="k-chips";
-          readWrap.appendChild(g.readBtn);
-          extraBox.appendChild(readWrap);
-        }
-        if(g.introEl) extraBox.appendChild(g.introEl);
-        if(g.unitNotesEl) extraBox.appendChild(g.unitNotesEl);
-        extraDet.appendChild(extraSum);
-        extraDet.appendChild(extraBox);
-        head.appendChild(extraDet);
       }
 
       var body=document.createElement("div");
@@ -1109,16 +1128,28 @@
         closeBtn.textContent="Close module ↑";
         closeBtn.addEventListener("click", function(){
           railScrollMap[g.id]=rail.scrollLeft;
+          pendingAnchorSecId=g.id;
           var activeTile=rail.querySelector(".cx-tile.is-open");
           var ox=null;
           if(activeTile){
             var tr=activeTile.getBoundingClientRect(), br=body.getBoundingClientRect();
             ox=(tr.left - br.left) + tr.width/2;
           }
-          var ids=openEntries.map(function(a){ return getEntryId(a); });
-          animateStageUp(stage, ox, function(){
-            atomicNativeToggle(ids);
-          });
+          if(isLogicaGroup){
+            animateStageUp(stage, ox, function(){
+              pendingOpenEntry=null;
+              if(g.nativeToggleBtn){
+                busy=true;
+                try{ g.nativeToggleBtn.click(); } finally { busy=false; }
+              }
+              runAll();
+            });
+          } else {
+            var ids=openEntries.map(function(a){ return getEntryId(a); });
+            animateStageUp(stage, ox, function(){
+              atomicNativeToggle(ids);
+            });
+          }
         });
         bar.appendChild(crumb);
         bar.appendChild(closeBtn);
@@ -1177,32 +1208,80 @@
 
           tile.addEventListener("click", function(){
             railScrollMap[g.id]=rail.scrollLeft;
+            pendingAnchorSecId=g.id;
             var tr=tile.getBoundingClientRect(), br=body.getBoundingClientRect();
             var ox=(tr.left - br.left) + tr.width/2;
 
             if(isOpen){
-              animateStageUp(stage, ox, function(){
-                atomicNativeToggle([eid]);
-              });
+              if(isLogicaGroup){
+                animateStageUp(stage, ox, function(){
+                  pendingOpenEntry=null;
+                  if(g.nativeToggleBtn){
+                    busy=true;
+                    try{ g.nativeToggleBtn.click(); } finally { busy=false; }
+                  }
+                  runAll();
+                });
+              } else {
+                animateStageUp(stage, ox, function(){
+                  atomicNativeToggle([eid]);
+                });
+              }
               return;
             }
             pendingOpenSec=g.id;
             pendingOpenEntry=eid;
             pendingOpenOriginX=ox;
-            var toggleIds=openEntries
-              .map(function(a){ return getEntryId(a); })
-              .filter(function(oid){ return oid && oid!==eid; });
-            toggleIds.push(eid);
-            atomicNativeToggle(toggleIds);
+            if(isLogicaGroup){
+              if(g.nativeToggleBtn && g.nativeToggleBtn.getAttribute("aria-expanded")!=="true"){
+                busy=true;
+                try{ g.nativeToggleBtn.click(); } finally { busy=false; }
+              }
+              runAll();
+            } else {
+              var toggleIds=openEntries
+                .map(function(a){ return getEntryId(a); })
+                .filter(function(oid){ return oid && oid!==eid; });
+              toggleIds.push(eid);
+              atomicNativeToggle(toggleIds);
+            }
           });
 
           rail.appendChild(tile);
         });
-      } else {
-        var emptyNote=document.createElement("p");
-        emptyNote.className="cx-empty-note";
-        emptyNote.textContent="No entries in this article yet.";
-        rail.appendChild(emptyNote);
+      } else if(isLogicaGroup && g.nativeToggleBtn){
+        var uTile=document.createElement("button");
+        uTile.type="button";
+        uTile.className="cx-tile";
+        uTile.setAttribute("role", "listitem");
+        uTile.setAttribute("aria-expanded", "false");
+        uTile.innerHTML=
+          '<div class="cx-tile-top"><span class="cx-tile-ref"></span></div>' +
+          '<div class="cx-tile-body"><span class="cx-tile-la" lang="la"></span><span class="cx-tile-en">Tap to view sub-sections in rail</span></div>' +
+          '<div class="cx-tile-foot"><span class="cx-tile-st"><i class="cx-tile-dot" aria-hidden="true"></i><span>Load Sub-Sections</span></span><span class="cx-tile-chev" aria-hidden="true">▸</span></div>';
+        uTile.querySelector(".cx-tile-ref").textContent=g.sub || "Logica Article";
+        uTile.querySelector(".cx-tile-la").textContent=g.title;
+        var activateUnitRail=function(){
+          railScrollMap[g.id]=rail.scrollLeft;
+          pendingAnchorSecId=g.id;
+          var tr=uTile.getBoundingClientRect(), br=body.getBoundingClientRect();
+          pendingOpenSec=g.id;
+          pendingOpenOriginX=(tr.left - br.left) + tr.width/2;
+          pendingAutoSelectFirstSub=true;
+          busy=true;
+          try{ g.nativeToggleBtn.click(); } finally { busy=false; }
+          runAll();
+        };
+        if(pendingOpenSec===g.id && !unitOpenAttr){
+          followUpUnitToggleBtn=g.nativeToggleBtn;
+          pendingAutoSelectFirstSub=true;
+        }
+        uTile.addEventListener("click", activateUnitRail);
+        rail.appendChild(uTile);
+      }
+
+      if(isLogicaGroup && g.nativeUnitEl){
+        pool.appendChild(g.nativeUnitEl);
       }
 
       rail.addEventListener("scroll", function(){
@@ -1228,6 +1307,9 @@
       frag.appendChild(sec);
 
       railsToMeasure.push({ id: g.id, rail: rail, wrap: railWrap });
+      if(pendingAnchorSecId===g.id){
+        secToPinTop=sec;
+      }
       if(pendingOpenSec===g.id && openEntries.length>0){
         stageToAnimate=stage;
         animateOrigin=pendingOpenOriginX;
@@ -1236,6 +1318,13 @@
 
     list.innerHTML="";
     list.appendChild(frag);
+
+    if(followUpUnitToggleBtn){
+      busy=true;
+      try{ followUpUnitToggleBtn.click(); } finally { busy=false; }
+      runAll();
+      return;
+    }
 
     railsToMeasure.forEach(function(item){
       if(typeof railScrollMap[item.id]==="number"){
@@ -1246,15 +1335,18 @@
       }
     });
 
-    if(tileToReveal && typeof tileToReveal.scrollIntoView==="function"){
-      try{ tileToReveal.scrollIntoView({ behavior: "auto", inline: "nearest", block: "nearest" }); }catch(e){}
+    if(secToPinTop){
+      pinBigTileTop(secToPinTop);
     }
     if(stageToAnimate){
-      animateStageDown(stageToAnimate, animateOrigin);
+      animateStageDown(stageToAnimate, animateOrigin, function(){
+        if(secToPinTop) pinBigTileTop(secToPinTop);
+      });
     }
     pendingOpenSec=null;
     pendingOpenEntry=null;
     pendingOpenOriginX=null;
+    pendingAnchorSecId=null;
   }
 
   function refreshUnitBars(){
@@ -1275,7 +1367,7 @@
         else if(s==="done") c.done++;
         else if(s==="prog") c.prog++;
         if(sk[id]) c.sk++;
-        if((art.closest(".cx-stage") != null || art.classList.contains("open")) && openStKey===null) openStKey=s;
+        if((art.classList.contains("open") || sec.classList.contains("has-open")) && openStKey===null) openStKey=s;
 
         var tile=sec.querySelector('.cx-tile[data-eid="'+id+'"]');
         if(tile){
