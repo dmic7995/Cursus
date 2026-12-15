@@ -13,7 +13,11 @@
       - Clicking/tapping any sub-tile unfolds it downward into the full native module
         contents from that tile's horizontal origin, smoothly expanding the encompassing
         big tile and pushing the rest of the list down.
-   3. Apple HIG & Impeccable craft pass: 44px coarse-pointer hit targets, :focus-visible
+   3. Quick-Jump to Latest "In Progress" Module:
+      - Responds to shell postMessage({ __cursus: 1, op: "jump-in-progress" }) and
+        broadcasts live "in-progress-info" metadata for the Back-to-Top quick menu
+        in both Philosophia Naturalis and Logica.
+   4. Apple HIG & Impeccable craft pass: 44px coarse-pointer hit targets, :focus-visible
       rings, prefers-reduced-motion & prefers-reduced-transparency guards, scoped
       MutationObserver, and inline Undo toast for bulk edits.
    Only touches the main class progress; leaves Study Guide and all other tabs intact. */
@@ -76,6 +80,14 @@
       ".log button.s-rev2{background-color:var(--rev2)!important}" +
       ".cx-legend-rev2{display:inline-flex;align-items:center;gap:4px}" +
       ".cx-legend-rev2 i{display:inline-block;width:12px;height:12px;border-radius:2px;background:var(--rev2);border:1px solid var(--line)}" +
+
+      /* Gentle spotlight pulse when jumping to the latest In Progress module */
+      "@keyframes cxJumpPulse{" +
+        "0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--oil,#866a2a) 68%,transparent)}" +
+        "55%{box-shadow:0 0 0 6px color-mix(in srgb,var(--oil,#866a2a) 28%,transparent)}" +
+        "100%{box-shadow:0 0 0 0 transparent}" +
+      "}" +
+      ".cx-jump-pulse{animation:cxJumpPulse 1.1s ease-out 1}" +
 
       /* ---------- Natural Philosophy: Unified Encompassing Big Tile (.cx-nat-sec) ---------- */
       ".cx-nat-sec{" +
@@ -265,7 +277,7 @@
         ".cx-ubulk select,.cx-ubulk button,.cx-stage-close{min-height:44px;font-size:15px;padding:8px 14px;touch-action:manipulation}" +
       "}" +
 
-      /* Inline Undo toast for reversible bulk status/skip actions */
+      /* Inline Undo / Status toast */
       "#cx-undo-toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9980;display:inline-flex;align-items:center;gap:12px;padding:10px 14px;background:var(--panel);color:var(--ink);border:1.5px solid var(--rubric);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.22);font-family:var(--sans);font-size:.86rem;max-width:calc(100vw - 28px)}" +
       "#cx-undo-toast[hidden]{display:none}" +
       ".cx-undo-btn{min-height:30px;padding:4px 10px;border:1px solid var(--rubric);border-radius:3px;background:var(--rubric);color:#fbf7ed;font-family:var(--sans);font-size:.82rem;font-weight:600;cursor:pointer}" +
@@ -276,6 +288,7 @@
       "}" +
       "@media (prefers-reduced-motion:reduce){" +
         ".cx-ubar span,.cx-tile,.cx-tile-chev,.cx-rail-nav,.cx-nat-sec{transition:none!important}" +
+        ".cx-jump-pulse{animation:none!important}" +
       "}";
     (document.head||document.documentElement).appendChild(s);
   }
@@ -292,23 +305,25 @@
     toast.innerHTML="";
     var msg=document.createElement("span");
     msg.textContent=message;
-    var btn=document.createElement("button");
-    btn.type="button";
-    btn.className="cx-undo-btn";
-    btn.textContent="Undo";
-    btn.addEventListener("click", function(){
-      if(undoTimer){ clearTimeout(undoTimer); undoTimer=null; }
-      toast.hidden=true;
-      restoreFn();
-    });
     toast.appendChild(msg);
-    toast.appendChild(btn);
+    if(typeof restoreFn==="function"){
+      var btn=document.createElement("button");
+      btn.type="button";
+      btn.className="cx-undo-btn";
+      btn.textContent="Undo";
+      btn.addEventListener("click", function(){
+        if(undoTimer){ clearTimeout(undoTimer); undoTimer=null; }
+        toast.hidden=true;
+        restoreFn();
+      });
+      toast.appendChild(btn);
+    }
     toast.hidden=false;
     if(undoTimer) clearTimeout(undoTimer);
     undoTimer=setTimeout(function(){
       toast.hidden=true;
       undoTimer=null;
-    }, 6500);
+    }, restoreFn ? 6500 : 3200);
   }
 
   /* 1. Enhance status dropdowns in BOTH Logica & Natural Philosophy (skip Study Guide selects) */
@@ -339,7 +354,8 @@
   }
 
   function patchAllSelects(){
-    var st=(readSavedState()||{}).st || {};
+    var saved=readSavedState() || {};
+    var st=saved.st || (saved.s && saved.s.st) || {};
     var sels=document.querySelectorAll("select");
     for(var i=0;i<sels.length;i++) patchSelect(sels[i], st);
   }
@@ -362,8 +378,8 @@
     }
     var cnt=document.getElementById("count");
     if(cnt && /\breviewed or mastered\b/i.test(cnt.textContent)){
-      var saved=readSavedState();
-      var st=(saved && saved.st) || {};
+      var saved=readSavedState() || {};
+      var st=saved.st || (saved.s && saved.s.st) || {};
       var r2=0;
       Object.keys(st).forEach(function(k){ if(st[k]==="rev2") r2++; });
       var txt=cnt.textContent.replace(/reviewed or mastered/i, "done in class or mastered");
@@ -572,6 +588,177 @@
     return false;
   }
 
+  /* ---------- 3. Latest "In Progress" Finder & Jump Controller (Natural Philosophy + Logica) ---------- */
+  function findLatestInProgress(){
+    var saved=readSavedState() || {};
+    var root=(!isNat() && saved.s) ? saved.s : saved;
+    var st=root.st || {};
+    var progIds=Object.keys(st).filter(function(k){ return st[k]==="prog"; });
+    if(!progIds.length) return { hasProg: false, id: "", label: "" };
+
+    var progSet={};
+    progIds.forEach(function(id){ progSet[id]=true; });
+
+    var chosenId="";
+    var hx=Array.isArray(root.hx) ? root.hx : (Array.isArray(saved.hx) ? saved.hx : []);
+    /* Walk history newest-first to find the most recently touched entry that is currently "prog" */
+    var bestTs=-1;
+    for(var i=0;i<hx.length;i++){
+      var h=hx[i];
+      if(!h) continue;
+      var hid=h.id || h.e || (Array.isArray(h) ? h[1] : "");
+      if(!hid || !progSet[hid]) continue;
+      var ts=Number(h.at || h.t || (Array.isArray(h) ? h[0] : 0)) || i;
+      if(ts>=bestTs){
+        bestTs=ts;
+        chosenId=hid;
+      }
+    }
+
+    /* Fallback 2: latest date in dt map */
+    if(!chosenId){
+      var dt=root.dt || {};
+      var bestDate="";
+      progIds.forEach(function(id){
+        var d=dt[id];
+        var dStr=(d && (d.s || d.k || (typeof d==="string" ? d : ""))) || "";
+        if(dStr && dStr>=bestDate){
+          bestDate=dStr;
+          chosenId=id;
+        }
+      });
+    }
+
+    /* Fallback 3: last "prog" entry in DOM order (or key order) */
+    if(!chosenId){
+      var domArts=document.querySelectorAll("article.entry, .k-entry, .cx-tile.st-prog");
+      for(var j=domArts.length-1;j>=0;j--){
+        var aid=(domArts[j].dataset && domArts[j].dataset.eid) || (domArts[j].id || "").replace(/^e-/, "");
+        if(aid && progSet[aid]){ chosenId=aid; break; }
+      }
+      if(!chosenId) chosenId=progIds[progIds.length-1];
+    }
+
+    /* Resolve a clean label for the Back-to-Top quick menu */
+    var label=chosenId;
+    var tile=document.querySelector('.cx-tile[data-eid="'+chosenId+'"]');
+    if(tile){
+      var tLa=tile.querySelector(".cx-tile-la");
+      var tRef=tile.querySelector(".cx-tile-ref");
+      label=(tLa && tLa.textContent) || (tRef && tRef.textContent) || chosenId;
+    } else {
+      var artEl=document.getElementById("e-"+chosenId) || document.querySelector('[data-entry="'+chosenId+'"]');
+      if(artEl){
+        var laNode=artEl.querySelector('[lang="la"], .k-ttl, .ttl');
+        if(laNode) label=cleanMetaText(laNode.textContent).slice(0, 64);
+      }
+    }
+    return { hasProg: true, id: chosenId, label: label };
+  }
+
+  function broadcastInProgressInfo(){
+    try{
+      if(!window.parent || window.parent===window) return;
+      var info=findLatestInProgress();
+      window.parent.postMessage({
+        __cursus: 1,
+        op: "in-progress-info",
+        room: isNat() ? "natural" : "logic",
+        hasProg: info.hasProg,
+        id: info.id,
+        label: info.label
+      }, "*");
+    }catch(e){}
+  }
+
+  function scrollTargetIntoView(el){
+    if(!el) return;
+    el.classList.remove("cx-jump-pulse");
+    void el.offsetWidth;
+    el.classList.add("cx-jump-pulse");
+    var rect=el.getBoundingClientRect();
+    var embedded=false;
+    try{ embedded=!!(window.parent && window.parent!==window); }catch(e){}
+    if(embedded){
+      try{
+        window.parent.postMessage({ __cursus: 1, op: "scroll-to-y", y: rect.top }, "*");
+        return;
+      }catch(e){}
+    }
+    try{
+      el.scrollIntoView({ behavior: isReducedMotion() ? "auto" : "smooth", block: "start" });
+    }catch(e){}
+  }
+
+  function jumpToLatestInProgress(){
+    var info=findLatestInProgress();
+    if(!info.hasProg || !info.id){
+      showUndoToast("No module is currently marked “In Progress”.");
+      return;
+    }
+
+    /* 1. Ensure Tracker tab is visible */
+    var tabSel=document.getElementById("tab-select") || document.getElementById("k-tab-select");
+    if(tabSel && tabSel.value!=="track"){
+      tabSel.value="track";
+      tabSel.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
+    /* 2. Ensure target entry is not hidden by active search/filters */
+    var targetArt=document.getElementById("e-"+info.id) || document.querySelector('.cx-tile[data-eid="'+info.id+'"]');
+    if(!targetArt){
+      var fclear=document.getElementById("fclear");
+      if(fclear && !fclear.hidden){
+        fclear.click();
+      } else {
+        ["q","ft","fs","fk","fx","fp"].forEach(function(fid){
+          var el=document.getElementById(fid);
+          if(!el) return;
+          if(el.tagName==="INPUT" && el.value){ el.value=""; el.dispatchEvent(new Event("input", { bubbles: true })); }
+          else if(el.tagName==="SELECT" && el.value!=="*"){ el.value="*"; el.dispatchEvent(new Event("change", { bubbles: true })); }
+        });
+      }
+    }
+
+    setTimeout(function(){
+      if(isNat()){
+        runAll();
+        var tile=document.querySelector('.cx-tile[data-eid="'+info.id+'"]');
+        var sec=tile ? tile.closest(".cx-nat-sec") : null;
+        if(tile && !tile.classList.contains("is-open")){
+          tile.click();
+        }
+        setTimeout(function(){
+          var freshTile=document.querySelector('.cx-tile[data-eid="'+info.id+'"]');
+          var freshSec=freshTile ? freshTile.closest(".cx-nat-sec") : document.getElementById("e-"+info.id);
+          if(freshTile && typeof freshTile.scrollIntoView==="function"){
+            try{ freshTile.scrollIntoView({ behavior: "auto", inline: "center", block: "nearest" }); }catch(e){}
+          }
+          scrollTargetIntoView(freshSec || freshTile);
+        }, 90);
+      } else {
+        /* Logica: open parent unit if collapsed, then open entry if collapsed */
+        var logArt=document.getElementById("e-"+info.id);
+        if(!logArt){
+          /* Look for the entry via progress strip button or unit header */
+          var stripBtn=document.querySelector('#log button[data-go="'+info.id+'"], #log button[data-id="'+info.id+'"]');
+          if(stripBtn){ stripBtn.click(); }
+        }
+        setTimeout(function(){
+          var a2=document.getElementById("e-"+info.id);
+          if(a2){
+            var openBtn=a2.querySelector('button[data-open][aria-expanded="false"]');
+            if(openBtn) openBtn.click();
+            setTimeout(function(){
+              var a3=document.getElementById("e-"+info.id) || a2;
+              scrollTargetIntoView(a3);
+            }, 90);
+          }
+        }, 60);
+      }
+    }, 50);
+  }
+
   function transformNatList(){
     if(!isNat()) return;
     var list=document.getElementById("list");
@@ -645,7 +832,6 @@
       var metaText=cntStr ? (baseMeta + " · " + cntStr) : baseMeta;
       var tractPrefix=extractTractPrefix(g.sub);
 
-      /* Unified Big Tile encompassing Major Heading + Horizontal Rail + Expanded Module */
       var sec=document.createElement("section");
       sec.className="cx-nat-sec" + (openEntries.length ? " has-open" : "");
       sec.id=g.id;
@@ -724,12 +910,10 @@
       pool.className="cx-pool";
       pool.setAttribute("aria-hidden", "true");
 
-      var activeMeta=null;
-      var activeStatusKey="";
       if(openEntries.length>0){
         var firstOpenId=(openEntries[0].id||"").replace(/^e-/,"");
-        activeStatusKey=st[firstOpenId] || "";
-        activeMeta=extractEntryMeta(openEntries[0], tractPrefix);
+        var activeStatusKey=st[firstOpenId] || "";
+        var activeMeta=extractEntryMeta(openEntries[0], tractPrefix);
         stage.style.setProperty("--cx-stage-tint", statusColorVar(activeStatusKey));
 
         var bar=document.createElement("div");
@@ -988,6 +1172,7 @@
       patchAllSelects();
       patchLabelsAndLegend();
       refreshUnitBars();
+      broadcastInProgressInfo();
     } finally {
       busy=false;
     }
@@ -996,14 +1181,14 @@
   document.addEventListener("change", function(ev){
     var t=ev.target;
     if(!t || t.tagName!=="SELECT") return;
-    if(t.dataset && t.dataset.st){
-      var art=t.closest && t.closest(".entry");
+    if((t.dataset && t.dataset.st) || (t.id && t.id.indexOf("st-")===0)){
+      var art=t.closest && t.closest(".entry, .k-entry");
       if(art){
         var isR2=(t.value==="rev2");
         art.classList.toggle("s-b-rev2", isR2);
         art.classList.toggle("cx-entry-rev2", isR2);
       }
-      setTimeout(runAll, 30);
+      setTimeout(runAll, 40);
     }
   }, false);
 
@@ -1018,6 +1203,16 @@
     if(activeTag==="INPUT" || activeTag==="TEXTAREA" || activeTag==="SELECT") return;
     var openCloseBtn=document.querySelector("#list .cx-stage:not([hidden]) .cx-stage-close");
     if(openCloseBtn) openCloseBtn.click();
+  });
+
+  window.addEventListener("message", function(ev){
+    var m=ev && ev.data;
+    if(!m || m.__cursus!==1) return;
+    if(m.op==="jump-in-progress"){
+      jumpToLatestInProgress();
+    } else if(m.op==="query-in-progress"){
+      broadcastInProgressInfo();
+    }
   });
 
   function init(){

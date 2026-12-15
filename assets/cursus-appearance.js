@@ -1,6 +1,6 @@
 /* Cursus Curated Pre-1955 Appearance Engine + Dynamically Illuminated Liquid-Glass Housing
    + Clickable Dashboard Module Cards + Fixed-Viewport Multi-Perspective Renaissance Art Backdrop
-   (shell + all embedded iframes).
+   + Back-to-Top / Jump-to-Latest-In-Progress Quick Menu (shell + all embedded iframes).
    - 6 WCAG-AA curated pre-1955 palettes (each with Light & Dark modes) inspired by
      Lethielleux, Ditchling Woodcut Press, Choir Stall & Beeswax, and Liturgical vestments.
    - Independent Body Font, Reading Size (90%–120%), Line Height (1.45–1.80), Motion,
@@ -15,6 +15,9 @@
        Cosmologia (8 plates), and Biologia et Psychologia (7 plates, auto-switched via tract
        filter), with interactive Prev / Pause / Next pill in both Dashboard and tracker rooms.
      * Automatically hidden on live WebGL 3D rooms (Cosmos Model & Ship Preview).
+   - Quick-Jump Back-to-Top Menu (#cx-top-pop): inside Logica & Philosophia Naturalis, tapping
+     the bottom-right ↑ button offers "Latest In Progress" (auto-opens & scrolls to the most
+     recent In Progress module) or "Back to Top".
    - Persisted in localStorage["cursus-appearance-v1"]; never touches progress keys or data-theme.
    - Syncs from shell -> iframes via postMessage({ __cursus: 1, op: "appearance", cfg }). */
 (function () {
@@ -414,6 +417,7 @@
     "header.k-top",
     "header.top",
     ".cx-unit",
+    ".cx-nat-sec",
     ".entry",
     ".sticky",
     ".card",
@@ -472,6 +476,24 @@
       "#cursus-aes-blur:focus-visible{outline:2px solid var(--rubric,#a11a1e);outline-offset:2px;border-radius:4px}" +
       "@media (pointer:coarse){#cursus-aes-blur{min-height:44px}}" +
 
+      /* Quick-Jump Popover anchored above the bottom-right Back-to-Top button */
+      "#cx-top-pop{min-width:236px;max-width:min(300px,calc(100vw - 32px));padding:10px 8px 8px}" +
+      "#cx-top-pop .cx-top-act{" +
+        "width:100%;display:flex;align-items:flex-start;gap:10px;text-align:left;" +
+        "padding:9px 10px;border:1px solid transparent;border-radius:6px;background:transparent;" +
+        "color:var(--ink,#22190f);font-family:var(--sans,system-ui,sans-serif);cursor:pointer;" +
+        "transition:background-color .15s ease,border-color .15s ease,color .15s ease;" +
+      "}" +
+      "@media (hover:hover){#cx-top-pop .cx-top-act:hover:not(:disabled){background:var(--rubric-bg,#f4e5e0);border-color:var(--rubric-soft,#cb847d);color:var(--rubric,#a11a1e)}}" +
+      "#cx-top-pop .cx-top-act:focus-visible{outline:2px solid var(--rubric,#a11a1e);outline-offset:2px}" +
+      "#cx-top-pop .cx-top-act:disabled{opacity:.52;cursor:not-allowed}" +
+      "#cx-top-pop .cx-top-ico{flex:none;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;color:var(--rubric,#a11a1e);margin-top:1px}" +
+      "#cx-top-pop .cx-top-ico.prog{color:var(--oil,#866a2a)}" +
+      "#cx-top-pop .cx-top-txt{min-width:0;display:flex;flex-direction:column;gap:2px}" +
+      "#cx-top-pop .cx-top-lbl{font-size:13px;font-weight:600;line-height:1.25}" +
+      "#cx-top-pop .cx-top-sub{font-size:11.5px;color:var(--mute,#6b5d4e);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px}" +
+      "@media (pointer:coarse){#cx-top-pop .cx-top-act{min-height:44px;padding:10px 12px;touch-action:manipulation}}" +
+
       /* Fixed-Viewport Renaissance Art Cinematographic Stage (stays locked while scrolling!) */
       "#cx-art-stage{" +
         "position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:0;pointer-events:none;overflow:hidden;" +
@@ -507,8 +529,7 @@
       ":root[data-art=\"static\"] #cx-art-stage .cx-art-light," +
       ":root[data-motion=\"reduced\"] #cx-art-stage .cx-art-light{animation:none!important;opacity:.36}" +
 
-      /* Remove solid outer backgrounds on both shell (#desk & scrollable #room) and embedded trackers
-         so the fixed parent-viewport painting stays stationary behind scrolling content */
+      /* Remove solid outer backgrounds on both shell (#desk & scrollable #room) and embedded trackers */
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]), " +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) body{" +
         "background:transparent!important;background-color:transparent!important;" +
@@ -832,9 +853,6 @@
     if (surface === "3d" || surface === "other") return;
     if (!document.body) return;
 
-    /* Embedded scrollable tracker (Logica / Natural Philosophy inside Cursus shell):
-       Make the iframe canvas transparent so the parent shell's fixed-viewport slideshow
-       stays stationary while you scroll, and notify parent when tract switches (Cosmo <-> Psych). */
     if ((surface === "logic" || surface === "natural") && isEmbeddedWindow()) {
       document.documentElement.setAttribute("data-cx-art-active", "1");
       var notifyParentDeck = function (deckKey) {
@@ -914,7 +932,6 @@
       var t = document.title || "";
       if (/Naturalis|Cosmolog|Biolog|Psycholog/i.test(t)) return naturalSubDeck;
       if (/Logic/i.test(t)) return "logic";
-      /* Fallback: inspect visible iframe inside #stage */
       var visFrame = document.querySelector("#stage iframe:not([hidden])");
       if (visFrame) {
         var fid = (visFrame.id || visFrame.getAttribute("data-id") || visFrame.title || "").toLowerCase();
@@ -1047,8 +1064,6 @@
       }
     });
 
-    /* Shell watchers: switch artwork deck cleanly whenever moving between Dashboard, Logica,
-       Philosophia Naturalis, and 3D rooms (Cosmos / Ships). */
     if (surface === "desk") {
       if (typeof MutationObserver === "function") {
         var onShellChange = function () { syncActiveDeck(false); };
@@ -1068,7 +1083,6 @@
         }
       });
     } else if (surface === "natural") {
-      /* Standalone Natural Philosophy page */
       var ftStand = document.getElementById("ft");
       if (ftStand) {
         ftStand.addEventListener("change", function () {
@@ -1095,6 +1109,191 @@
     };
 
     syncActiveDeck(true);
+  }
+
+  /* ---------- Back-to-Top Quick-Jump Menu (Back to Top OR Latest "In Progress" Module) ---------- */
+  function initTopQuickJump() {
+    if (window.__cursusTopJumpWired) return;
+    var topBtn = document.getElementById("desk-fab-top");
+    var deskEl = document.getElementById("desk");
+    var roomEl = document.getElementById("room");
+    if (!topBtn || !deskEl || !roomEl) return;
+    window.__cursusTopJumpWired = true;
+
+    var inProgByRoom = { logic: null, natural: null };
+
+    function activeTrackerRoom() {
+      if (!deskEl.hidden || roomEl.hidden || roomEl.classList.contains("room-viewport")) return null;
+      var t = document.title || "";
+      if (/Naturalis|Cosmolog|Biolog|Psycholog/i.test(t)) return "natural";
+      if (/Logic/i.test(t)) return "logic";
+      var visFrame = document.querySelector("#stage iframe:not([hidden])");
+      if (visFrame) {
+        var fid = (visFrame.id || visFrame.getAttribute("data-id") || visFrame.title || "").toLowerCase();
+        if (fid.indexOf("nat") >= 0) return "natural";
+        if (fid.indexOf("log") >= 0) return "logic";
+      }
+      return null;
+    }
+
+    function activeTrackerFrame() {
+      var frames = document.querySelectorAll("#stage iframe");
+      for (var i = 0; i < frames.length; i++) {
+        if (!frames[i].hidden && frames[i].style.display !== "none") return frames[i];
+      }
+      return null;
+    }
+
+    function readFallbackInProgress(roomId) {
+      var key = roomId === "natural" ? "hugon-natphil-v1" : "hugon-logica-merged-v1";
+      try {
+        var raw = localStorage.getItem(key);
+        if (!raw) return null;
+        var parsed = JSON.parse(raw);
+        var st = (parsed && parsed.st) || (parsed && parsed.s && parsed.s.st) || {};
+        var ids = Object.keys(st).filter(function (k) { return st[k] === "prog"; });
+        if (!ids.length) return null;
+        return { hasProg: true, label: ids.length + " marked In Progress" };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    var topPop = document.getElementById("cx-top-pop");
+    if (!topPop) {
+      topPop = document.createElement("div");
+      topPop.id = "cx-top-pop";
+      topPop.className = "cursus-fab-popover";
+      topPop.setAttribute("role", "menu");
+      topPop.setAttribute("aria-label", "Quick jump options");
+      document.body.appendChild(topPop);
+    }
+
+    function closeTopPop() {
+      topPop.classList.remove("open");
+      topBtn.setAttribute("aria-expanded", "false");
+    }
+
+    function closeOtherPops() {
+      var p1 = document.getElementById("desk-fab-pop");
+      var p2 = document.getElementById("desk-sec-pop");
+      var b1 = document.getElementById("desk-fab-menu");
+      var b2 = document.getElementById("desk-fab-section");
+      if (p1) p1.classList.remove("open");
+      if (p2) p2.classList.remove("open");
+      if (b1) b1.setAttribute("aria-expanded", "false");
+      if (b2) b2.setAttribute("aria-expanded", "false");
+    }
+
+    function renderTopPop(roomId) {
+      var info = inProgByRoom[roomId] || readFallbackInProgress(roomId);
+      var hasProg = !!(info && info.hasProg);
+      var subText = hasProg
+        ? (info.label || "Jump & open module")
+        : "No module marked In Progress";
+
+      topPop.innerHTML = "";
+      var head = document.createElement("div");
+      head.className = "cursus-fab-pop-head";
+      head.textContent = "✠ Quick Jump";
+      topPop.appendChild(head);
+
+      var progBtn = document.createElement("button");
+      progBtn.type = "button";
+      progBtn.className = "cx-top-act";
+      progBtn.setAttribute("role", "menuitem");
+      if (!hasProg) progBtn.disabled = true;
+      progBtn.innerHTML =
+        '<span class="cx-top-ico prog" aria-hidden="true">◎</span>' +
+        '<span class="cx-top-txt">' +
+          '<span class="cx-top-lbl">Latest “In Progress”</span>' +
+          '<span class="cx-top-sub"></span>' +
+        '</span>';
+      progBtn.querySelector(".cx-top-sub").textContent = subText;
+      progBtn.addEventListener("click", function () {
+        closeTopPop();
+        var f = activeTrackerFrame();
+        if (f && f.contentWindow) {
+          try { f.contentWindow.postMessage({ __cursus: 1, op: "jump-in-progress" }, "*"); } catch (e) {}
+        }
+      });
+      topPop.appendChild(progBtn);
+
+      var sep = document.createElement("div");
+      sep.className = "cursus-fab-pop-sep";
+      sep.setAttribute("role", "separator");
+      topPop.appendChild(sep);
+
+      var goTopBtn = document.createElement("button");
+      goTopBtn.type = "button";
+      goTopBtn.className = "cx-top-act";
+      goTopBtn.setAttribute("role", "menuitem");
+      goTopBtn.innerHTML =
+        '<span class="cx-top-ico" aria-hidden="true">↑</span>' +
+        '<span class="cx-top-txt">' +
+          '<span class="cx-top-lbl">Back to Top</span>' +
+          '<span class="cx-top-sub">Scroll to top of page</span>' +
+        '</span>';
+      goTopBtn.addEventListener("click", function () {
+        closeTopPop();
+        window.scrollTo({ top: 0, behavior: isMotionReduced() ? "auto" : "smooth" });
+      });
+      topPop.appendChild(goTopBtn);
+    }
+
+    topBtn.setAttribute("aria-controls", "cx-top-pop");
+    topBtn.setAttribute("aria-expanded", "false");
+
+    /* Capture click on #desk-fab-top inside Logica & Philosophia Naturalis to show the quick-jump menu */
+    topBtn.addEventListener("click", function (ev) {
+      var roomId = activeTrackerRoom();
+      if (!roomId) {
+        closeTopPop();
+        return;
+      }
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      closeOtherPops();
+      var opening = !topPop.classList.contains("open");
+      if (opening) {
+        var f = activeTrackerFrame();
+        if (f && f.contentWindow) {
+          try { f.contentWindow.postMessage({ __cursus: 1, op: "query-in-progress" }, "*"); } catch (e) {}
+        }
+        renderTopPop(roomId);
+        topPop.classList.add("open");
+        topBtn.setAttribute("aria-expanded", "true");
+      } else {
+        closeTopPop();
+      }
+    }, true);
+
+    topPop.addEventListener("click", function (ev) { ev.stopPropagation(); });
+    document.addEventListener("click", function (ev) {
+      if (topPop.classList.contains("open") && !topPop.contains(ev.target) && ev.target !== topBtn) {
+        closeTopPop();
+      }
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape") closeTopPop();
+    });
+
+    /* Receive live In-Progress metadata & smooth-scroll coordinates from embedded trackers */
+    window.addEventListener("message", function (ev) {
+      var m = ev && ev.data;
+      if (!m || m.__cursus !== 1) return;
+      if (m.op === "in-progress-info" && (m.room === "logic" || m.room === "natural")) {
+        inProgByRoom[m.room] = { hasProg: !!m.hasProg, id: m.id || "", label: m.label || "" };
+        if (topPop.classList.contains("open") && activeTrackerRoom() === m.room) {
+          renderTopPop(m.room);
+        }
+      } else if (m.op === "scroll-to-y" && typeof m.y === "number" && !isNaN(m.y)) {
+        var f = activeTrackerFrame();
+        var fTop = f ? (f.getBoundingClientRect().top + window.scrollY) : 0;
+        var target = Math.max(0, Math.round(fTop + m.y - 24));
+        window.scrollTo({ top: target, behavior: isMotionReduced() ? "auto" : "smooth" });
+      }
+    });
   }
 
   /* ---------- Dashboard Shell Enhancements: Housing, Blur Slider & Art Selectors + Clickable Cards ---------- */
@@ -1234,6 +1433,7 @@
   function initDOMFeatures() {
     initArtBackdrop();
     if (!document.getElementById("desk")) return;
+    initTopQuickJump();
     injectAppearanceControls();
     enhanceModuleCards();
 
