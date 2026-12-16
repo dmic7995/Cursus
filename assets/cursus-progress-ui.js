@@ -8,10 +8,10 @@
         * Encompasses each major article/unit heading, its horizontal swipe/scroll rail
           of modular sub-tiles, and the expanded module contents inside ONE unified
           Liquid-Glass "big tile" (.cx-nat-sec).
-        * Mirrors Cosmologia's direct entry opening: in Logica, when a unit (.k-unit)
-          is opened or its sub-tile is clicked, delegates directly to the native
-          entry/unit toggle inside #list and opens the selected sub-module cleanly
-          into the stage inside the big tile.
+        * In Logica, let the real unit toggle (.k-utl) and real entry open toggle
+          ([data-open]) execute directly inside #list without calling runAll()
+          re-entrantly inside a toggle helper—letting the page's own renderList()
+          and MutationObserver drive the DOM update cleanly.
         * Each sub-tile bears a translucent tint of its completion-status color
           (--oil In progress, --water Done in Class, --rev2 Reviewed, --master Mastered)
           with clean reference/title metadata (ignoring hidden "skipped in class" spans).
@@ -659,7 +659,8 @@
     return parts.join(", ");
   }
 
-  /* Match Cosmologia / Natural Philosophy's direct [data-open] click pattern */
+  /* Cosmologia / Natural Philosophy opening flow: click the real [data-open] button directly
+     on the entry element inside #list so the page's own openSet and renderList() run. */
   function triggerNativeOpenToggle(entryId, artEl){
     var targetArt=artEl || document.getElementById("e-"+entryId);
     var btn=targetArt && targetArt.querySelector("[data-open]");
@@ -689,8 +690,7 @@
     runAll();
   }
 
-  /* In Logica, when a unit is toggled inside #list, let renderList() rebuild #list
-     naturally via the unit's own .k-utl button, then transform into the big-tile rail. */
+  /* Click Logica's real .k-utl[data-unit] button without calling runAll() re-entrantly */
   function clickLogicaUnitAndSync(secId, toggleBtn){
     var uid=(secId || "").replace(/^u-/, "");
     var realBtn=(toggleBtn && toggleBtn.isConnected)
@@ -698,10 +698,6 @@
       : (uid && document.querySelector('#list button.k-utl[data-unit="'+uid+'"]'));
     if(!realBtn) return false;
     realBtn.click();
-    /* If renderList() did not synchronously re-render #list, run transformNatList() directly */
-    if(!busy && document.querySelector("#list > section.k-unit")){
-      runAll();
-    }
     return true;
   }
 
