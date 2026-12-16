@@ -8,11 +8,10 @@
         * Encompasses each major article/unit heading, its horizontal swipe/scroll rail
           of modular sub-tiles, and the expanded module contents inside ONE unified
           Liquid-Glass "big tile" (.cx-nat-sec).
-        * Matches how #list renders in Natural Philosophy: groups items into
-          big tiles, puts each entry/sub-module in the horizontal rail, and when a
-          sub-tile is clicked, delegates directly to the native [data-open] click
-          handler on the actual entry element inside #list so state & rendering stay
-          100% consistent with Cosmologia / Natural Philosophy.
+        * Mirrors Cosmologia's direct entry opening: in Logica, when a unit (.k-unit)
+          is opened or its sub-tile is clicked, delegates directly to the native
+          entry/unit toggle inside #list and opens the selected sub-module cleanly
+          into the stage inside the big tile.
         * Each sub-tile bears a translucent tint of its completion-status color
           (--oil In progress, --water Done in Class, --rev2 Reviewed, --master Mastered)
           with clean reference/title metadata (ignoring hidden "skipped in class" spans).
@@ -660,9 +659,7 @@
     return parts.join(", ");
   }
 
-  /* Trigger native open toggle directly on the real element inside #list (just like
-     Cosmologia / Natural Philosophy) so the page's own openSet and renderList()
-     run naturally without detached proxy elements. */
+  /* Match Cosmologia / Natural Philosophy's direct [data-open] click pattern */
   function triggerNativeOpenToggle(entryId, artEl){
     var targetArt=artEl || document.getElementById("e-"+entryId);
     var btn=targetArt && targetArt.querySelector("[data-open]");
@@ -692,19 +689,20 @@
     runAll();
   }
 
-  /* Trigger a Logica unit toggle directly on the real .k-utl[data-unit] button inside #list */
-  function invokeLogicaUnitToggle(secId, toggleBtn){
+  /* In Logica, when a unit is toggled inside #list, let renderList() rebuild #list
+     naturally via the unit's own .k-utl button, then transform into the big-tile rail. */
+  function clickLogicaUnitAndSync(secId, toggleBtn){
     var uid=(secId || "").replace(/^u-/, "");
-    if(toggleBtn && toggleBtn.isConnected){
-      toggleBtn.click();
-      return true;
+    var realBtn=(toggleBtn && toggleBtn.isConnected)
+      ? toggleBtn
+      : (uid && document.querySelector('#list button.k-utl[data-unit="'+uid+'"]'));
+    if(!realBtn) return false;
+    realBtn.click();
+    /* If renderList() did not synchronously re-render #list, run transformNatList() directly */
+    if(!busy && document.querySelector("#list > section.k-unit")){
+      runAll();
     }
-    var realBtn=uid && document.querySelector('#list button.k-utl[data-unit="'+uid+'"]');
-    if(realBtn){
-      realBtn.click();
-      return true;
-    }
-    return false;
+    return true;
   }
 
   /* ---------- Latest "In Progress" Finder & Jump Controller ---------- */
@@ -1155,9 +1153,7 @@
           if(isLogicaGroup){
             animateStageUp(stage, ox, function(){
               pendingOpenEntry=null;
-              busy=true;
-              try{ invokeLogicaUnitToggle(g.id, g.nativeToggleBtn); } finally { busy=false; }
-              runAll();
+              clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
             });
           } else {
             var ids=openEntries.map(function(a){ return getEntryId(a); });
@@ -1229,9 +1225,7 @@
               if(isLogicaGroup){
                 animateStageUp(stage, ox, function(){
                   pendingOpenEntry=null;
-                  busy=true;
-                  try{ invokeLogicaUnitToggle(g.id, g.nativeToggleBtn); } finally { busy=false; }
-                  runAll();
+                  clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
                 });
               } else {
                 animateStageUp(stage, ox, function(){
@@ -1245,10 +1239,10 @@
             pendingOpenOriginX=ox;
             if(isLogicaGroup){
               if(!unitOpenAttr){
-                busy=true;
-                try{ invokeLogicaUnitToggle(g.id, g.nativeToggleBtn); } finally { busy=false; }
+                clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
+              } else {
+                runAll();
               }
-              runAll();
             } else {
               var toggleIds=openEntries
                 .map(function(a){ return getEntryId(a); })
@@ -1279,9 +1273,7 @@
           pendingOpenSec=g.id;
           pendingOpenOriginX=(tr.left - br.left) + tr.width/2;
           pendingAutoSelectFirstSub=true;
-          busy=true;
-          try{ invokeLogicaUnitToggle(g.id, g.nativeToggleBtn); } finally { busy=false; }
-          runAll();
+          clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
         };
         if(pendingOpenSec===g.id && !unitOpenAttr){
           followUpUnitSecId=g.id;
@@ -1335,9 +1327,7 @@
       var fSecId=followUpUnitSecId, fBtn=followUpUnitToggleBtn;
       followUpUnitSecId=null;
       followUpUnitToggleBtn=null;
-      busy=true;
-      try{ invokeLogicaUnitToggle(fSecId, fBtn); } finally { busy=false; }
-      runAll();
+      clickLogicaUnitAndSync(fSecId, fBtn);
       return;
     }
 
