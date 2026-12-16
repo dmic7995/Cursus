@@ -8,10 +8,11 @@
         * Encompasses each major article/unit heading, its horizontal swipe/scroll rail
           of modular sub-tiles, and the expanded module contents inside ONE unified
           Liquid-Glass "big tile" (.cx-nat-sec).
-        * In Logica, when a unit (.k-unit) is closed, clicking the unit tile opens the
-          unit in-place so its sub-sections (.k-entry) populate the horizontal rail;
-          clicking any sub-section tile opens that specific sub-module into the
-          downward stage inside the big tile.
+        * Matches how #list renders in Natural Philosophy: groups items into
+          big tiles, puts each entry/sub-module in the horizontal rail, and when a
+          sub-tile is clicked, delegates directly to the native [data-open] click
+          handler on the actual entry element inside #list so state & rendering stay
+          100% consistent with Cosmologia / Natural Philosophy.
         * Each sub-tile bears a translucent tint of its completion-status color
           (--oil In progress, --water Done in Class, --rev2 Reviewed, --master Mastered)
           with clean reference/title metadata (ignoring hidden "skipped in class" spans).
@@ -659,33 +660,31 @@
     return parts.join(", ");
   }
 
-  function triggerNativeOpenToggle(entryId){
-    var proxy=document.createElement("button");
-    proxy.type="button";
-    proxy.dataset.open=entryId;
-    proxy.style.cssText="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px";
-    document.body.appendChild(proxy);
-    try{
-      proxy.click();
-    } finally {
-      proxy.remove();
+  /* Trigger native open toggle directly on the real element inside #list (just like
+     Cosmologia / Natural Philosophy) so the page's own openSet and renderList()
+     run naturally without detached proxy elements. */
+  function triggerNativeOpenToggle(entryId, artEl){
+    var targetArt=artEl || document.getElementById("e-"+entryId);
+    var btn=targetArt && targetArt.querySelector("[data-open]");
+    if(btn){
+      btn.click();
+      return true;
     }
-    if(!document.querySelector("#list > h2, #list > section.k-unit")){
-      var art=document.getElementById("e-"+entryId);
-      var btn=art && art.querySelector("[data-open]");
-      if(btn){
-        btn.setAttribute("aria-expanded", "false");
-        btn.click();
-      }
+    var fallbackBtn=document.querySelector('#list [data-open="'+entryId+'"]');
+    if(fallbackBtn){
+      fallbackBtn.click();
+      return true;
     }
+    return false;
   }
 
-  function atomicNativeToggle(ids){
+  function atomicNativeToggle(ids, artMap){
     if(!ids || !ids.length) return;
     busy=true;
     try{
       for(var i=0;i<ids.length;i++){
-        triggerNativeOpenToggle(ids[i]);
+        var id=ids[i];
+        triggerNativeOpenToggle(id, artMap && artMap[id]);
       }
     } finally {
       busy=false;
@@ -693,28 +692,19 @@
     runAll();
   }
 
-  /* Click a Logica unit toggle button (.k-utl[data-unit]) cleanly even if it lives inside .cx-pool */
+  /* Trigger a Logica unit toggle directly on the real .k-utl[data-unit] button inside #list */
   function invokeLogicaUnitToggle(secId, toggleBtn){
     var uid=(secId || "").replace(/^u-/, "");
-    if(!uid) return false;
-    var proxy=document.createElement("button");
-    proxy.type="button";
-    proxy.className="k-utl";
-    proxy.dataset.unit=uid;
-    proxy.style.cssText="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px";
-    document.body.appendChild(proxy);
-    try{
-      proxy.click();
+    if(toggleBtn && toggleBtn.isConnected){
+      toggleBtn.click();
       return true;
-    } catch(e){
-      if(toggleBtn){
-        toggleBtn.click();
-        return true;
-      }
-      return false;
-    } finally {
-      proxy.remove();
     }
+    var realBtn=uid && document.querySelector('#list button.k-utl[data-unit="'+uid+'"]');
+    if(realBtn){
+      realBtn.click();
+      return true;
+    }
+    return false;
   }
 
   /* ---------- Latest "In Progress" Finder & Jump Controller ---------- */
@@ -962,12 +952,14 @@
       var c={rev:0, rev2:0, done:0, prog:0, sk:0};
       var openEntries=[];
       var closedEntries=[];
+      var entryById={};
 
       var isLogicaGroup=!!g.nativeUnitEl;
       var unitOpenAttr=g.nativeToggleBtn && g.nativeToggleBtn.getAttribute("aria-expanded")==="true";
 
       g.entries.forEach(function(art){
         var id=getEntryId(art);
+        if(id) entryById[id]=art;
         var s=st[id] || "";
         if(s==="rev" || s==="class") c.rev++;
         else if(s==="rev2") c.rev2++;
@@ -1170,7 +1162,7 @@
           } else {
             var ids=openEntries.map(function(a){ return getEntryId(a); });
             animateStageUp(stage, ox, function(){
-              atomicNativeToggle(ids);
+              atomicNativeToggle(ids, entryById);
             });
           }
         });
@@ -1243,7 +1235,7 @@
                 });
               } else {
                 animateStageUp(stage, ox, function(){
-                  atomicNativeToggle([eid]);
+                  atomicNativeToggle([eid], entryById);
                 });
               }
               return;
@@ -1262,7 +1254,7 @@
                 .map(function(a){ return getEntryId(a); })
                 .filter(function(oid){ return oid && oid!==eid; });
               toggleIds.push(eid);
-              atomicNativeToggle(toggleIds);
+              atomicNativeToggle(toggleIds, entryById);
             }
           });
 
