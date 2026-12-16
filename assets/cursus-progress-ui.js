@@ -569,7 +569,7 @@
         ref=extractCleanNodeText(refEl, ".kind, .ktag, .badge, .tag, em");
       }
 
-      var laEl=ttl.querySelector('[lang="la"], .la, .ela, .k-la');
+      var laEl=ttl.querySelector('[lang="la"], .la, .ela, .k-la, .k-etl');
       if(laEl) la=cleanMetaText(laEl.textContent);
 
       var enEl=ttl.querySelector(".en, .een, .sub, .k-en, small");
@@ -702,14 +702,14 @@
   }
 
   function triggerNativeOpenToggle(entryId, artEl){
-    var targetArt=artEl || document.getElementById("e-"+entryId);
+    var targetArt=(artEl && artEl.isConnected) ? artEl : document.getElementById("e-"+entryId);
     var btn=targetArt && targetArt.querySelector("[data-open]");
-    if(btn){
+    if(btn && btn.isConnected){
       btn.click();
       return true;
     }
     var fallbackBtn=document.querySelector('#list [data-open="'+entryId+'"]');
-    if(fallbackBtn){
+    if(fallbackBtn && fallbackBtn.isConnected){
       fallbackBtn.click();
       return true;
     }
@@ -980,6 +980,7 @@
     var secToPinTop=null;
     var followUpUnitSecId=null;
     var followUpUnitToggleBtn=null;
+    var followUpEntryId=null;
 
     groups.forEach(function(g){
       var c={rev:0, rev2:0, done:0, prog:0, sk:0};
@@ -1000,28 +1001,16 @@
         else if(s==="prog") c.prog++;
         if(sk[id]) c.sk++;
 
-        if(isLogicaGroup){
-          if(pendingOpenEntry){
-            if(id===pendingOpenEntry) openEntries.push(art);
-            else closedEntries.push(art);
-          } else if(art.classList.contains("open")){
-            openEntries.push(art);
-          } else {
-            closedEntries.push(art);
-          }
-        } else if(art.classList.contains("open")){
+        if(art.classList.contains("open")){
           openEntries.push(art);
         } else {
           closedEntries.push(art);
         }
       });
 
-      if(isLogicaGroup && unitOpenAttr && g.entries.length>0 && openEntries.length===0 && !pendingOpenEntry){
-        if(pendingAutoSelectFirstSub){
-          openEntries.push(g.entries[0]);
-          closedEntries=g.entries.slice(1);
-          pendingAutoSelectFirstSub=false;
-        }
+      if(isLogicaGroup && unitOpenAttr && g.entries.length>0 && openEntries.length===0 && pendingAutoSelectFirstSub && pendingOpenSec===g.id){
+        followUpEntryId=getEntryId(g.entries[0]);
+        pendingAutoSelectFirstSub=false;
       }
 
       var tot=g.entries.length || 1;
@@ -1095,7 +1084,7 @@
           if(val==="__none") return;
           ev.target.value="__none";
           var prev=[];
-          sec.querySelectorAll("select.status[data-st], select[id^='st-']").forEach(function(sel){
+          sec.querySelectorAll("select[data-st], select[id^='st-']").forEach(function(sel){
             if(sel.value!==val){
               prev.push({sel: sel, val: sel.value});
               sel.value=val;
@@ -1185,17 +1174,11 @@
             var tr=activeTile.getBoundingClientRect(), br=body.getBoundingClientRect();
             ox=(tr.left - br.left) + tr.width/2;
           }
-          if(isLogicaGroup){
-            animateStageUp(stage, ox, function(){
-              pendingOpenEntry=null;
-              clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
-            });
-          } else {
-            var ids=openEntries.map(function(a){ return getEntryId(a); });
-            animateStageUp(stage, ox, function(){
-              atomicNativeToggle(ids, entryById);
-            });
-          }
+          var ids=openEntries.map(function(a){ return getEntryId(a); }).filter(Boolean);
+          animateStageUp(stage, ox, function(){
+            pendingOpenEntry=null;
+            atomicNativeToggle(ids, entryById);
+          });
         };
         bindTap(closeBtn, handleClose);
         bar.appendChild(crumb);
@@ -1206,6 +1189,7 @@
           if(nativeTtl && !nativeTtl.__cxStageCloseWired){
             nativeTtl.__cxStageCloseWired=true;
             nativeTtl.addEventListener("click", function(ev){
+              if(busy) return;
               ev.preventDefault();
               ev.stopImmediatePropagation();
               handleClose();
@@ -1258,34 +1242,20 @@
             var ox=(tr.left - br.left) + tr.width/2;
 
             if(isOpen){
-              if(isLogicaGroup){
-                animateStageUp(stage, ox, function(){
-                  pendingOpenEntry=null;
-                  clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
-                });
-              } else {
-                animateStageUp(stage, ox, function(){
-                  atomicNativeToggle([eid], entryById);
-                });
-              }
+              animateStageUp(stage, ox, function(){
+                pendingOpenEntry=null;
+                atomicNativeToggle([eid], entryById);
+              });
               return;
             }
             pendingOpenSec=g.id;
             pendingOpenEntry=eid;
             pendingOpenOriginX=ox;
-            if(isLogicaGroup){
-              if(!unitOpenAttr){
-                clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
-              } else {
-                runAll();
-              }
-            } else {
-              var toggleIds=openEntries
-                .map(function(a){ return getEntryId(a); })
-                .filter(function(oid){ return oid && oid!==eid; });
-              toggleIds.push(eid);
-              atomicNativeToggle(toggleIds, entryById);
-            }
+            var toggleIds=openEntries
+              .map(function(a){ return getEntryId(a); })
+              .filter(function(oid){ return oid && oid!==eid; });
+            toggleIds.push(eid);
+            atomicNativeToggle(toggleIds, entryById);
           });
 
           rail.appendChild(tile);
@@ -1364,6 +1334,14 @@
       followUpUnitSecId=null;
       followUpUnitToggleBtn=null;
       clickLogicaUnitAndSync(fSecId, fBtn);
+      return;
+    }
+    if(followUpEntryId){
+      var fEid=followUpEntryId;
+      followUpEntryId=null;
+      setTimeout(function(){
+        atomicNativeToggle([fEid], null);
+      }, 0);
       return;
     }
 
