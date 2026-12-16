@@ -8,6 +8,11 @@
         * Encompasses each major article/unit heading, its horizontal swipe/scroll rail
           of modular sub-tiles, and the expanded module contents inside ONE unified
           Liquid-Glass "big tile" (.cx-nat-sec).
+        * In Logica, when a unit (.k-unit) is closed, its entries are not rendered in
+          the DOM yet until opened—so clicking the unit's sub-tile opens the unit in-place
+          in the pool, extracts its sub-modules (.k-entry) into the horizontal rail, and
+          automatically opens the first sub-module into the downward stage if needed
+          (without leaving the unit stuck or showing a blank/wrong view).
         * Each sub-tile bears a translucent tint of its completion-status color
           (--oil In progress, --water Done in Class, --rev2 Reviewed, --master Mastered)
           with clean reference/title metadata (ignoring hidden "skipped in class" spans).
@@ -327,9 +332,6 @@
     (document.head||document.documentElement).appendChild(s);
   }
 
-  /* Bring the encompassing big tile's title (.cx-nat-head) to the top of the visible viewport
-     (both inside an embedded iframe/shell and on standalone pages) without auto-scrolling down
-     into the bottom of a tall opened module. */
   function pinBigTileTop(secEl){
     if(!secEl) return;
     var headEl=secEl.querySelector(":scope > .cx-nat-head") || secEl;
@@ -929,7 +931,6 @@
     var railsToMeasure=[];
     var stageToAnimate=null;
     var animateOrigin=null;
-    var tileToReveal=null;
     var secToPinTop=null;
     var followUpUnitToggleBtn=null;
 
@@ -1204,8 +1205,6 @@
           if(meta.en) tile.querySelector(".cx-tile-en").textContent=meta.en;
           tile.querySelector(".cx-tile-st-lbl").textContent=STAT_LABELS[sKey] || "Not started";
 
-          if(isOpen && pendingOpenEntry===eid) tileToReveal=tile;
-
           tile.addEventListener("click", function(){
             railScrollMap[g.id]=rail.scrollLeft;
             pendingAnchorSecId=g.id;
@@ -1250,6 +1249,8 @@
           rail.appendChild(tile);
         });
       } else if(isLogicaGroup && g.nativeToggleBtn){
+        /* Collapsed Logica unit: load its sub-modules into the rail first, or if already
+           requested to open, expand the unit and open its first sub-module in one pass. */
         var uTile=document.createElement("button");
         uTile.type="button";
         uTile.className="cx-tile";
@@ -1257,8 +1258,8 @@
         uTile.setAttribute("aria-expanded", "false");
         uTile.innerHTML=
           '<div class="cx-tile-top"><span class="cx-tile-ref"></span></div>' +
-          '<div class="cx-tile-body"><span class="cx-tile-la" lang="la"></span><span class="cx-tile-en">Tap to view sub-sections in rail</span></div>' +
-          '<div class="cx-tile-foot"><span class="cx-tile-st"><i class="cx-tile-dot" aria-hidden="true"></i><span>Load Sub-Sections</span></span><span class="cx-tile-chev" aria-hidden="true">▸</span></div>';
+          '<div class="cx-tile-body"><span class="cx-tile-la" lang="la"></span><span class="cx-tile-en">Tap to load sub-modules in rail</span></div>' +
+          '<div class="cx-tile-foot"><span class="cx-tile-st"><i class="cx-tile-dot" aria-hidden="true"></i><span>Load Sub-Modules</span></span><span class="cx-tile-chev" aria-hidden="true">▸</span></div>';
         uTile.querySelector(".cx-tile-ref").textContent=g.sub || "Logica Article";
         uTile.querySelector(".cx-tile-la").textContent=g.title;
         var activateUnitRail=function(){
