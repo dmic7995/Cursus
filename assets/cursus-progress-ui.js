@@ -8,11 +8,10 @@
         * Encompasses each major article/unit heading, its horizontal swipe/scroll rail
           of modular sub-tiles, and the expanded module contents inside ONE unified
           Liquid-Glass "big tile" (.cx-nat-sec).
-        * In Logica, when a unit (.k-unit) is closed, its entries are not rendered in
-          the DOM yet until opened—so clicking the unit's sub-tile opens the unit in-place
-          in the pool, extracts its sub-modules (.k-entry) into the horizontal rail, and
-          automatically opens the first sub-module into the downward stage if needed
-          (without leaving the unit stuck or showing a blank/wrong view).
+        * In Logica, when a unit (.k-unit) is closed, clicking the unit tile opens the
+          unit in-place so its sub-sections (.k-entry) populate the horizontal rail;
+          clicking any sub-section tile opens that specific sub-module into the
+          downward stage inside the big tile.
         * Each sub-tile bears a translucent tint of its completion-status color
           (--oil In progress, --water Done in Class, --rev2 Reviewed, --master Mastered)
           with clean reference/title metadata (ignoring hidden "skipped in class" spans).
@@ -694,6 +693,30 @@
     runAll();
   }
 
+  /* Click a Logica unit toggle button (.k-utl[data-unit]) cleanly even if it lives inside .cx-pool */
+  function invokeLogicaUnitToggle(secId, toggleBtn){
+    var uid=(secId || "").replace(/^u-/, "");
+    if(!uid) return false;
+    var proxy=document.createElement("button");
+    proxy.type="button";
+    proxy.className="k-utl";
+    proxy.dataset.unit=uid;
+    proxy.style.cssText="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px";
+    document.body.appendChild(proxy);
+    try{
+      proxy.click();
+      return true;
+    } catch(e){
+      if(toggleBtn){
+        toggleBtn.click();
+        return true;
+      }
+      return false;
+    } finally {
+      proxy.remove();
+    }
+  }
+
   /* ---------- Latest "In Progress" Finder & Jump Controller ---------- */
   function findLatestInProgress(){
     var saved=readSavedState() || {};
@@ -932,6 +955,7 @@
     var stageToAnimate=null;
     var animateOrigin=null;
     var secToPinTop=null;
+    var followUpUnitSecId=null;
     var followUpUnitToggleBtn=null;
 
     groups.forEach(function(g){
@@ -1139,10 +1163,8 @@
           if(isLogicaGroup){
             animateStageUp(stage, ox, function(){
               pendingOpenEntry=null;
-              if(g.nativeToggleBtn){
-                busy=true;
-                try{ g.nativeToggleBtn.click(); } finally { busy=false; }
-              }
+              busy=true;
+              try{ invokeLogicaUnitToggle(g.id, g.nativeToggleBtn); } finally { busy=false; }
               runAll();
             });
           } else {
@@ -1215,10 +1237,8 @@
               if(isLogicaGroup){
                 animateStageUp(stage, ox, function(){
                   pendingOpenEntry=null;
-                  if(g.nativeToggleBtn){
-                    busy=true;
-                    try{ g.nativeToggleBtn.click(); } finally { busy=false; }
-                  }
+                  busy=true;
+                  try{ invokeLogicaUnitToggle(g.id, g.nativeToggleBtn); } finally { busy=false; }
                   runAll();
                 });
               } else {
@@ -1232,9 +1252,9 @@
             pendingOpenEntry=eid;
             pendingOpenOriginX=ox;
             if(isLogicaGroup){
-              if(g.nativeToggleBtn && g.nativeToggleBtn.getAttribute("aria-expanded")!=="true"){
+              if(!unitOpenAttr){
                 busy=true;
-                try{ g.nativeToggleBtn.click(); } finally { busy=false; }
+                try{ invokeLogicaUnitToggle(g.id, g.nativeToggleBtn); } finally { busy=false; }
               }
               runAll();
             } else {
@@ -1249,8 +1269,6 @@
           rail.appendChild(tile);
         });
       } else if(isLogicaGroup && g.nativeToggleBtn){
-        /* Collapsed Logica unit: load its sub-modules into the rail first, or if already
-           requested to open, expand the unit and open its first sub-module in one pass. */
         var uTile=document.createElement("button");
         uTile.type="button";
         uTile.className="cx-tile";
@@ -1270,10 +1288,11 @@
           pendingOpenOriginX=(tr.left - br.left) + tr.width/2;
           pendingAutoSelectFirstSub=true;
           busy=true;
-          try{ g.nativeToggleBtn.click(); } finally { busy=false; }
+          try{ invokeLogicaUnitToggle(g.id, g.nativeToggleBtn); } finally { busy=false; }
           runAll();
         };
         if(pendingOpenSec===g.id && !unitOpenAttr){
+          followUpUnitSecId=g.id;
           followUpUnitToggleBtn=g.nativeToggleBtn;
           pendingAutoSelectFirstSub=true;
         }
@@ -1320,9 +1339,12 @@
     list.innerHTML="";
     list.appendChild(frag);
 
-    if(followUpUnitToggleBtn){
+    if(followUpUnitSecId){
+      var fSecId=followUpUnitSecId, fBtn=followUpUnitToggleBtn;
+      followUpUnitSecId=null;
+      followUpUnitToggleBtn=null;
       busy=true;
-      try{ followUpUnitToggleBtn.click(); } finally { busy=false; }
+      try{ invokeLogicaUnitToggle(fSecId, fBtn); } finally { busy=false; }
       runAll();
       return;
     }
