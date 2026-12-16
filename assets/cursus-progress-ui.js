@@ -8,17 +8,13 @@
         * Encompasses each major article/unit heading, its horizontal swipe/scroll rail
           of modular sub-tiles, and the expanded module contents inside ONE unified
           Liquid-Glass "big tile" (.cx-nat-sec).
-        * In Logica, let the real unit toggle (.k-utl) and real entry open toggle
-          ([data-open]) execute directly inside #list without calling runAll()
-          re-entrantly inside a toggle helper—letting the page's own renderList()
-          and MutationObserver drive the DOM update cleanly.
+        * On iPad / iPhone Safari (or when an iframe/parent owns scrolling), taps on
+          tiles/controls use touchend + click cleanly, and section top pinning
+          scrolls the scrollable container (#v-track or window/parent) without getting
+          swallowed by nested overflow.
         * Each sub-tile bears a translucent tint of its completion-status color
           (--oil In progress, --water Done in Class, --rev2 Reviewed, --master Mastered)
           with clean reference/title metadata (ignoring hidden "skipped in class" spans).
-        * Clicking/tapping any sub-tile anchors/scrolls the encompassing big tile's
-          header (.cx-nat-head) to the top of the view and unfolds the module inside
-          the big tile while keeping the big tile pinned/visible at the top of the screen
-          and folding back cleanly when closed.
    3. Quick-Jump to Latest "In Progress" Module:
       - Responds to shell postMessage({ __cursus: 1, op: "jump-in-progress" }) and
         broadcasts live "in-progress-info" metadata for the Back-to-Top quick menu
@@ -311,7 +307,7 @@
 
       "@media (pointer:coarse){" +
         ".cx-nat-sec{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:color-mix(in srgb,var(--panel,#fbf7ed) 90%,transparent)!important}" +
-        ".cx-tile{flex:0 0 clamp(236px,74vw,300px);backdrop-filter:none!important;-webkit-backdrop-filter:none!important}" +
+        ".cx-tile{flex:0 0 clamp(236px,74vw,300px);backdrop-filter:none!important;-webkit-backdrop-filter:none!important;touch-action:pan-x pan-y}" +
         ".cx-ubulk select,.cx-ubulk button,.cx-stage-close{min-height:44px;font-size:15px;padding:8px 14px;touch-action:manipulation}" +
       "}" +
 
@@ -331,11 +327,14 @@
     (document.head||document.documentElement).appendChild(s);
   }
 
+  /* Scroll whichever container actually scrolls (#v-track, documentElement, body, or parent)
+     so the big tile's title (.cx-nat-head) sits cleanly at the top of the viewport. */
   function pinBigTileTop(secEl){
     if(!secEl) return;
     var headEl=secEl.querySelector(":scope > .cx-nat-head") || secEl;
     var rect=headEl.getBoundingClientRect();
     var padTop=isEmbeddedWindow() ? 8 : 14;
+
     if(isEmbeddedWindow()){
       try{
         window.parent.postMessage({
@@ -347,12 +346,55 @@
         return;
       }catch(e){}
     }
-    var targetY=Math.max(0, Math.round((window.scrollY || window.pageYOffset || 0) + rect.top - padTop));
+
+    var vTrack=document.getElementById("v-track");
+    if(vTrack && vTrack.scrollHeight > vTrack.clientHeight + 4){
+      var vRect=vTrack.getBoundingClientRect();
+      var nextVTop=Math.max(0, Math.round(vTrack.scrollTop + (rect.top - vRect.top) - padTop));
+      vTrack.scrollTop=nextVTop;
+      return;
+    }
+
+    var targetY=Math.max(0, Math.round((window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0) + rect.top - padTop));
     try{
       window.scrollTo({ top: targetY, behavior: "auto" });
     }catch(e){
       window.scrollTo(0, targetY);
     }
+    if(document.documentElement) document.documentElement.scrollTop=targetY;
+    if(document.body) document.body.scrollTop=targetY;
+  }
+
+  /* Bind a tap/click handler that works reliably on iPadOS Safari touch and desktop */
+  function bindTap(el, handler){
+    if(!el) return;
+    var touchStartX=0, touchStartY=0, moved=false, touchHandledAt=0;
+
+    el.addEventListener("touchstart", function(ev){
+      if(!ev.touches || !ev.touches.length) return;
+      touchStartX=ev.touches[0].clientX;
+      touchStartY=ev.touches[0].clientY;
+      moved=false;
+    }, { passive: true });
+
+    el.addEventListener("touchmove", function(ev){
+      if(!ev.touches || !ev.touches.length || moved) return;
+      var dx=Math.abs(ev.touches[0].clientX - touchStartX);
+      var dy=Math.abs(ev.touches[0].clientY - touchStartY);
+      if(dx > 10 || dy > 10) moved=true;
+    }, { passive: true });
+
+    el.addEventListener("touchend", function(ev){
+      if(moved) return;
+      touchHandledAt=Date.now();
+      if(ev.cancelable) ev.preventDefault();
+      handler(ev);
+    }, { passive: false });
+
+    el.addEventListener("click", function(ev){
+      if(Date.now() - touchHandledAt < 450) return;
+      handler(ev);
+    });
   }
 
   function showUndoToast(message, restoreFn){
@@ -373,7 +415,7 @@
       btn.type="button";
       btn.className="cx-undo-btn";
       btn.textContent="Undo";
-      btn.addEventListener("click", function(){
+      bindTap(btn, function(){
         if(undoTimer){ clearTimeout(undoTimer); undoTimer=null; }
         toast.hidden=true;
         restoreFn();
@@ -659,8 +701,6 @@
     return parts.join(", ");
   }
 
-  /* Cosmologia / Natural Philosophy opening flow: click the real [data-open] button directly
-     on the entry element inside #list so the page's own openSet and renderList() run. */
   function triggerNativeOpenToggle(entryId, artEl){
     var targetArt=artEl || document.getElementById("e-"+entryId);
     var btn=targetArt && targetArt.querySelector("[data-open]");
@@ -690,7 +730,6 @@
     runAll();
   }
 
-  /* Click Logica's real .k-utl[data-unit] button without calling runAll() re-entrantly */
   function clickLogicaUnitAndSync(secId, toggleBtn){
     var uid=(secId || "").replace(/^u-/, "");
     var realBtn=(toggleBtn && toggleBtn.isConnected)
@@ -1075,7 +1114,7 @@
           setTimeout(refreshUnitBars, 20);
         });
 
-        bulkDet.querySelector(".cx-bulk-sk").addEventListener("click", function(){
+        bindTap(bulkDet.querySelector(".cx-bulk-sk"), function(){
           var toggled=[];
           sec.querySelectorAll("button.skipbtn[data-sk], button[data-sk]").forEach(function(b){
             if(b.getAttribute("aria-pressed")!=="true"){
@@ -1137,7 +1176,7 @@
         closeBtn.type="button";
         closeBtn.className="cx-stage-close";
         closeBtn.textContent="Close module ↑";
-        closeBtn.addEventListener("click", function(){
+        var handleClose=function(){
           railScrollMap[g.id]=rail.scrollLeft;
           pendingAnchorSecId=g.id;
           var activeTile=rail.querySelector(".cx-tile.is-open");
@@ -1157,7 +1196,8 @@
               atomicNativeToggle(ids, entryById);
             });
           }
-        });
+        };
+        bindTap(closeBtn, handleClose);
         bar.appendChild(crumb);
         bar.appendChild(closeBtn);
         stage.appendChild(bar);
@@ -1168,7 +1208,7 @@
             nativeTtl.addEventListener("click", function(ev){
               ev.preventDefault();
               ev.stopImmediatePropagation();
-              closeBtn.click();
+              handleClose();
             });
           }
           stage.appendChild(art);
@@ -1211,7 +1251,7 @@
           if(meta.en) tile.querySelector(".cx-tile-en").textContent=meta.en;
           tile.querySelector(".cx-tile-st-lbl").textContent=STAT_LABELS[sKey] || "Not started";
 
-          tile.addEventListener("click", function(){
+          bindTap(tile, function(){
             railScrollMap[g.id]=rail.scrollLeft;
             pendingAnchorSecId=g.id;
             var tr=tile.getBoundingClientRect(), br=body.getBoundingClientRect();
@@ -1276,7 +1316,7 @@
           followUpUnitToggleBtn=g.nativeToggleBtn;
           pendingAutoSelectFirstSub=true;
         }
-        uTile.addEventListener("click", activateUnitRail);
+        bindTap(uTile, activateUnitRail);
         rail.appendChild(uTile);
       }
 
@@ -1287,10 +1327,10 @@
       rail.addEventListener("scroll", function(){
         railScrollMap[g.id]=rail.scrollLeft;
       }, { passive: true });
-      prevBtn.addEventListener("click", function(){
+      bindTap(prevBtn, function(){
         rail.scrollBy({ left: -Math.max(260, rail.clientWidth * 0.72), behavior: (isReducedMotion() || isCoarsePointer()) ? "auto" : "smooth" });
       });
-      nextBtn.addEventListener("click", function(){
+      bindTap(nextBtn, function(){
         rail.scrollBy({ left: Math.max(260, rail.clientWidth * 0.72), behavior: (isReducedMotion() || isCoarsePointer()) ? "auto" : "smooth" });
       });
 
