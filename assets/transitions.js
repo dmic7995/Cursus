@@ -200,6 +200,52 @@
     }catch(e){}
   }
 
+  /* Instant localStorage first-paint snapshot cache for dashboard counts & active view */
+  var SNAP_KEY="cursus-first-paint-v1";
+
+  function applyDashboardSnapshot(){
+    if(!isShell()) return;
+    try{
+      var raw=localStorage.getItem(SNAP_KEY);
+      if(!raw) return;
+      var snap=JSON.parse(raw);
+      if(!snap || typeof snap!=="object") return;
+      var counts=snap.counts || {};
+      Object.keys(counts).forEach(function(id){
+        var info=counts[id];
+        if(!info) return;
+        var card=document.getElementById("card-"+id);
+        if(!card) return;
+        var cntEl=card.querySelector("[data-count], .count, .vcount");
+        if(cntEl && info.count && !cntEl.textContent.trim()){
+          cntEl.textContent=info.count;
+        }
+        var svEl=card.querySelector("[data-save], .save, .vsave");
+        if(svEl && info.save && !svEl.textContent.trim()){
+          svEl.textContent=info.save;
+        }
+      });
+    }catch(e){}
+  }
+
+  function persistDashboardSnapshot(){
+    if(!isShell()) return;
+    try{
+      var counts={};
+      document.querySelectorAll(".vol[id^='card-']").forEach(function(card){
+        var id=card.id.slice(5);
+        var cntEl=card.querySelector("[data-count], .count, .vcount");
+        var svEl=card.querySelector("[data-save], .save, .vsave");
+        var cTxt=cntEl ? cntEl.textContent.trim() : "";
+        var sTxt=svEl ? svEl.textContent.trim() : "";
+        if(cTxt || sTxt){
+          counts[id]={ count: cTxt, save: sTxt };
+        }
+      });
+      localStorage.setItem(SNAP_KEY, JSON.stringify({ ts: Date.now(), counts: counts }));
+    }catch(e){}
+  }
+
   function clearInitialVeilWhenReady(v0){
     if(!v0) return;
     var cleared=false;
@@ -236,16 +282,18 @@
 
   function boot(){
     addCSS();
-    /* In shell, arm the veil immediately if opening straight into a deep-linked hash (#logic, #natural, etc.)
-       and hold it until the target room/iframe is visible (or safety timeout) so a slow frame load
-       does not reveal an intermediate state after a short fixed timer. */
-    if(isShell() && document.body){
-      var h="";
-      try{ h=(location.hash || "").replace(/^#/, ""); }catch(e){}
-      if(h){
-        var v0=ensureVeil();
-        setVeilOpaque(v0);
-        clearInitialVeilWhenReady(v0);
+    if(isShell()){
+      applyDashboardSnapshot();
+      window.setTimeout(persistDashboardSnapshot, 800);
+      window.addEventListener("pagehide", persistDashboardSnapshot, { passive: true });
+      if(document.body){
+        var h="";
+        try{ h=(location.hash || "").replace(/^#/, ""); }catch(e){}
+        if(h){
+          var v0=ensureVeil();
+          setVeilOpaque(v0);
+          clearInitialVeilWhenReady(v0);
+        }
       }
     }
     watchShellFrames();
