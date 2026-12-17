@@ -13,8 +13,8 @@
 
   var VEIL_ID="cx-veil";
   var STYLE_ID="cursus-view-transitions-css";
-  var FADE_OUT_MS=185;
-  var FADE_IN_MS=260;
+  var FADE_OUT_MS=210;
+  var FADE_IN_MS=280;
 
   function prefersReduced(){
     try{
@@ -36,14 +36,36 @@
     s.textContent=
       "#"+VEIL_ID+"{" +
         "position:fixed;inset:0;z-index:9950;pointer-events:none;opacity:0;" +
-        "background:var(--bg,#f7f0de);" +
+        "background:" +
+          "radial-gradient(ellipse 78% 62% at 50% 42%,color-mix(in srgb,var(--panel,#fbf7ed) 72%,transparent) 0%,transparent 72%)," +
+          "linear-gradient(180deg,color-mix(in srgb,var(--bg,#f7f0de) 92%,var(--panel,#fbf7ed)) 0%,var(--bg,#f7f0de) 100%);" +
         "transform:translateZ(0);will-change:opacity;" +
         "transition:opacity "+FADE_OUT_MS+"ms cubic-bezier(.22,1,.36,1);" +
+      "}" +
+      "#"+VEIL_ID+"::before{" +
+        "content:\"\";position:absolute;inset:14px;pointer-events:none;" +
+        "border:1px solid color-mix(in srgb,var(--rubric,#a11a1e) 26%,var(--line,#d9cbae));" +
+        "border-radius:10px;" +
+        "box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--gilt,#866a2a) 16%,transparent);" +
+      "}" +
+      "#"+VEIL_ID+"::after{" +
+        "content:\"CURSUS · MENSURA\";" +
+        "position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);" +
+        "font-family:var(--serif);font-size:clamp(1.05rem,.9rem + .45vw,1.35rem);font-weight:600;" +
+        "letter-spacing:.22em;text-transform:uppercase;" +
+        "color:color-mix(in srgb,var(--rubric,#a11a1e) 76%,var(--ink,#22190f));" +
+        "padding:10px 22px;border-radius:999px;" +
+        "background:color-mix(in srgb,var(--panel,#fbf7ed) 82%,transparent);" +
+        "border:1px solid color-mix(in srgb,var(--rubric,#a11a1e) 24%,var(--line,#d9cbae));" +
+        "box-shadow:0 8px 24px -10px var(--lg-shadow,rgba(0,0,0,.22));" +
       "}" +
       "#"+VEIL_ID+".on{opacity:1;pointer-events:auto;transition-duration:"+FADE_OUT_MS+"ms}" +
       "#"+VEIL_ID+".fading-in{opacity:0;pointer-events:none;transition-duration:"+FADE_IN_MS+"ms}" +
       "body.cx-pane-out{opacity:0!important;transition:opacity "+FADE_OUT_MS+"ms cubic-bezier(.22,1,.36,1)!important}" +
       "body.cx-pane-in{opacity:1!important;transition:opacity "+FADE_IN_MS+"ms cubic-bezier(.22,1,.36,1)!important}" +
+      "@media (prefers-reduced-transparency:reduce){" +
+        "#"+VEIL_ID+"::after{background:var(--panel,#fbf7ed)!important}" +
+      "}" +
       "@media (prefers-reduced-motion:reduce){" +
         "#"+VEIL_ID+",body.cx-pane-out,body.cx-pane-in{transition:none!important}" +
       "}" +
