@@ -4,35 +4,29 @@
    dashboard shell so macOS Safari WebKit/WebGL iframes fade out and in just as
    smoothly as on iPad Safari (where animating opacity directly on blob/WebGL
    iframes can otherwise snap). Also handles smooth fade-out -> fade-in for
-   in-tracker tab/view switches, respects prefers-reduced-motion, registers
-   ./sw.js so regular tabs in iPad Safari, macOS Safari, and Brave work offline,
-   and keeps initial dashboard / tab hydration flash-free. */
+   in-tracker tab/view switches, respects prefers-reduced-motion, and registers
+   ./sw.js so regular tabs in iPad Safari, macOS Safari, and Brave work offline. */
 (function(){
   "use strict";
   if(window.__cursusTransitions) return;
   window.__cursusTransitions=true;
 
   var VEIL_ID="cx-veil";
-  var STYLE_ID="cx-veil-css";
-  var FADE_MS=165;
-  var busy=false;
-  var queued=null;
+  var STYLE_ID="cursus-view-transitions-css";
+  var FADE_OUT_MS=185;
+  var FADE_IN_MS=260;
 
-  function reducedMotion(){
+  function prefersReduced(){
     try{
-      var m=document.documentElement.getAttribute("data-motion");
-      if(m==="reduced") return true;
-      if(m==="full") return false;
+      var attr=document.documentElement && document.documentElement.getAttribute("data-motion");
+      if(attr==="reduced") return true;
+      if(attr==="full") return false;
       return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     }catch(e){ return false; }
   }
 
   function isShell(){
-    return !!(document.getElementById("stage") && document.getElementById("room") && document.getElementById("desk"));
-  }
-
-  function isTracker(){
-    return !!(document.getElementById("tab-select") || document.getElementById("k-tab-select") || document.getElementById("hdr-toggle") || document.getElementById("k-hdr-toggle"));
+    return !!(document.getElementById("desk") && document.getElementById("room") && document.getElementById("stage"));
   }
 
   function addCSS(){
@@ -41,50 +35,28 @@
     s.id=STYLE_ID;
     s.textContent=
       "#"+VEIL_ID+"{" +
-        "position:fixed;inset:0;z-index:9990;pointer-events:none;" +
-        "background:var(--bg,#f7f0de);opacity:0;" +
-        "transition:opacity "+FADE_MS+"ms cubic-bezier(.22,1,.36,1);" +
-        "will-change:opacity;" +
+        "position:fixed;inset:0;z-index:9950;pointer-events:none;opacity:0;" +
+        "background:var(--bg,#f7f0de);" +
+        "transform:translateZ(0);will-change:opacity;" +
+        "transition:opacity "+FADE_OUT_MS+"ms cubic-bezier(.22,1,.36,1);" +
       "}" +
-      "#"+VEIL_ID+".is-on{opacity:1}" +
-      "#"+VEIL_ID+".is-instant{transition:none!important}" +
-      ":root[data-cx-booting=\"1\"] #desk,:root[data-cx-booting=\"1\"] #room," +
-      ":root[data-cx-booting=\"1\"] .wrap,:root[data-cx-booting=\"1\"] .k-wrap," +
-      ":root[data-cx-booting=\"1\"] .k-pane,:root[data-cx-booting=\"1\"] .pane{" +
-        "opacity:0!important;" +
-      "}" +
-      "#desk,#room,.wrap,.k-wrap,.k-pane,.pane{" +
-        "transition:opacity "+FADE_MS+"ms cubic-bezier(.22,1,.36,1);" +
-      "}" +
+      "#"+VEIL_ID+".on{opacity:1;pointer-events:auto;transition-duration:"+FADE_OUT_MS+"ms}" +
+      "#"+VEIL_ID+".fading-in{opacity:0;pointer-events:none;transition-duration:"+FADE_IN_MS+"ms}" +
+      "body.cx-pane-out{opacity:0!important;transition:opacity "+FADE_OUT_MS+"ms cubic-bezier(.22,1,.36,1)!important}" +
+      "body.cx-pane-in{opacity:1!important;transition:opacity "+FADE_IN_MS+"ms cubic-bezier(.22,1,.36,1)!important}" +
       "@media (prefers-reduced-motion:reduce){" +
-        "#"+VEIL_ID+"{transition-duration:60ms}" +
-        "#desk,#room,.wrap,.k-wrap,.k-pane,.pane{transition-duration:60ms}" +
+        "#"+VEIL_ID+",body.cx-pane-out,body.cx-pane-in{transition:none!important}" +
       "}" +
-      ":root[data-motion=\"reduced\"] #"+VEIL_ID+"{transition-duration:60ms}" +
-      ":root[data-motion=\"reduced\"] #desk,:root[data-motion=\"reduced\"] #room," +
-      ":root[data-motion=\"reduced\"] .wrap,:root[data-motion=\"reduced\"] .k-wrap," +
-      ":root[data-motion=\"reduced\"] .k-pane,:root[data-motion=\"reduced\"] .pane{" +
-        "transition-duration:60ms" +
-      "}";
+      ":root[data-motion=\"reduced\"] #"+VEIL_ID+"," +
+      ":root[data-motion=\"reduced\"] body.cx-pane-out," +
+      ":root[data-motion=\"reduced\"] body.cx-pane-in{transition:none!important}";
     (document.head||document.documentElement).appendChild(s);
   }
 
-  function clearBootReveal(){
-    if(!document.documentElement.hasAttribute("data-cx-booting")) return;
-    var reveal=function(){
-      document.documentElement.removeAttribute("data-cx-booting");
-    };
-    if(typeof requestAnimationFrame==="function"){
-      requestAnimationFrame(function(){ requestAnimationFrame(reveal); });
-    } else {
-      setTimeout(reveal, 0);
-    }
-  }
-
   function ensureVeil(){
-    addCSS();
+    if(!isShell() || !document.body) return null;
     var v=document.getElementById(VEIL_ID);
-    if(!v && document.body){
+    if(!v){
       v=document.createElement("div");
       v.id=VEIL_ID;
       v.setAttribute("aria-hidden","true");
@@ -93,169 +65,128 @@
     return v;
   }
 
-  function showVeil(instant){
+  function setVeilOpaque(v){
+    if(!v) return;
+    v.classList.remove("fading-in");
+    v.classList.add("on");
+  }
+
+  function fadeVeilOut(v){
+    if(!v) return;
+    if(prefersReduced()){
+      v.classList.remove("on","fading-in");
+      return;
+    }
+    v.classList.add("on");
+    void v.offsetWidth;
+    v.classList.add("fading-in");
+    window.setTimeout(function(){
+      if(v.classList.contains("fading-in")){
+        v.classList.remove("on","fading-in");
+      }
+    }, FADE_IN_MS + 40);
+  }
+
+  /* Dashboard shell transition hooks: fade out current view, swap, then fade in */
+  function wrapShellHooks(){
+    if(!isShell()) return;
     var v=ensureVeil();
     if(!v) return;
-    if(instant || reducedMotion()) v.classList.add("is-instant");
-    else v.classList.remove("is-instant");
-    void v.offsetWidth;
-    v.classList.add("is-on");
+
+    function wrapGlobalFn(name, isEnter){
+      var orig=window[name];
+      if(typeof orig!=="function" || orig.__cxWrapped) return;
+      var pendingTimer=0;
+      var wrapped=function(){
+        var args=arguments;
+        var ctx=this;
+        if(prefersReduced()){
+          return orig.apply(ctx, args);
+        }
+        setVeilOpaque(v);
+        if(pendingTimer){ window.clearTimeout(pendingTimer); pendingTimer=0; }
+        pendingTimer=window.setTimeout(function(){
+          pendingTimer=0;
+          var ret=orig.apply(ctx, args);
+          window.requestAnimationFrame(function(){
+            window.requestAnimationFrame(function(){
+              fadeVeilOut(v);
+            });
+          });
+          return ret;
+        }, isEnter ? 90 : 120);
+      };
+      wrapped.__cxWrapped=true;
+      window[name]=wrapped;
+    }
+
+    wrapGlobalFn("openVol", true);
+    wrapGlobalFn("openAid", true);
+    wrapGlobalFn("goBack", false);
   }
 
-  function hideVeil(instant){
-    var v=document.getElementById(VEIL_ID);
-    if(!v) return;
-    if(instant || reducedMotion()) v.classList.add("is-instant");
-    else v.classList.remove("is-instant");
-    void v.offsetWidth;
-    v.classList.remove("is-on");
+  /* Smooth in-page pane / tab fade for logic.html and natural.html */
+  function installPaneTransitions(){
+    if(isShell()) return;
+    if(!document.body) return;
+
+    function fadeSwap(mutator){
+      if(prefersReduced()){
+        mutator();
+        return;
+      }
+      document.body.classList.remove("cx-pane-in");
+      document.body.classList.add("cx-pane-out");
+      window.setTimeout(function(){
+        mutator();
+        document.body.classList.remove("cx-pane-out");
+        document.body.classList.add("cx-pane-in");
+        window.setTimeout(function(){
+          document.body.classList.remove("cx-pane-in");
+        }, FADE_IN_MS + 30);
+      }, 110);
+    }
+
+    document.addEventListener("click", function(ev){
+      var t=ev.target && ev.target.closest ? ev.target.closest("button, [role=\"tab\"], .tab, .k-tab") : null;
+      if(!t) return;
+      var sel=t.getAttribute("data-tab") || t.getAttribute("data-view") || t.getAttribute("aria-controls");
+      if(!sel) return;
+      if(prefersReduced()) return;
+      fadeSwap(function(){});
+    }, true);
   }
 
+  /* Keep WebGL/iframe surfaces paused when hidden so Safari GPU/CPU stays calm */
   function syncFramesActive(){
     if(!isShell()) return;
     var room=document.getElementById("room");
-    var inRoom=!!(room && !room.hidden);
+    var roomVisible=!!(room && !room.hidden);
     var iframes=document.querySelectorAll("#stage iframe");
     for(var i=0;i<iframes.length;i++){
       var f=iframes[i];
-      var active=inRoom && !f.hidden && f.style.display!=="none";
+      var frameVisible=roomVisible && !f.hidden && f.style.display!=="none";
       try{
+        f.setAttribute("aria-hidden", frameVisible ? "false" : "true");
         if(f.contentWindow){
-          f.contentWindow.postMessage({__cursus:1,op:"frame-active",active:active}, "*");
+          f.contentWindow.postMessage({ __cursus: 1, op: "frame-active", active: frameVisible }, "*");
         }
       }catch(e){}
     }
   }
 
-  function fadeSwap(mutator){
-    if(reducedMotion()){
-      mutator();
-      syncFramesActive();
-      return;
-    }
-    if(busy){ queued=mutator; return; }
-    busy=true;
-
-    var useVeil=isShell();
-    var targets=[];
-    if(!useVeil){
-      var panes=document.querySelectorAll(".k-pane:not([hidden]), .pane:not([hidden]), .k-view.on, .view.on");
-      for(var i=0;i<panes.length;i++) targets.push(panes[i]);
-    }
-
-    if(useVeil) showVeil(false);
-    else targets.forEach(function(el){ el.style.opacity="0"; });
-
-    setTimeout(function(){
-      try{ mutator(); }
-      finally{
-        syncFramesActive();
-        var reveal=function(){
-          if(useVeil){
-            hideVeil(false);
-          } else {
-            var after=document.querySelectorAll(".k-pane:not([hidden]), .pane:not([hidden]), .k-view.on, .view.on");
-            for(var j=0;j<after.length;j++){
-              after[j].style.opacity="0";
-              void after[j].offsetWidth;
-              after[j].style.opacity="";
-            }
-          }
-          setTimeout(function(){
-            busy=false;
-            var next=queued;
-            queued=null;
-            if(next) fadeSwap(next);
-          }, FADE_MS+20);
-        };
-        if(typeof requestAnimationFrame==="function") requestAnimationFrame(reveal);
-        else reveal();
-      }
-    }, FADE_MS);
-  }
-
-  function wrapGlobal(name){
-    var fn=window[name];
-    if(typeof fn!=="function" || fn.__cxWrapped) return;
-    var wrapped=function(){
-      var args=arguments, ctx=this;
-      fadeSwap(function(){ return fn.apply(ctx, args); });
-    };
-    wrapped.__cxWrapped=true;
-    window[name]=wrapped;
-  }
-
-  function hookTrackerControls(){
-    if(!isTracker()) return;
-    document.addEventListener("change", function(ev){
-      var t=ev.target;
-      if(!t || t.tagName!=="SELECT") return;
-      if(t.id==="tab-select" || t.id==="k-tab-select"){
-        var nextVal=t.value;
-        var sel=document.getElementById("tab-select") || document.getElementById("k-tab-select");
-        if(sel && sel.dataset.cxSkipping){ delete sel.dataset.cxSkipping; return; }
-        ev.preventDefault();
-        ev.stopImmediatePropagation();
-        fadeSwap(function(){
-          if(!sel) return;
-          sel.value=nextVal;
-          sel.dataset.cxSkipping="1";
-          sel.dispatchEvent(new Event("change", {bubbles:true}));
-        });
-      }
-    }, true);
-
-    document.addEventListener("click", function(ev){
-      var btn=ev.target && ev.target.closest ? ev.target.closest(".k-tab, .tab, [role='tab'], [data-tab]") : null;
-      if(!btn) return;
-      if(btn.dataset.cxSkipping){ delete btn.dataset.cxSkipping; return; }
-      if(btn.getAttribute("aria-selected")==="true" || btn.classList.contains("on") || btn.classList.contains("active")) return;
-      ev.preventDefault();
-      ev.stopImmediatePropagation();
-      fadeSwap(function(){
-        btn.dataset.cxSkipping="1";
-        btn.click();
-      });
-    }, true);
-  }
-
   function watchShellFrames(){
     if(!isShell()) return;
-    wrapGlobal("navigate");
-    wrapGlobal("show");
-    wrapGlobal("goHome");
-
-    window.addEventListener("pageshow", function(ev){
-      if(ev.persisted){
-        clearBootReveal();
-        hideVeil(true);
-        syncFramesActive();
-      }
-    });
-
-    var stage=document.getElementById("stage");
-    if(stage && typeof MutationObserver==="function"){
-      new MutationObserver(function(){
-        clearBootReveal();
-        syncFramesActive();
-      }).observe(stage, {
-        subtree:true, childList:true, attributes:true,
-        attributeFilter:["hidden","style","class","src"]
-      });
-    }
-
-    var room=document.getElementById("room");
-    if(room && typeof MutationObserver==="function"){
-      new MutationObserver(function(){
-        clearBootReveal();
-        syncFramesActive();
-      }).observe(room, {
-        attributes:true, attributeFilter:["hidden","class"]
-      });
-    }
     syncFramesActive();
+    if(typeof MutationObserver==="undefined") return;
+    var room=document.getElementById("room");
+    var stage=document.getElementById("stage");
+    var mo=new MutationObserver(syncFramesActive);
+    if(room) mo.observe(room, { attributes: true, attributeFilter: ["hidden", "class"] });
+    if(stage) mo.observe(stage, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "style"] });
   }
 
+  /* Register offline Service Worker in top-level HTTPS shell (Safari & Brave, regular tabs) */
   function registerOfflineSW(){
     if(!isShell()) return;
     var proto=location.protocol, host=location.hostname;
@@ -271,23 +202,21 @@
 
   function boot(){
     addCSS();
-    ensureVeil();
-    watchShellFrames();
-    hookTrackerControls();
-    registerOfflineSW();
-    if(document.readyState==="complete"){
-      clearBootReveal();
-      hideVeil(true);
-    } else {
-      window.addEventListener("load", function(){
-        clearBootReveal();
-        hideVeil(true);
-      }, { once: true });
+    /* In shell, arm the veil immediately if opening straight into a deep-linked hash (#logic, #natural, etc.)
+       so the initial hash transition does not flash a blank or mismatched frame. */
+    if(isShell() && document.body){
+      var h="";
+      try{ h=(location.hash || "").replace(/^#/, ""); }catch(e){}
+      if(h){
+        var v0=ensureVeil();
+        setVeilOpaque(v0);
+        window.setTimeout(function(){ fadeVeilOut(v0); }, 280);
+      }
     }
-    setTimeout(function(){
-      clearBootReveal();
-      hideVeil(true);
-    }, 900);
+    watchShellFrames();
+    wrapShellHooks();
+    installPaneTransitions();
+    registerOfflineSW();
   }
 
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", boot);
