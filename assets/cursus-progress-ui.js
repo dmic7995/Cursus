@@ -132,7 +132,7 @@
           "inset 0 0 0 3px color-mix(in srgb,var(--panel,#fbf7ed) 26%,transparent)," +
           "inset 0 0 0 4px var(--lg-rim-inner,rgba(134,106,42,.22))," +
           "0 10px 28px -8px var(--lg-shadow,rgba(0,0,0,.26));" +
-        "transition:border-color 220ms ease,box-shadow 220ms ease;" +
+        "transition:border-color 280ms cubic-bezier(.22,1,.36,1),box-shadow 280ms cubic-bezier(.22,1,.36,1);" +
       "}" +
       ".cx-nat-sec.has-open{" +
         "border-color:color-mix(in srgb,var(--rubric,#a11a1e) 78%,var(--line,#d9cbae));" +
@@ -165,7 +165,7 @@
       ".cx-nat-sub{font-family:var(--sans);font-size:max(12px,.86rem);color:var(--mute);line-height:1.4;margin:0}" +
       ".cx-nat-meta{font-family:var(--sans);font-size:max(11.5px,.76rem);color:var(--mute);line-height:1.35}" +
       ".cx-ubar{height:4px;border-radius:2px;background:color-mix(in srgb,var(--line,#d9cbae) 70%,transparent);overflow:hidden;display:flex;width:100%;margin-top:2px}" +
-      ".cx-ubar span{display:block;height:100%;transition:width .25s ease}" +
+      ".cx-ubar span{display:block;height:100%;transition:width 320ms cubic-bezier(.22,1,.36,1)}" +
       ".cx-seg-done{background:var(--master)}" +
       ".cx-seg-rev2{background:var(--rev2)}" +
       ".cx-seg-rev{background:var(--water)}" +
@@ -201,7 +201,7 @@
       /* Subtle horizontal rail track indicator showing scroll position & module count */
       ".cx-rail-meter{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;padding:0 2px}" +
       ".cx-rail-track{position:relative;flex:1;height:3px;border-radius:999px;background:color-mix(in srgb,var(--line,#d9cbae) 70%,transparent);overflow:hidden}" +
-      ".cx-rail-thumb{position:absolute;top:0;bottom:0;left:0;width:100%;border-radius:999px;background:color-mix(in srgb,var(--rubric,#a11a1e) 65%,var(--gilt,#866a2a));transition:width .16s ease,transform .16s ease}" +
+      ".cx-rail-thumb{position:absolute;top:0;bottom:0;left:0;width:100%;border-radius:999px;background:color-mix(in srgb,var(--rubric,#a11a1e) 65%,var(--gilt,#866a2a));transition:width 240ms cubic-bezier(.22,1,.36,1),transform 240ms cubic-bezier(.22,1,.36,1)}" +
       ".cx-rail-count{flex:none;font-family:var(--sans);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--mute)}" +
 
       /* Desktop subtle horizontal scroll arrows on rail edges */
@@ -211,7 +211,7 @@
         "background:color-mix(in srgb,var(--panel,#fbf7ed) 86%,transparent);color:var(--rubric);" +
         "box-shadow:0 4px 12px rgba(0,0,0,.22);cursor:pointer;" +
         "display:none;align-items:center;justify-content:center;font-size:16px;line-height:1;padding:0;" +
-        "transition:opacity .18s ease,background-color .16s ease,border-color .16s ease;" +
+        "transition:opacity 240ms cubic-bezier(.22,1,.36,1),background-color 220ms cubic-bezier(.22,1,.36,1),border-color 220ms cubic-bezier(.22,1,.36,1),transform 240ms cubic-bezier(.22,1,.36,1);" +
       "}" +
       ".cx-rail-nav.prev{left:-6px}" +
       ".cx-rail-nav.next{right:-6px}" +
@@ -234,7 +234,7 @@
         "border-top:3px solid var(--cx-st-color);" +
         "border-radius:8px;color:var(--ink);" +
         "box-shadow:inset 0 1px 0 var(--lg-rim-top,rgba(255,254,250,.45)),0 4px 14px -6px var(--lg-shadow,rgba(0,0,0,.22));" +
-        "transition:transform 160ms cubic-bezier(.23,1,.32,1),border-color 180ms ease,box-shadow 180ms ease,background-color 180ms ease;" +
+        "transition:transform 260ms cubic-bezier(.22,1,.36,1),border-color 240ms cubic-bezier(.22,1,.36,1),box-shadow 260ms cubic-bezier(.22,1,.36,1),background-color 240ms cubic-bezier(.22,1,.36,1);" +
         "-webkit-tap-highlight-color:transparent;" +
       "}" +
       ".cx-tile.st-prog{" +
@@ -282,7 +282,7 @@
       ".cx-tile-st{display:inline-flex;align-items:center;gap:5px;font-weight:600;color:var(--ink)}" +
       ".cx-tile-dot{width:8px;height:8px;border-radius:50%;background:var(--cx-st-color);flex:none}" +
       ".cx-tile-sk{font-size:10.5px;padding:1px 5px;border-radius:3px;border:1px dashed var(--line);color:var(--mute)}" +
-      ".cx-tile-chev{font-size:11px;color:var(--rubric);opacity:.9;transition:transform 180ms ease}" +
+      ".cx-tile-chev{font-size:11px;color:var(--rubric);opacity:.9;transition:transform 260ms cubic-bezier(.22,1,.36,1)}" +
       ".cx-tile.is-open .cx-tile-chev{transform:rotate(180deg)}" +
 
       /* Expanded Module Contents inside the Big Tile (unfolds from the active sub-tile) */
@@ -306,6 +306,7 @@
         "appearance:none;min-height:30px;padding:4px 11px;border-radius:999px;" +
         "border:1px solid var(--rubric-soft);background:color-mix(in srgb,var(--panel,#fbf7ed) 85%,transparent);" +
         "color:var(--rubric);font-family:var(--sans);font-size:12px;font-weight:600;cursor:pointer;" +
+        "transition:background-color 220ms cubic-bezier(.22,1,.36,1),color 220ms cubic-bezier(.22,1,.36,1),border-color 220ms cubic-bezier(.22,1,.36,1),transform 220ms cubic-bezier(.22,1,.36,1);" +
       "}" +
       ".cx-stage-step:disabled{opacity:.38;cursor:not-allowed}" +
       "@media (hover:hover){.cx-stage-step:hover:not(:disabled),.cx-stage-close:hover{background:var(--rubric);color:#fbf7ed;border-color:var(--rubric)}}" +
@@ -328,7 +329,7 @@
         ".cx-nat-sec,.cx-rail-nav,.cx-stage-step,.cx-stage-close{background-color:var(--panel)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}" +
       "}" +
       "@media (prefers-reduced-motion:reduce){" +
-        ".cx-ubar span,.cx-tile,.cx-tile-chev,.cx-rail-nav,.cx-nat-sec,.cx-rail-thumb{transition:none!important}" +
+        ".cx-ubar span,.cx-tile,.cx-tile-chev,.cx-rail-nav,.cx-nat-sec,.cx-rail-thumb,.cx-stage-step,.cx-stage-close{transition:none!important}" +
         ".cx-jump-pulse{animation:none!important}" +
       "}";
     (document.head||document.documentElement).appendChild(s);
@@ -650,6 +651,7 @@
     return "var(--rubric)";
   }
 
+  /* Smooth, calm downward stage expansion using gentle cubic-bezier(.22,1,.36,1) */
   function animateStageDown(stageEl, originX, onAfter){
     if(!stageEl || isReducedMotion() || isCoarsePointer() || typeof stageEl.animate!=="function"){
       if(onAfter) onAfter();
@@ -666,11 +668,11 @@
     stageEl.style.overflow="hidden";
     var ox=(typeof originX==="number" && !isNaN(originX)) ? Math.round(originX) + "px" : "50%";
     stageEl.style.transformOrigin=ox + " top";
-    var dur=Math.max(220, Math.min(340, Math.round(200 + fullH * 0.12)));
+    var dur=Math.max(320, Math.min(460, Math.round(280 + fullH * 0.1)));
     var anim=stageEl.animate([
-      { height: "0px", opacity: 0, transform: "scale(0.97, 0.92) translate3d(0,-8px,0)" },
+      { height: "0px", opacity: 0, transform: "scale(0.985, 0.96) translate3d(0,-6px,0)" },
       { height: fullH + "px", opacity: 1, transform: "scale(1, 1) translate3d(0,0,0)" }
-    ], { duration: dur, easing: "cubic-bezier(0.32, 0.72, 0, 1)" });
+    ], { duration: dur, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
     activeStageAnims.set(stageEl, anim);
     var done=function(){
       stageEl.style.overflow=prevOv;
@@ -683,6 +685,7 @@
     anim.oncancel=done;
   }
 
+  /* Smooth, calm upward stage fold-back */
   function animateStageUp(stageEl, originX, onDone){
     if(!stageEl || isReducedMotion() || isCoarsePointer() || typeof stageEl.animate!=="function"){
       onDone();
@@ -706,8 +709,8 @@
     };
     var anim=stageEl.animate([
       { height: h + "px", opacity: 1, transform: "scale(1, 1) translate3d(0,0,0)" },
-      { height: "0px", opacity: 0, transform: "scale(0.97, 0.92) translate3d(0,-6px,0)" }
-    ], { duration: 200, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" });
+      { height: "0px", opacity: 0, transform: "scale(0.985, 0.96) translate3d(0,-5px,0)" }
+    ], { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" });
     activeStageAnims.set(stageEl, anim);
     anim.onfinish=finishOnce;
     anim.oncancel=finishOnce;
@@ -723,21 +726,19 @@
     return parts.join(", ");
   }
 
-  /* True while this script clicks a title itself, so the title's own close
-     wiring (below, in the stage) lets the click through to the tracker. */
-  var nativeToggling=false;
-
   function triggerNativeOpenToggle(entryId, artEl){
-    /* The tracker redraws its list after each toggle, so an element found
-       before the first toggle may be gone: always use the one on the page. */
-    var targetArt=(artEl && artEl.isConnected) ? artEl : document.getElementById("e-"+entryId);
-    var btn=(targetArt && targetArt.isConnected && targetArt.querySelector("[data-open]")) ||
-            document.querySelector('#list [data-open="'+entryId+'"]') ||
-            document.querySelector('[data-open="'+entryId+'"]');
-    if(!btn) return false;
-    nativeToggling=true;
-    try{ btn.click(); } finally { nativeToggling=false; }
-    return true;
+    var targetArt=artEl || document.getElementById("e-"+entryId);
+    var btn=targetArt && targetArt.querySelector("[data-open]");
+    if(btn){
+      btn.click();
+      return true;
+    }
+    var fallbackBtn=document.querySelector('#list [data-open="'+entryId+'"]');
+    if(fallbackBtn){
+      fallbackBtn.click();
+      return true;
+    }
+    return false;
   }
 
   function atomicNativeToggle(ids, artMap){
@@ -1245,8 +1246,9 @@
             var atr=adjTile.getBoundingClientRect(), br=body.getBoundingClientRect();
             pendingOpenOriginX=(atr.left - br.left) + atr.width/2;
           }
-          if(isLogicaGroup && !unitOpenAttr){
-            clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
+          if(isLogicaGroup){
+            if(!unitOpenAttr) clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
+            else runAll();
           } else {
             var toggleIds=openEntries
               .map(function(a){ return getEntryId(a); })
@@ -1272,11 +1274,17 @@
             var tr=activeTile.getBoundingClientRect(), br=body.getBoundingClientRect();
             ox=(tr.left - br.left) + tr.width/2;
           }
-          var ids=openEntries.map(function(a){ return getEntryId(a); });
-          animateStageUp(stage, ox, function(){
-            pendingOpenEntry=null;
-            atomicNativeToggle(ids, entryById);
-          });
+          if(isLogicaGroup){
+            animateStageUp(stage, ox, function(){
+              pendingOpenEntry=null;
+              clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
+            });
+          } else {
+            var ids=openEntries.map(function(a){ return getEntryId(a); });
+            animateStageUp(stage, ox, function(){
+              atomicNativeToggle(ids, entryById);
+            });
+          }
         };
         bindTap(closeBtn, handleClose);
         actions.appendChild(stepPrevBtn);
@@ -1290,12 +1298,9 @@
           if(nativeTtl && !nativeTtl.__cxStageCloseWired){
             nativeTtl.__cxStageCloseWired=true;
             nativeTtl.addEventListener("click", function(ev){
-              if(nativeToggling) return;
               ev.preventDefault();
               ev.stopImmediatePropagation();
-              /* After this click ends: a button ignores click() while its own
-                 click is still running, which is what closing does next. */
-              setTimeout(handleClose, 0);
+              handleClose();
             });
           }
           stage.appendChild(art);
@@ -1345,17 +1350,27 @@
             var ox=(tr.left - br.left) + tr.width/2;
 
             if(isOpen){
-              animateStageUp(stage, ox, function(){
-                pendingOpenEntry=null;
-                atomicNativeToggle([eid], entryById);
-              });
+              if(isLogicaGroup){
+                animateStageUp(stage, ox, function(){
+                  pendingOpenEntry=null;
+                  clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
+                });
+              } else {
+                animateStageUp(stage, ox, function(){
+                  atomicNativeToggle([eid], entryById);
+                });
+              }
               return;
             }
             pendingOpenSec=g.id;
             pendingOpenEntry=eid;
             pendingOpenOriginX=ox;
-            if(isLogicaGroup && !unitOpenAttr){
-              clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
+            if(isLogicaGroup){
+              if(!unitOpenAttr){
+                clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
+              } else {
+                runAll();
+              }
             } else {
               var toggleIds=openEntries
                 .map(function(a){ return getEntryId(a); })
