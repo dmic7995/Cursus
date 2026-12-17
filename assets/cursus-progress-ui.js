@@ -723,19 +723,21 @@
     return parts.join(", ");
   }
 
+  /* True while this script clicks a title itself, so the title's own close
+     wiring (below, in the stage) lets the click through to the tracker. */
+  var nativeToggling=false;
+
   function triggerNativeOpenToggle(entryId, artEl){
-    var targetArt=artEl || document.getElementById("e-"+entryId);
-    var btn=targetArt && targetArt.querySelector("[data-open]");
-    if(btn){
-      btn.click();
-      return true;
-    }
-    var fallbackBtn=document.querySelector('#list [data-open="'+entryId+'"]');
-    if(fallbackBtn){
-      fallbackBtn.click();
-      return true;
-    }
-    return false;
+    /* The tracker redraws its list after each toggle, so an element found
+       before the first toggle may be gone: always use the one on the page. */
+    var targetArt=(artEl && artEl.isConnected) ? artEl : document.getElementById("e-"+entryId);
+    var btn=(targetArt && targetArt.isConnected && targetArt.querySelector("[data-open]")) ||
+            document.querySelector('#list [data-open="'+entryId+'"]') ||
+            document.querySelector('[data-open="'+entryId+'"]');
+    if(!btn) return false;
+    nativeToggling=true;
+    try{ btn.click(); } finally { nativeToggling=false; }
+    return true;
   }
 
   function atomicNativeToggle(ids, artMap){
@@ -1243,9 +1245,8 @@
             var atr=adjTile.getBoundingClientRect(), br=body.getBoundingClientRect();
             pendingOpenOriginX=(atr.left - br.left) + atr.width/2;
           }
-          if(isLogicaGroup){
-            if(!unitOpenAttr) clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
-            else runAll();
+          if(isLogicaGroup && !unitOpenAttr){
+            clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
           } else {
             var toggleIds=openEntries
               .map(function(a){ return getEntryId(a); })
@@ -1271,17 +1272,11 @@
             var tr=activeTile.getBoundingClientRect(), br=body.getBoundingClientRect();
             ox=(tr.left - br.left) + tr.width/2;
           }
-          if(isLogicaGroup){
-            animateStageUp(stage, ox, function(){
-              pendingOpenEntry=null;
-              clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
-            });
-          } else {
-            var ids=openEntries.map(function(a){ return getEntryId(a); });
-            animateStageUp(stage, ox, function(){
-              atomicNativeToggle(ids, entryById);
-            });
-          }
+          var ids=openEntries.map(function(a){ return getEntryId(a); });
+          animateStageUp(stage, ox, function(){
+            pendingOpenEntry=null;
+            atomicNativeToggle(ids, entryById);
+          });
         };
         bindTap(closeBtn, handleClose);
         actions.appendChild(stepPrevBtn);
@@ -1295,9 +1290,12 @@
           if(nativeTtl && !nativeTtl.__cxStageCloseWired){
             nativeTtl.__cxStageCloseWired=true;
             nativeTtl.addEventListener("click", function(ev){
+              if(nativeToggling) return;
               ev.preventDefault();
               ev.stopImmediatePropagation();
-              handleClose();
+              /* After this click ends: a button ignores click() while its own
+                 click is still running, which is what closing does next. */
+              setTimeout(handleClose, 0);
             });
           }
           stage.appendChild(art);
@@ -1347,27 +1345,17 @@
             var ox=(tr.left - br.left) + tr.width/2;
 
             if(isOpen){
-              if(isLogicaGroup){
-                animateStageUp(stage, ox, function(){
-                  pendingOpenEntry=null;
-                  clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
-                });
-              } else {
-                animateStageUp(stage, ox, function(){
-                  atomicNativeToggle([eid], entryById);
-                });
-              }
+              animateStageUp(stage, ox, function(){
+                pendingOpenEntry=null;
+                atomicNativeToggle([eid], entryById);
+              });
               return;
             }
             pendingOpenSec=g.id;
             pendingOpenEntry=eid;
             pendingOpenOriginX=ox;
-            if(isLogicaGroup){
-              if(!unitOpenAttr){
-                clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
-              } else {
-                runAll();
-              }
+            if(isLogicaGroup && !unitOpenAttr){
+              clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
             } else {
               var toggleIds=openEntries
                 .map(function(a){ return getEntryId(a); })

@@ -17,6 +17,12 @@
    - Persisted in localStorage["cursus-appearance-v1"]; never touches progress keys or data-theme.
    - Syncs from shell -> iframes via postMessage({ __cursus: 1, op: "appearance", cfg }). */
 (function () {
+  function cxReducedMotion(){
+    var m=document.documentElement && document.documentElement.getAttribute("data-motion");
+    if(m==="reduced") return true;
+    if(m==="full") return false;
+    try{ return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }catch(e){ return false; }
+  }
   "use strict";
   if (window.__CURSUS_APPEARANCE) return;
 
@@ -1393,7 +1399,7 @@
         var f = activeTrackerFrame();
         var fTop = f ? (f.getBoundingClientRect().top + window.scrollY) : 0;
         var target = Math.max(0, Math.round(fTop + m.y - 24));
-        window.scrollTo({ top: target, behavior: (isReducedMotion() || coarseDevice) ? "auto" : "smooth" });
+        window.scrollTo({ top: target, behavior: (cxReducedMotion() || coarseDevice) ? "auto" : "smooth" });
       }
     });
   }
