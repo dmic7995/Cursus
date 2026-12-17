@@ -200,17 +200,52 @@
     }catch(e){}
   }
 
+  function clearInitialVeilWhenReady(v0){
+    if(!v0) return;
+    var cleared=false;
+    function release(){
+      if(cleared) return;
+      cleared=true;
+      fadeVeilOut(v0);
+    }
+    var room=document.getElementById("room");
+    var stage=document.getElementById("stage");
+    var mo=null;
+    if(typeof MutationObserver==="undefined"){
+      window.setTimeout(release, 600);
+      return;
+    }
+    function checkReady(){
+      var visFrame=stage && stage.querySelector("iframe:not([hidden])");
+      if(room && !room.hidden && visFrame){
+        if(mo) mo.disconnect();
+        window.requestAnimationFrame(function(){
+          window.requestAnimationFrame(release);
+        });
+      }
+    }
+    mo=new MutationObserver(checkReady);
+    if(room) mo.observe(room, { attributes: true, attributeFilter: ["hidden", "class"] });
+    if(stage) mo.observe(stage, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "style"] });
+    checkReady();
+    window.setTimeout(function(){
+      if(mo) mo.disconnect();
+      release();
+    }, 1800);
+  }
+
   function boot(){
     addCSS();
     /* In shell, arm the veil immediately if opening straight into a deep-linked hash (#logic, #natural, etc.)
-       so the initial hash transition does not flash a blank or mismatched frame. */
+       and hold it until the target room/iframe is visible (or safety timeout) so a slow frame load
+       does not reveal an intermediate state after a short fixed timer. */
     if(isShell() && document.body){
       var h="";
       try{ h=(location.hash || "").replace(/^#/, ""); }catch(e){}
       if(h){
         var v0=ensureVeil();
         setVeilOpaque(v0);
-        window.setTimeout(function(){ fadeVeilOut(v0); }, 280);
+        clearInitialVeilWhenReady(v0);
       }
     }
     watchShellFrames();
