@@ -1,0 +1,42 @@
+repo: dmic7995/Cursus
+default_session_cap: 5
+shared_from_hub:
+  - name: chicago-ish
+    source: dmic7995/ai-skills-library/.agents/skills/chicago-ish/SKILL.md
+    models: [claude, gemini, colibri]
+  - name: axe-accessibility
+    source: dmic7995/ai-skills-library/.agents/skills/axe-accessibility/SKILL.md
+    models: [claude, gemini]
+
+skills:
+  - name: cursus-library-map
+    source: local
+    models: [claude, gemini]
+    triggers_files:
+      - LIBRARY-REFERENCING.txt
+      - tools/cursus_lib.py
+      - tools/gemini_library_mapper.py
+      - tools/library_mapper/
+    description: "Map or verify Hugon library citations via tools/cursus_lib.py and gemini_library_mapper.py; check LIB counts. Do not use for UI styling, HTML edits, or Urbano recertification."
+    char_count: 175
+
+  - name: cursus-ui-verify
+    source: local
+    models: [claude, gemini]
+    triggers_files:
+      - index.html
+      - tools/verify_cursus.py
+      - tools/build_single.py
+      - tools/split_cursus.py
+    description: "Debug Cursus tracker UI, Logica/NatPhil big-tile toggles, iPad Safari taps, or run tools/verify_cursus.py and build_single.py. Do not use for citation mapping or other repos."
+    char_count: 174
+
+  - name: cursus-design-guard
+    source: local
+    models: [gemini] # manual-only on Claude to avoid overlap with cursus-ui-verify
+    manual_only_for: [claude]
+    triggers_files:
+      - DESIGN.md
+      - CONTEXT.md
+    description: "Apply Cursus gilt/Nocturne styling, tile motion, and #cx-veil transitions respecting DESIGN.md. Do not use for WCAG CLI audits, Tempus diagrams, or backend scripts."
+    char_count: 164
