@@ -1,14 +1,14 @@
-/* Cursus Motion & Dynamic Flow Engine v2.0 (assets/cursus-motion-fx.js)
+/* Cursus Motion & Dynamic Flow Engine v2.1 (assets/cursus-motion-fx.js)
    Deeply wired to real Cursus DOM: .cx-nat-sec, .cx-rail, .cx-tile, .cx-stage,
    .cx-stage-step, .cx-stage-close, #cx-art-stage, .cx-art-layer, .vol, .rf-card.
    Hardware-calibrated for Intel MacBook Pro, iPad Pro (120Hz ProMotion), and iPhone Safari:
    - Pure compositor transforms, opacity, and clip-path (zero layout thrash)
-   - Zero backdrop-filter added over WebGL or scrolling rails
+   - Suspends card backdrop-filter during active fast scroll (body.cx-scrolling)
    - Zero MutationObserver churn (0% CPU at rest)
    - Full prefers-reduced-motion & prefers-reduced-transparency compliance */
 (function () {
   "use strict";
-  if (window.CursusMotionFX && window.CursusMotionFX.__v === "2.0") return;
+  if (window.CursusMotionFX && window.CursusMotionFX.__v === "2.1") return;
 
   var STYLE_ID = "cursus-motion-fx-css";
   var RUBRIC_ID = "cx-scroll-rubric";
@@ -132,9 +132,9 @@
         "::view-transition-group(cx-active-card){animation-duration:360ms;animation-timing-function:cubic-bezier(.22,1,.36,1)}" +
       "}" +
 
-      /* 9. Subtle lazy-load Constellation button (bottom-left safe area, avoids FAB bottom-right) */
+      /* 9. Subtle lazy-load Constellation button (stacked cleanly above bottom-right FAB, never crowding bottom-left Sync chip) */
       "#" + CON_BTN_ID + "{" +
-        "position:fixed;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(52px + env(safe-area-inset-bottom,0px));z-index:9935;" +
+        "position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:9935;" +
         "appearance:none;min-height:34px;padding:6px 13px;border-radius:999px;cursor:pointer;" +
         "font-family:var(--sans,system-ui,sans-serif);font-size:12px;font-weight:600;letter-spacing:.04em;" +
         "color:var(--gilt,#866a2a);background:color-mix(in srgb,var(--panel,#fbf7ed) 90%,transparent);" +
@@ -155,6 +155,7 @@
       ":root[data-motion=\"reduced\"] .cx-nat-sec," +
       ":root[data-motion=\"reduced\"] #cx-art-stage," +
       ":root[data-motion=\"reduced\"] #" + RUBRIC_ID + "{animation:none!important;clip-path:none!important;transform:none!important}" +
+      "body.cx-scrolling .cx-nat-sec,body.cx-scrolling .cx-tile,body.cx-scrolling .vol,body.cx-scrolling .rf-card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}" +
       "@media (prefers-reduced-transparency:reduce){#" + GRAIN_ID + "{display:none!important}}";
     (document.head || document.documentElement).appendChild(s);
   }
@@ -539,6 +540,20 @@
     }, { passive: true });
   }
 
+  /* Suspend card backdrop-filter during active fast scroll (protects Intel Mac & iPad Pro frame pacing) */
+  function initScrollBlurGuard() {
+    var timer = 0;
+    window.addEventListener("scroll", function () {
+      if (!document.body) return;
+      if (!timer) document.body.classList.add("cx-scrolling");
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        timer = 0;
+        if (document.body) document.body.classList.remove("cx-scrolling");
+      }, 140);
+    }, { passive: true });
+  }
+
   /* Pause ambient painting CSS animations when tab is hidden */
   function initVisibilityPause() {
     document.addEventListener("visibilitychange", function () {
@@ -586,6 +601,7 @@
     initRailMomentum();
     initStageTouchGestures();
     initTiltSheen();
+    initScrollBlurGuard();
     initVisibilityPause();
   }
 
@@ -597,7 +613,7 @@
 
   window.CursusMotionFX = {
     __mounted: true,
-    __v: "2.0",
+    __v: "2.1",
     spring: spring,
     flip: flip,
     transition: transition,

@@ -8,9 +8,19 @@ The tracker used to be one 4.4 MB file. It is now split so every file stays unde
 
 ```
 index.html                         Dashboard shell: Volumes, Library referencing, Dashboard tabs, theme, account bridge, frame mounting
-assets/loader.js                   Fetches pages/ + data/, resolves placeholders, adds the progress snapshot, fills window.__CURSUS_TPL, calls __CURSUS_BOOT
+assets/loader.js                   Fetches pages/ + data/ + asset modules, resolves placeholders, adds progress snapshot, fills window.__CURSUS_TPL, calls __CURSUS_BOOT
 assets/sync.js                     Progress sync with this repo (idle timer, on leaving the page); off until a token is entered in that browser
 assets/manifest.json               "pages": page id -> page file (logic, natural, cosmos, ships); "progress": snapshot files per tracker
+assets/transitions.js              #cx-veil shell/room fade transitions, iframe active-state pause, first-paint dashboard snapshot, SW registration
+assets/cursus-appearance.js        Pre-1955 palettes, typography, Liquid Glass housing, pointer illumination (--lg-x/--lg-y), full-bleed art slideshow
+assets/cursus-progress-ui.js       Big-tile section cards (.cx-nat-sec), horizontal sub-tile rails (.cx-rail/.cx-tile), open reading stage (.cx-stage), Undo toast
+assets/cursus-motion-fx.js         Hardware-calibrated motion engine: GPU clip-path stage fold, touch swipe Prev/Next & pull-to-close, scroll rubric/parallax, folio fan-in
+assets/cursus-constellation.js     Lazy-loaded 60-120fps 3D Treatise Constellation & Citation Point-Cloud modal reading live DOM progress
+assets/fab-nav.js                  Bottom-right floating navigation dock and section switcher
+assets/hairline-cursus.js          Ecclesiastical hairline rules and typographic framing for Logica & Natural Philosophy
+assets/perf-3d.js                  WebGL/3D frame-pausing and backdrop-filter guards for Cosmos & Ships
+sw.js                              Offline Service Worker (network-first with cache fallback; pre-caches shell, pages, assets, and data/**)
+.agents/skills/manifest.yml        Repo-scoped AI skill routing manifest (cursus-library-map, cursus-ui-verify, cursus-design-guard)
 pages/logic.html                   Logica tracker: markup, CSS, all interactive JS
 pages/logic/triplex.html           Logica "Triplex" view markup (<div id="tri-root">)
 pages/logic/field-life.html        Logica "Field life" view markup (<div id="life-root">)
