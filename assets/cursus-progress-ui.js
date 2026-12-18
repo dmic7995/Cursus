@@ -36,6 +36,10 @@
   var pendingAutoSelectFirstSub=false;
   var pendingAnchorSecId=null;
   var activeStageAnims=new WeakMap();
+  var restoringRails=false;
+  /* The list observer. runAll empties its queue when it finishes, so the
+     edits runAll makes itself never wake it (that fed an endless loop). */
+  var listObserver=null;
 
   var STAT_LABELS={
     "": "Not started",
@@ -262,6 +266,9 @@
         ".cx-tile:hover{transform:translateY(-2px);border-color:var(--rubric);box-shadow:inset 0 1px 0 var(--lg-rim-top,rgba(255,254,250,.6)),0 10px 22px -8px var(--lg-shadow-hover,rgba(0,0,0,.32))}" +
       "}" +
       ".cx-tile:focus-visible{outline:2px solid var(--rubric);outline-offset:2px}" +
+      /* Press feedback paints on touch-down, before the tap's work runs. */
+      ".cx-tile:active,.cx-tile.cx-pressed{transform:scale(.97);transition-duration:100ms}" +
+      ".cx-stage-close:active,.cx-stage-close.cx-pressed{transform:scale(.96);transition:transform 100ms ease-out}" +
       ".cx-tile.is-open{" +
         "border-color:var(--rubric)!important;" +
         "border-bottom-left-radius:4px;border-bottom-right-radius:4px;" +
@@ -335,11 +342,14 @@
     (document.head||document.documentElement).appendChild(s);
   }
 
-  function updateRailMeter(railEl, thumbEl, countEl, totalCount){
+  /* m: optional {sw, cw, sl} measured beforehand, so a batch of rails is
+     measured in one layout pass instead of one forced layout per rail. */
+  function updateRailMeter(railEl, thumbEl, countEl, totalCount, m){
     if(!railEl) return;
-    var maxScroll=Math.max(0, railEl.scrollWidth - railEl.clientWidth);
+    var sw=m ? m.sw : railEl.scrollWidth, cw=m ? m.cw : railEl.clientWidth, sl=m ? m.sl : railEl.scrollLeft;
+    var maxScroll=Math.max(0, sw - cw);
     if(countEl){
-      countEl.textContent=totalCount + (totalCount===1 ? " module" : " modules");
+      setText(countEl, totalCount + (totalCount===1 ? " module" : " modules"));
     }
     if(!thumbEl) return;
     if(maxScroll <= 4){
@@ -347,9 +357,9 @@
       thumbEl.style.transform="translateX(0%)";
       return;
     }
-    var ratio=Math.max(0.18, Math.min(1, railEl.clientWidth / railEl.scrollWidth));
+    var ratio=Math.max(0.18, Math.min(1, cw / sw));
     var pctWidth=ratio * 100;
-    var progress=Math.max(0, Math.min(1, railEl.scrollLeft / maxScroll));
+    var progress=Math.max(0, Math.min(1, sl / maxScroll));
     var maxShiftPct=(100 - pctWidth) / Math.max(0.01, ratio);
     thumbEl.style.width=pctWidth.toFixed(1) + "%";
     thumbEl.style.transform="translateX(" + (progress * maxShiftPct).toFixed(1) + "%)";
@@ -399,20 +409,23 @@
       touchStartX=ev.touches[0].clientX;
       touchStartY=ev.touches[0].clientY;
       moved=false;
+      el.classList.add("cx-pressed");
     }, { passive: true });
 
     el.addEventListener("touchmove", function(ev){
       if(!ev.touches || !ev.touches.length || moved) return;
       var dx=Math.abs(ev.touches[0].clientX - touchStartX);
       var dy=Math.abs(ev.touches[0].clientY - touchStartY);
-      if(dx > 10 || dy > 10) moved=true;
+      if(dx > 10 || dy > 10){ moved=true; el.classList.remove("cx-pressed"); }
     }, { passive: true });
+
+    el.addEventListener("touchcancel", function(){ el.classList.remove("cx-pressed"); }, { passive: true });
 
     el.addEventListener("touchend", function(ev){
       if(moved) return;
       touchHandledAt=Date.now();
       if(ev.cancelable) ev.preventDefault();
-      handler(ev);
+      try{ handler(ev); } finally { el.classList.remove("cx-pressed"); }
     }, { passive: false });
 
     el.addEventListener("click", function(ev){
@@ -652,68 +665,123 @@
   }
 
   /* Smooth, calm downward stage expansion using gentle cubic-bezier(.22,1,.36,1) */
+  /* Stage motion. Desktop folds the stage open and shut by height. Touch
+     devices fade and slide it instead (transform and opacity only), since
+     animating height there re-lays-out the whole tall tracker each frame.
+     Reduced motion gets a short crossfade, not a cut. A close that is
+     already running ignores further taps, so it can't toggle twice; a
+     close started mid-open begins from the height on screen. */
+  var STAGE_EASE="cubic-bezier(0.22, 1, 0.36, 1)";
+  function stageMode(){
+    if(isReducedMotion()) return "fade";
+    return isCoarsePointer() ? "slide" : "fold";
+  }
+
   function animateStageDown(stageEl, originX, onAfter){
-    if(!stageEl || isReducedMotion() || isCoarsePointer() || typeof stageEl.animate!=="function"){
+    if(!stageEl || typeof stageEl.animate!=="function"){
       if(onAfter) onAfter();
       return;
     }
     var prev=activeStageAnims.get(stageEl);
     if(prev){ try{ prev.cancel(); }catch(e){} }
+    var mode=stageMode();
     var fullH=stageEl.scrollHeight;
     if(fullH<=0){
       if(onAfter) onAfter();
       return;
     }
     var prevOv=stageEl.style.overflow;
-    stageEl.style.overflow="hidden";
     var ox=(typeof originX==="number" && !isNaN(originX)) ? Math.round(originX) + "px" : "50%";
     stageEl.style.transformOrigin=ox + " top";
-    var dur=Math.max(320, Math.min(460, Math.round(280 + fullH * 0.1)));
-    var anim=stageEl.animate([
-      { height: "0px", opacity: 0, transform: "scale(0.985, 0.96) translate3d(0,-6px,0)" },
-      { height: fullH + "px", opacity: 1, transform: "scale(1, 1) translate3d(0,0,0)" }
-    ], { duration: dur, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+    var frames, dur;
+    if(mode==="fade"){
+      frames=[{ opacity: 0 }, { opacity: 1 }];
+      dur=180;
+    } else if(mode==="slide"){
+      frames=[
+        { opacity: 0, transform: "scale(0.985) translate3d(0,-10px,0)" },
+        { opacity: 1, transform: "scale(1) translate3d(0,0,0)" }
+      ];
+      dur=340;
+    } else {
+      stageEl.style.overflow="hidden";
+      frames=[
+        { height: "0px", opacity: 0, transform: "scale(0.985, 0.96) translate3d(0,-6px,0)" },
+        { height: fullH + "px", opacity: 1, transform: "scale(1, 1) translate3d(0,0,0)" }
+      ];
+      dur=Math.max(320, Math.min(460, Math.round(280 + fullH * 0.1)));
+    }
+    var anim=stageEl.animate(frames, { duration: dur, easing: STAGE_EASE });
+    anim.__cxDir="down";
     activeStageAnims.set(stageEl, anim);
     var done=function(){
       stageEl.style.overflow=prevOv;
       stageEl.style.transformOrigin="";
       if(activeStageAnims.get(stageEl)===anim) activeStageAnims.delete(stageEl);
-      try{ window.dispatchEvent(new Event("resize")); }catch(e){}
+      if(mode==="fold"){ try{ window.dispatchEvent(new Event("resize")); }catch(e){} }
       if(onAfter) onAfter();
     };
     anim.onfinish=done;
     anim.oncancel=done;
   }
 
-  /* Smooth, calm upward stage fold-back */
   function animateStageUp(stageEl, originX, onDone){
-    if(!stageEl || isReducedMotion() || isCoarsePointer() || typeof stageEl.animate!=="function"){
+    if(!stageEl || typeof stageEl.animate!=="function"){
       onDone();
       return;
     }
     var prev=activeStageAnims.get(stageEl);
-    if(prev){ try{ prev.cancel(); }catch(e){} }
+    if(prev && prev.__cxDir==="up") return;
+    var mode=stageMode();
+    /* Read the live height before cancelling an opening fold. */
     var h=stageEl.offsetHeight;
+    if(prev){ try{ prev.cancel(); }catch(e){} }
     if(h<=0){ onDone(); return; }
-    stageEl.style.overflow="hidden";
     var ox=(typeof originX==="number" && !isNaN(originX)) ? Math.round(originX) + "px" : "50%";
     stageEl.style.transformOrigin=ox + " top";
+    var frames, dur;
+    if(mode==="fade"){
+      frames=[{ opacity: 1 }, { opacity: 0 }];
+      dur=150;
+    } else if(mode==="slide"){
+      frames=[
+        { opacity: 1, transform: "scale(1) translate3d(0,0,0)" },
+        { opacity: 0, transform: "scale(0.985) translate3d(0,-8px,0)" }
+      ];
+      dur=220;
+    } else {
+      stageEl.style.overflow="hidden";
+      frames=[
+        { height: h + "px", opacity: 1, transform: "scale(1, 1) translate3d(0,0,0)" },
+        { height: "0px", opacity: 0, transform: "scale(0.985, 0.96) translate3d(0,-5px,0)" }
+      ];
+      dur=280;
+    }
     var finished=false;
-    var finishOnce=function(){
+    var anim=stageEl.animate(frames, { duration: dur, easing: STAGE_EASE, fill: "forwards" });
+    anim.__cxDir="up";
+    activeStageAnims.set(stageEl, anim);
+    anim.onfinish=function(){
       if(finished) return;
       finished=true;
+      if(activeStageAnims.get(stageEl)===anim) activeStageAnims.delete(stageEl);
       stageEl.style.overflow="";
       stageEl.style.transformOrigin="";
       onDone();
-      try{ window.dispatchEvent(new Event("resize")); }catch(e){}
     };
-    var anim=stageEl.animate([
-      { height: h + "px", opacity: 1, transform: "scale(1, 1) translate3d(0,0,0)" },
-      { height: "0px", opacity: 0, transform: "scale(0.985, 0.96) translate3d(0,-5px,0)" }
-    ], { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" });
-    activeStageAnims.set(stageEl, anim);
-    anim.onfinish=finishOnce;
-    anim.oncancel=finishOnce;
+    /* A cancelled close does nothing: the module stays open. */
+    anim.oncancel=function(){
+      finished=true;
+      if(activeStageAnims.get(stageEl)===anim) activeStageAnims.delete(stageEl);
+      stageEl.style.overflow="";
+      stageEl.style.transformOrigin="";
+    };
+  }
+
+  /* Write text only when it changed, so refreshes don't churn the DOM
+     (every write wakes the list observer and the frame's height probe). */
+  function setText(el, v){
+    if(el && el.textContent!==v) el.textContent=v;
   }
 
   function formatSecCounts(c){
@@ -726,19 +794,21 @@
     return parts.join(", ");
   }
 
+  /* True while this script clicks a title itself, so the title's own close
+     wiring (below, in the stage) lets the click through to the tracker. */
+  var nativeToggling=false;
+
   function triggerNativeOpenToggle(entryId, artEl){
-    var targetArt=artEl || document.getElementById("e-"+entryId);
-    var btn=targetArt && targetArt.querySelector("[data-open]");
-    if(btn){
-      btn.click();
-      return true;
-    }
-    var fallbackBtn=document.querySelector('#list [data-open="'+entryId+'"]');
-    if(fallbackBtn){
-      fallbackBtn.click();
-      return true;
-    }
-    return false;
+    /* The tracker redraws its list after each toggle, so an element found
+       before the first toggle may be gone: always use the one on the page. */
+    var targetArt=(artEl && artEl.isConnected) ? artEl : document.getElementById("e-"+entryId);
+    var btn=(targetArt && targetArt.isConnected && targetArt.querySelector("[data-open]")) ||
+            document.querySelector('#list [data-open="'+entryId+'"]') ||
+            document.querySelector('[data-open="'+entryId+'"]');
+    if(!btn) return false;
+    nativeToggling=true;
+    try{ btn.click(); } finally { nativeToggling=false; }
+    return true;
   }
 
   function atomicNativeToggle(ids, artMap){
@@ -1246,9 +1316,8 @@
             var atr=adjTile.getBoundingClientRect(), br=body.getBoundingClientRect();
             pendingOpenOriginX=(atr.left - br.left) + atr.width/2;
           }
-          if(isLogicaGroup){
-            if(!unitOpenAttr) clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
-            else runAll();
+          if(isLogicaGroup && !unitOpenAttr){
+            clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
           } else {
             var toggleIds=openEntries
               .map(function(a){ return getEntryId(a); })
@@ -1274,17 +1343,11 @@
             var tr=activeTile.getBoundingClientRect(), br=body.getBoundingClientRect();
             ox=(tr.left - br.left) + tr.width/2;
           }
-          if(isLogicaGroup){
-            animateStageUp(stage, ox, function(){
-              pendingOpenEntry=null;
-              clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
-            });
-          } else {
-            var ids=openEntries.map(function(a){ return getEntryId(a); });
-            animateStageUp(stage, ox, function(){
-              atomicNativeToggle(ids, entryById);
-            });
-          }
+          var ids=openEntries.map(function(a){ return getEntryId(a); });
+          animateStageUp(stage, ox, function(){
+            pendingOpenEntry=null;
+            atomicNativeToggle(ids, entryById);
+          });
         };
         bindTap(closeBtn, handleClose);
         actions.appendChild(stepPrevBtn);
@@ -1298,9 +1361,12 @@
           if(nativeTtl && !nativeTtl.__cxStageCloseWired){
             nativeTtl.__cxStageCloseWired=true;
             nativeTtl.addEventListener("click", function(ev){
+              if(nativeToggling) return;
               ev.preventDefault();
               ev.stopImmediatePropagation();
-              handleClose();
+              /* After this click ends: a button ignores click() while its own
+                 click is still running, which is what closing does next. */
+              setTimeout(handleClose, 0);
             });
           }
           stage.appendChild(art);
@@ -1350,27 +1416,17 @@
             var ox=(tr.left - br.left) + tr.width/2;
 
             if(isOpen){
-              if(isLogicaGroup){
-                animateStageUp(stage, ox, function(){
-                  pendingOpenEntry=null;
-                  clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
-                });
-              } else {
-                animateStageUp(stage, ox, function(){
-                  atomicNativeToggle([eid], entryById);
-                });
-              }
+              animateStageUp(stage, ox, function(){
+                pendingOpenEntry=null;
+                atomicNativeToggle([eid], entryById);
+              });
               return;
             }
             pendingOpenSec=g.id;
             pendingOpenEntry=eid;
             pendingOpenOriginX=ox;
-            if(isLogicaGroup){
-              if(!unitOpenAttr){
-                clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
-              } else {
-                runAll();
-              }
+            if(isLogicaGroup && !unitOpenAttr){
+              clickLogicaUnitAndSync(g.id, g.nativeToggleBtn);
             } else {
               var toggleIds=openEntries
                 .map(function(a){ return getEntryId(a); })
@@ -1417,9 +1473,15 @@
       }
 
       var tileCountForMeter=g.entries.length || (isLogicaGroup && g.nativeToggleBtn ? 1 : 0);
+      var meterFrame=0;
       rail.addEventListener("scroll", function(){
+        if(restoringRails) return;
         railScrollMap[g.id]=rail.scrollLeft;
-        updateRailMeter(rail, meterThumb, meterCount, tileCountForMeter);
+        if(meterFrame) return;   /* at most one meter update per frame */
+        meterFrame=requestAnimationFrame(function(){
+          meterFrame=0;
+          updateRailMeter(rail, meterThumb, meterCount, tileCountForMeter);
+        });
       }, { passive: true });
       bindTap(prevBtn, function(){
         rail.scrollBy({ left: -Math.max(260, rail.clientWidth * 0.72), behavior: (isReducedMotion() || isCoarsePointer()) ? "auto" : "smooth" });
@@ -1469,15 +1531,21 @@
       return;
     }
 
+    /* Restore, then measure, then write: one layout for all rails. Measuring
+       inside the loop forced a full-page layout per rail (about 75 per tap). */
+    restoringRails=true;
     railsToMeasure.forEach(function(item){
-      if(typeof railScrollMap[item.id]==="number"){
-        item.rail.scrollLeft=railScrollMap[item.id];
-      }
-      if(item.rail.scrollWidth > item.rail.clientWidth + 6){
-        item.wrap.classList.add("has-overflow");
-      }
-      updateRailMeter(item.rail, item.thumb, item.countEl, item.total);
+      if(typeof railScrollMap[item.id]==="number") item.rail.scrollLeft=railScrollMap[item.id];
     });
+    var railMetrics=railsToMeasure.map(function(item){
+      return { sw:item.rail.scrollWidth, cw:item.rail.clientWidth, sl:item.rail.scrollLeft };
+    });
+    railsToMeasure.forEach(function(item, i){
+      var m=railMetrics[i];
+      if(m.sw > m.cw + 6) item.wrap.classList.add("has-overflow");
+      updateRailMeter(item.rail, item.thumb, item.countEl, item.total, m);
+    });
+    requestAnimationFrame(function(){ restoringRails=false; });
 
     if(secToPinTop){
       pinBigTileTop(secToPinTop);
@@ -1518,7 +1586,7 @@
           tile.classList.remove("st-prog","st-rev","st-class","st-rev2","st-done");
           if(s) tile.classList.add("st-"+s);
           var lbl=tile.querySelector(".cx-tile-st-lbl");
-          if(lbl) lbl.textContent=STAT_LABELS[s] || "Not started";
+          if(lbl) setText(lbl, STAT_LABELS[s] || "Not started");
           var skBadge=tile.querySelector(".cx-tile-sk");
           if(sk[id] && !skBadge){
             skBadge=document.createElement("span");
@@ -1546,7 +1614,7 @@
       var doneTotal=c.rev + c.rev2 + c.done;
       var frac=sec.querySelector(".cx-nat-frac");
       if(frac && !frac.hidden){
-        frac.textContent=doneTotal+"/"+entries.length;
+        setText(frac, doneTotal+"/"+entries.length);
         frac.className="cx-nat-frac" + (doneTotal>=entries.length && entries.length ? " all" : doneTotal>0 ? " has" : "");
       }
       var meta=sec.querySelector(".cx-nat-meta");
@@ -1555,7 +1623,7 @@
         var base=meta.dataset.base || "";
         var cntStr=formatSecCounts(c);
         var full=[base, cntStr].filter(Boolean).join(" · ");
-        meta.textContent=full;
+        setText(meta, full);
         if(ubar) ubar.setAttribute("aria-label", "Section progress: "+full);
       }
     });
@@ -1571,6 +1639,7 @@
       refreshUnitBars();
       broadcastInProgressInfo();
     } finally {
+      if(listObserver){ try{ listObserver.takeRecords(); }catch(e){} }
       busy=false;
     }
   }
@@ -1622,7 +1691,7 @@
     if(typeof MutationObserver!=="undefined"){
       var target=document.getElementById("list") || document.getElementById("v-track") || document.querySelector("main") || document.body;
       var moT=null;
-      new MutationObserver(function(){
+      listObserver=new MutationObserver(function(){
         if(busy) return;
         if(isRailTracker() && document.querySelector("#list > h2, #list > section.k-unit")){
           if(moT){ clearTimeout(moT); moT=null; }
@@ -1631,7 +1700,8 @@
         }
         if(moT) return;
         moT=setTimeout(function(){ moT=null; runAll(); }, 30);
-      }).observe(target, {childList:true, subtree:true});
+      });
+      listObserver.observe(target, {childList:true, subtree:true});
     }
     window.addEventListener("resize", function(){
       if(!isRailTracker()) return;

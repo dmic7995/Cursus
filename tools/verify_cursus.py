@@ -67,6 +67,26 @@ def main(root, against=None):
     for s in re.findall(r'(?:src|href)="(/[^"/][^"]*)"', idx):
         fail("absolute root path in index.html would break on /Cursus/: " + s)
 
+    # Regression guard for the module open/close fixes (17-18 Dec 2026). An edit
+    # made from an older copy of this file silently removed them once; if any
+    # marker below disappears, the modules stop closing or the page churns.
+    ui_path = os.path.join(root, "assets", "cursus-progress-ui.js")
+    if os.path.isfile(ui_path):
+        ui = L.read(root, "assets/cursus-progress-ui.js")
+        guards = [
+            ("var nativeToggling=false", "title close swallows the script's own click"),
+            ("if(nativeToggling) return;", "title close swallows the script's own click"),
+            ("setTimeout(handleClose, 0)", "touch title-close is ignored"),
+            ("artEl && artEl.isConnected", "Next/Prev click a detached article"),
+            ("isLogicaGroup && !unitOpenAttr", "Logica sub-tiles open nothing"),
+            ("listObserver.takeRecords()", "runAll retriggers itself in an endless loop"),
+            ("listObserver.observe(", "observer handle is lost, loop guard does nothing"),
+            ('prev.__cxDir==="up"', "a second Close tap toggles the module twice"),
+        ]
+        for marker, why in guards:
+            if marker not in ui:
+                fail("cursus-progress-ui.js lost a module fix (%s): %r missing" % (why, marker))
+
     if not missing:
         built = L.single_file(root)
         have = L.read(root, BACKUP) if os.path.isfile(os.path.join(root, BACKUP)) else None
