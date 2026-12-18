@@ -1,15 +1,16 @@
-/* Cursus Motion, Performance & Dual-Mode Aesthetic Engine v4.0 (assets/cursus-motion-fx.js)
+/* Cursus Motion, Performance & Dual-Mode Aesthetic Engine v4.5 (assets/cursus-motion-fx.js)
    Hardware-calibrated for Intel MacBook Pro (Retina), iPad Pro (120Hz ProMotion), and iPhone Safari:
    - Zero full-screen mix-blend-mode/SVG grain, zero scroll-linked parallax on full-bleed paintings
    - Strips stacked backdrop-filter from scrolling cards (blur reserved for floating popovers/FABs only)
    - CSS containment (contain: layout style) on .cx-nat-sec + pure GPU transform/opacity stage open/close
-   - Eye-comfort layout revamp: 66ch reading measure, sticky .cx-stage-bar, calm tonal hierarchy, focus dimmer
+   - Zettelkasten slip-card styling, recessed edge-faded rail tray, orderly tapestry weft-band unveiling,
+     animated gilt loom-rule, and serene over-damped spring scroll glides
    - 8 dual-mode Light/Dark WCAG-AA palettes + 4 low-strain font pairings from pre-1955 library (syncs shell <-> iframes)
    - Bottom-left Constellation pill + bulletproof Latest "In Progress" & "Back to Top" cross-frame spring bridge
    - Zero MutationObserver churn (0% CPU at rest). Preserves all verify_cursus.py guards untouched. */
 (function () {
   "use strict";
-  if (window.CursusMotionFX && window.CursusMotionFX.__v === "4.0") return;
+  if (window.CursusMotionFX && window.CursusMotionFX.__v === "4.5") return;
 
   var STYLE_ID = "cursus-motion-fx-css";
   var PAL_STYLE_ID = "cursus-studio-pal-css";
@@ -172,7 +173,6 @@
     }
     tag.textContent = css;
 
-    /* Broadcast to child tracker iframes when changed from shell */
     if (IS_SHELL) {
       var frames = document.querySelectorAll("#stage iframe");
       for (var i = 0; i < frames.length; i++) {
@@ -233,7 +233,7 @@
   }
 
   /* =========================================================================
-     2. HARDWARE-CALIBRATED CSS: ZERO-LAG GPU + EYE-COMFORT LAYOUT REVAMP
+     2. HARDWARE-CALIBRATED CSS: ZERO-LAG GPU + ZETTELKASTEN TAPESTRY MOTION
      ========================================================================= */
   function injectCSS() {
     var existing = document.getElementById(STYLE_ID);
@@ -241,7 +241,7 @@
     var s = document.createElement("style");
     s.id = STYLE_ID;
     s.textContent =
-      ":root{--cx-spring-ease:cubic-bezier(.22,1,.36,1)}" +
+      ":root{--cx-spring-ease:cubic-bezier(.16,1,.3,1);--cx-serene-ease:cubic-bezier(.22,.61,.36,1)}" +
 
       /* 1. Lightweight 2px reading-progress ribbon (single GPU scaleX layer) */
       "#" + RUBRIC_ID + "{" +
@@ -255,32 +255,67 @@
         "#" + RUBRIC_ID + "{animation:cxRubricGrow linear both;animation-timeline:scroll(root block)}" +
       "}" +
 
-      /* 2. INTEL MAC + iPAD GPU RELIEF:
-            Strip stacked backdrop-filter off scrolling cards (keep blur strictly on floating popovers/FABs).
-            Add CSS containment to .cx-nat-sec so toggling one unit never triggers full-page layout. */
+      /* 2. INTEL MAC + iPAD GPU RELIEF */
       ".cx-nat-sec,.cx-tile,.cx-stage,.vol,.rf-card,.entry,.k-entry,.cx-unit,.k-unit{" +
         "backdrop-filter:none!important;-webkit-backdrop-filter:none!important;" +
       "}" +
-      ".cx-nat-sec{contain:layout style;transition:opacity 240ms ease,border-color 220ms ease}" +
-      ".cx-tile,.vol,.rf-card{transition:transform 200ms var(--cx-spring-ease),border-color 200ms ease}" +
+      ".cx-nat-sec{contain:layout style;transition:opacity 280ms var(--cx-serene-ease),border-color 240ms ease}" +
+      ".vol,.rf-card{transition:transform 240ms var(--cx-serene-ease),border-color 220ms ease}" +
 
-      /* 3. EYE-COMFORT LAYOUT REVAMP:
-            - Clean tonal elevation & hairline framing (no muddy stacked shadows)
-            - Centered 66ch reading column inside open .cx-stage with generous 1.68 line-height
-            - Sticky .cx-stage-bar so Prev / Next / Close stay reachable in long articles
-            - Calm focus dimmer: dims sibling sections to 0.62 when a stage is open */
+      /* 3. ZETTELKASTEN BOOK-SPINE + RECESSED RAIL TRAY + ORDERLY TAPESTRY UNVEILING */
+      ".cx-nat-sec{" +
+        "border:1px solid var(--line)!important;" +
+        "border-left:3.5px solid color-mix(in srgb,var(--rubric) 65%,var(--line))!important;" +
+        "box-shadow:0 6px 20px -14px rgba(0,0,0,.22)!important" +
+      "}" +
+      ".cx-nat-sec.has-open{border-left-color:var(--rubric)!important}" +
+      ".cx-rail-wrap{" +
+        "background:color-mix(in srgb,var(--tint) 72%,transparent);border-radius:10px;padding:6px 4px 2px;" +
+        "-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);" +
+        "mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%)" +
+      "}" +
+      ".cx-tile{" +
+        "background:var(--panel)!important;border:1px solid var(--line)!important;" +
+        "border-top:2px solid transparent!important;border-left:3px solid var(--line)!important;" +
+        "box-shadow:none!important;" +
+        "transition:transform 260ms var(--cx-serene-ease),border-color 240ms ease,opacity 240ms ease" +
+      "}" +
+      ".cx-tile.st-prog{border-left-color:var(--rubric)!important}" +
+      ".cx-tile.st-done{border-left-color:var(--gilt)!important}" +
+      ".cx-tile.st-rev2{border-left-color:var(--rev2,#2b633c)!important}" +
+      "@media (hover:hover){.cx-tile:hover{transform:translate3d(0,-2px,0);border-color:var(--gilt)!important}}" +
+      ".cx-tile.is-open{" +
+        "border-color:var(--rubric)!important;border-top:2.5px solid var(--rubric)!important;" +
+        "transform:translate3d(0,-2px,0);box-shadow:0 6px 16px -10px rgba(0,0,0,.24)!important" +
+      "}" +
       ".cx-stage{" +
         "background:var(--panel)!important;" +
         "border:1px solid var(--line)!important;" +
-        "box-shadow:0 10px 28px -14px rgba(0,0,0,.28)!important;" +
+        "border-left:3.5px solid var(--rubric)!important;" +
+        "box-shadow:0 10px 28px -14px rgba(0,0,0,.24)!important;" +
         "border-radius:10px;" +
         "will-change:transform,opacity" +
       "}" +
       ".cx-stage-bar{" +
         "position:sticky;top:0;z-index:6;" +
-        "background:var(--panel);padding:8px 4px 9px;margin:-4px 0 12px;" +
+        "background:var(--panel);padding:9px 4px 10px;margin:-4px 0 12px;" +
         "border-bottom:1px solid color-mix(in srgb,var(--line) 72%,transparent)" +
       "}" +
+      "@keyframes cxLoomSweep{from{transform:scaleX(0) translateZ(0);opacity:.3}to{transform:scaleX(1) translateZ(0);opacity:1}}" +
+      ".cx-stage-bar::after{" +
+        "content:\"\";position:absolute;left:0;right:0;bottom:-1px;height:1.5px;pointer-events:none;" +
+        "background:linear-gradient(90deg,var(--rubric) 0%,var(--gilt) 55%,transparent 100%);" +
+        "transform-origin:0 50%;animation:cxLoomSweep 460ms var(--cx-spring-ease) both" +
+      "}" +
+      "@keyframes cxWeftReveal{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:translate3d(0,0,0)}}" +
+      ".cx-stage > .entry,.cx-stage > .k-entry{animation:cxWeftReveal 380ms var(--cx-serene-ease) both;animation-delay:55ms}" +
+      ".cx-stage blockquote,.cx-stage .cx-lib-quote{animation:cxWeftReveal 400ms var(--cx-serene-ease) both;animation-delay:110ms}" +
+      "@keyframes cxStatusBreath{" +
+        "0%{border-color:var(--gilt)}" +
+        "50%{border-color:var(--rubric)}" +
+        "100%{border-color:var(--line)}" +
+      "}" +
+      ".cx-status-breath{animation:cxStatusBreath 650ms var(--cx-serene-ease) 1}" +
       ".cx-stage .entry,.cx-stage .k-entry{" +
         "max-width:66ch;margin-left:auto;margin-right:auto;" +
         "line-height:1.68;letter-spacing:.005em" +
@@ -294,12 +329,12 @@
         "#list:has(.cx-stage:not([hidden])) .cx-nat-sec:not(:has(.cx-stage:not([hidden]))):hover{opacity:0.96}" +
       "}" +
 
-      /* 4. Calm staggered folio fan-in for .cx-tile (capped & pure transform/opacity) */
+      /* 4. Calm staggered folio fan-in for .cx-tile */
       "@keyframes cxFolioIn{" +
         "from{opacity:0;transform:translate3d(12px,0,0)}" +
         "to{opacity:1;transform:translate3d(0,0,0)}" +
       "}" +
-      ".cx-fx-folio{animation:cxFolioIn 280ms var(--cx-spring-ease) both;animation-delay:calc(var(--cx-i,0) * 20ms)}" +
+      ".cx-fx-folio{animation:cxFolioIn 340ms var(--cx-serene-ease) both;animation-delay:calc(var(--cx-i,0) * 28ms)}" +
 
       /* 5. Jump arrival halo */
       "@keyframes cxJumpHalo{" +
@@ -321,13 +356,13 @@
         "color:var(--ink,#efe6d5);background:var(--panel,#1e1812);" +
         "border:1px solid var(--rubric,#e05a5d);" +
         "box-shadow:0 10px 26px -8px rgba(0,0,0,.42);" +
-        "transition:opacity 160ms ease,transform 180ms var(--cx-spring-ease)" +
+        "transition:opacity 180ms ease,transform 200ms var(--cx-serene-ease)" +
       "}" +
       "#" + PEEK_ID + ".show{opacity:1;transform:translate3d(-50%,0,0) scale(1)}" +
       "#" + PEEK_ID + ".armed{background:var(--rubric,#a11a1e);color:#fff}" +
       ".cx-fx-dragging{transition:none!important;will-change:transform,opacity}" +
 
-      /* 8. Constellation button on BOTTOM-LEFT (cleanly above Sync chip; never blocks bottom-right FAB dock) */
+      /* 8. Constellation button on BOTTOM-LEFT */
       "#" + CON_BTN_ID + "{" +
         "position:fixed;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(58px + env(safe-area-inset-bottom,0px));right:auto;z-index:94;" +
         "appearance:none;min-height:34px;padding:6px 13px;border-radius:999px;cursor:pointer;" +
@@ -335,7 +370,7 @@
         "color:var(--gilt,#866a2a);background:var(--panel,#fbf7ed);" +
         "border:1px solid color-mix(in srgb,var(--gilt,#866a2a) 45%,var(--line,#d9cbae));" +
         "box-shadow:0 4px 14px -6px rgba(0,0,0,.22);" +
-        "transition:transform 160ms var(--cx-spring-ease),border-color 160ms ease,color 160ms ease" +
+        "transition:transform 180ms var(--cx-serene-ease),border-color 180ms ease,color 180ms ease" +
       "}" +
       "#" + CON_BTN_ID + ":hover{border-color:var(--rubric,#a11a1e);color:var(--rubric,#a11a1e);transform:translateY(-1px)}" +
       "#" + CON_BTN_ID + ":active{transform:scale(.96)}" +
@@ -343,18 +378,19 @@
 
       /* Accessibility */
       "@media (prefers-reduced-motion:reduce){" +
-        ".cx-fx-folio,.cx-jump-halo,#" + RUBRIC_ID + "{animation:none!important;transform:none!important}" +
+        ".cx-fx-folio,.cx-jump-halo,.cx-status-breath,.cx-stage-bar::after,.cx-stage > .entry,.cx-stage > .k-entry,.cx-stage blockquote,#" + RUBRIC_ID + "{animation:none!important;transform:none!important}" +
         ".cx-nat-sec,.cx-tile,.vol,.rf-card{transition:none!important}" +
       "}" +
       ":root[data-motion=\"reduced\"] .cx-fx-folio," +
       ":root[data-motion=\"reduced\"] .cx-jump-halo," +
+      ":root[data-motion=\"reduced\"] .cx-status-breath," +
+      ":root[data-motion=\"reduced\"] .cx-stage-bar::after," +
       ":root[data-motion=\"reduced\"] #" + RUBRIC_ID + "{animation:none!important;transform:none!important}";
     (document.head || document.documentElement).appendChild(s);
   }
 
   function ensureOverlays() {
     if (!document.body) return;
-    /* Clean up any legacy heavy grain overlay if present */
     var oldGrain = document.getElementById("cx-vellum-grain");
     if (oldGrain) oldGrain.remove();
 
@@ -401,11 +437,11 @@
   }
 
   /* =========================================================================
-     3. PURE GPU TRANSFORM+OPACITY STAGE OPEN/CLOSE (ZERO HEIGHT / ZERO CLIP-PATH)
+     3. PURE GPU SOOTHING TAPESTRY STAGE OPEN/CLOSE (ZERO HEIGHT / ZERO CLIP-PATH)
      ========================================================================= */
   function upgradeStageFoldToGPU() {
     if (IS_SHELL || typeof Element === "undefined" || !Element.prototype.animate) return;
-    if (Element.prototype.animate.__cxGpuFoldV4) return;
+    if (Element.prototype.animate.__cxGpuFoldV45) return;
     var origAnimate = Element.prototype.animate;
     var wrapped = function (keyframes, options) {
       try {
@@ -415,31 +451,31 @@
             var opening = String(f0.height || "") === "0px" || Number(f0.opacity) === 0;
             var gpuFrames = opening
               ? [
-                  { opacity: 0, transform: "translate3d(0,-10px,0) scale3d(0.992,0.992,1)" },
+                  { opacity: 0, transform: "translate3d(0,-12px,0) scale3d(0.992,0.985,1)" },
                   { opacity: 1, transform: "translate3d(0,0,0) scale3d(1,1,1)" }
                 ]
               : [
                   { opacity: 1, transform: "translate3d(0,0,0) scale3d(1,1,1)" },
-                  { opacity: 0, transform: "translate3d(0,-8px,0) scale3d(0.992,0.992,1)" }
+                  { opacity: 0, transform: "translate3d(0,-8px,0) scale3d(0.994,0.99,1)" }
                 ];
             var opts = (options && typeof options === "object")
               ? Object.assign({}, options, {
-                  duration: opening ? 300 : 220,
-                  easing: opening ? "cubic-bezier(0.22, 1, 0.36, 1)" : "cubic-bezier(0.4, 0, 0.2, 1)"
+                  duration: opening ? 380 : 260,
+                  easing: opening ? "cubic-bezier(0.16, 1, 0.3, 1)" : "cubic-bezier(0.22, 0.61, 0.36, 1)"
                 })
-              : { duration: opening ? 300 : 220, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
+              : { duration: opening ? 380 : 260, easing: "cubic-bezier(0.16, 1, 0.3, 1)" };
             return origAnimate.call(this, gpuFrames, opts);
           }
         }
       } catch (e) {}
       return origAnimate.call(this, keyframes, options);
     };
-    wrapped.__cxGpuFoldV4 = true;
+    wrapped.__cxGpuFoldV45 = true;
     Element.prototype.animate = wrapped;
   }
 
   /* =========================================================================
-     4. CRITICALLY DAMPED SPRING + BULLETPROOF QUICK JUMP / BACK TO TOP BRIDGE
+     4. OVER-DAMPED SERENE SPRING + BULLETPROOF QUICK JUMP / BACK TO TOP BRIDGE
      ========================================================================= */
   function spring(opts) {
     var from = opts.from || 0, to = opts.to || 0, v = opts.velocity || 0;
@@ -480,7 +516,7 @@
     var start = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
     if (Math.abs(dest - start) < 2 || reducedMotion()) { window.scrollTo(0, dest); return; }
     activeScrollSpring = spring({
-      from: start, to: dest, stiffness: 170, damping: 26,
+      from: start, to: dest, stiffness: 120, damping: 24,
       onUpdate: function (y) { window.scrollTo(0, Math.round(y)); },
       onDone: function () { activeScrollSpring = null; }
     });
@@ -492,7 +528,7 @@
     var start = el.scrollTop || 0;
     if (Math.abs(dest - start) < 2 || reducedMotion()) { el.scrollTop = dest; return; }
     spring({
-      from: start, to: dest, stiffness: 180, damping: 26,
+      from: start, to: dest, stiffness: 125, damping: 24,
       onUpdate: function (y) { el.scrollTop = Math.round(y); }
     });
   }
@@ -518,14 +554,12 @@
   function initShellBridge() {
     if (!IS_SHELL) return;
 
-    /* Inject dual-mode selectors when FAB opens (zero extra MutationObserver) */
     document.addEventListener("click", function (ev) {
       var fabBtn = ev.target && ev.target.closest ? ev.target.closest("#desk-fab-menu") : null;
       if (fabBtn) setTimeout(injectStudioControlsIntoFAB, 40);
     }, true);
     setTimeout(injectStudioControlsIntoFAB, 600);
 
-    /* Intercept #cx-top-pop clicks for reliable Back to Top & Latest In Progress */
     document.addEventListener("click", function (ev) {
       var btn = ev.target && ev.target.closest ? ev.target.closest("#cx-top-pop .cx-top-act") : null;
       if (!btn) return;
@@ -888,6 +922,20 @@
     document.addEventListener("touchcancel", finishGesture, { passive: true });
   }
 
+  /* Gentle gilt/rubric border breath when a module status changes */
+  function initStatusBreath() {
+    document.addEventListener("change", function (e) {
+      if (reducedMotion()) return;
+      var sel = e.target;
+      if (!sel || sel.tagName !== "SELECT") return;
+      var card = sel.closest(".cx-stage, .cx-nat-sec, .cx-tile");
+      if (!card) return;
+      card.classList.remove("cx-status-breath");
+      void card.offsetWidth;
+      card.classList.add("cx-status-breath");
+    }, true);
+  }
+
   function boot() {
     upgradeStageFoldToGPU();
     injectCSS();
@@ -899,6 +947,7 @@
     initFolioChoreography();
     initRailMomentum();
     initStageTouchGestures();
+    initStatusBreath();
   }
 
   if (document.readyState === "loading") {
@@ -909,7 +958,7 @@
 
   window.CursusMotionFX = {
     __mounted: true,
-    __v: "4.0",
+    __v: "4.5",
     spring: spring,
     fanRail: fanRail,
     openConstellation: openConstellation,
