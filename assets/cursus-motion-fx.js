@@ -1,14 +1,16 @@
-/* Cursus Motion & Dynamic Flow Engine v2.1 (assets/cursus-motion-fx.js)
+/* Cursus Motion & Dynamic Flow Engine v3.0 (assets/cursus-motion-fx.js)
    Deeply wired to real Cursus DOM: .cx-nat-sec, .cx-rail, .cx-tile, .cx-stage,
-   .cx-stage-step, .cx-stage-close, #cx-art-stage, .cx-art-layer, .vol, .rf-card.
+   .cx-stage-step, .cx-stage-close, #cx-art-stage, #cx-top-pop, #desk-fab-top, .vol, .rf-card.
    Hardware-calibrated for Intel MacBook Pro, iPad Pro (120Hz ProMotion), and iPhone Safari:
    - Pure compositor transforms, opacity, and clip-path (zero layout thrash)
    - Suspends card backdrop-filter during active fast scroll (body.cx-scrolling)
+   - Bulletproof cross-frame "Latest In Progress" jump + "Back to Top" spring glide
+   - Bottom-left Constellation pill (zero interference with bottom-right FAB dock)
    - Zero MutationObserver churn (0% CPU at rest)
    - Full prefers-reduced-motion & prefers-reduced-transparency compliance */
 (function () {
   "use strict";
-  if (window.CursusMotionFX && window.CursusMotionFX.__v === "2.1") return;
+  if (window.CursusMotionFX && window.CursusMotionFX.__v === "3.0") return;
 
   var STYLE_ID = "cursus-motion-fx-css";
   var RUBRIC_ID = "cx-scroll-rubric";
@@ -55,10 +57,8 @@
       "@supports (animation-timeline:scroll()){" +
         "@keyframes cxRubricGrow{from{transform:scaleX(0) translateZ(0)}to{transform:scaleX(1) translateZ(0)}}" +
         "#" + RUBRIC_ID + "{animation:cxRubricGrow linear both;animation-timeline:scroll(root block)}" +
-        /* Scroll-driven subtle depth parallax on painting backdrop */
         "@keyframes cxArtParallax{from{transform:translate3d(0,0,0) scale3d(1.04,1.04,1)}to{transform:translate3d(0,-3.5%,0) scale3d(1.08,1.08,1)}}" +
         "#cx-art-stage{animation:cxArtParallax linear both;animation-timeline:scroll(root block);will-change:transform}" +
-        /* Gentle arrival curve on treatise big-tile sections */
         "@keyframes cxSecArrive{from{opacity:.78;transform:translate3d(0,12px,0) scale3d(.992,.992,1)}to{opacity:1;transform:translate3d(0,0,0) scale3d(1,1,1)}}" +
         ".cx-nat-sec{animation:cxSecArrive linear both;animation-timeline:view();animation-range:entry 0% entry 24%}" +
       "}" +
@@ -71,7 +71,7 @@
       "}" +
       ":root[data-theme=\"dark\"] #" + GRAIN_ID + "{opacity:0.03;mix-blend-mode:soft-light}" +
 
-      /* 3. Compositor-only gilt specular sheen on real Cursus tiles & cards (no backdrop-filter) */
+      /* 3. Compositor-only gilt specular sheen on real Cursus tiles & cards */
       ".cx-tile,.cx-nat-sec,.vol,.rf-card{position:relative}" +
       "@media (hover:hover) and (pointer:fine){" +
         ".cx-tile::before,.vol::after,.rf-card::after{" +
@@ -84,7 +84,6 @@
         "}" +
         ".cx-tile:hover::before,.vol:hover::after,.rf-card:hover::after{opacity:1}" +
       "}" +
-      /* Subtle DeviceOrientation tilt sheen on touch devices */
       "@media (pointer:coarse){" +
         ".cx-tile.is-open::before,.vol::after{" +
           "content:\"\";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.55;" +
@@ -100,12 +99,18 @@
       "}" +
       ".cx-fx-folio{animation:cxFolioIn 360ms var(--cx-spring-ease) both;animation-delay:calc(var(--cx-i,0) * 26ms);will-change:transform,opacity}" +
 
-      /* 5. Ink-unroll clip-path reveal for stage content */
+      /* 5. Ink-unroll clip-path reveal & jump arrival halo */
       "@keyframes cxInkUnroll{" +
         "from{clip-path:inset(0 0 100% 0);opacity:0;transform:translate3d(0,8px,0)}" +
         "to{clip-path:inset(0 0 0 0);opacity:1;transform:translate3d(0,0,0)}" +
       "}" +
       ".cx-fx-unroll{animation:cxInkUnroll 400ms var(--cx-spring-ease) both;will-change:transform,opacity,clip-path}" +
+      "@keyframes cxJumpHalo{" +
+        "0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--rubric,#a11a1e) 58%,transparent)}" +
+        "55%{box-shadow:0 0 0 8px color-mix(in srgb,var(--gilt,#866a2a) 28%,transparent)}" +
+        "100%{box-shadow:0 0 0 0 transparent}" +
+      "}" +
+      ".cx-jump-halo{animation:cxJumpHalo 1100ms cubic-bezier(.22,1,.36,1) 1}" +
 
       /* 6. Desktop mouse-drag cursor on .cx-rail */
       ".cx-rail.cx-rail-grab{cursor:grab}" +
@@ -132,9 +137,9 @@
         "::view-transition-group(cx-active-card){animation-duration:360ms;animation-timing-function:cubic-bezier(.22,1,.36,1)}" +
       "}" +
 
-      /* 9. Subtle lazy-load Constellation button (stacked cleanly above bottom-right FAB, never crowding bottom-left Sync chip) */
+      /* 9. Constellation button on BOTTOM-LEFT (cleanly above Sync chip; never blocks bottom-right FAB dock) */
       "#" + CON_BTN_ID + "{" +
-        "position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:9935;" +
+        "position:fixed;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(58px + env(safe-area-inset-bottom,0px));right:auto;z-index:94;" +
         "appearance:none;min-height:34px;padding:6px 13px;border-radius:999px;cursor:pointer;" +
         "font-family:var(--sans,system-ui,sans-serif);font-size:12px;font-weight:600;letter-spacing:.04em;" +
         "color:var(--gilt,#866a2a);background:color-mix(in srgb,var(--panel,#fbf7ed) 90%,transparent);" +
@@ -144,14 +149,15 @@
       "}" +
       "#" + CON_BTN_ID + ":hover{border-color:var(--rubric,#a11a1e);color:var(--rubric,#a11a1e);transform:translateY(-1px)}" +
       "#" + CON_BTN_ID + ":active{transform:scale(.96)}" +
-      "@media (pointer:coarse){#" + CON_BTN_ID + "{min-height:44px;padding:8px 15px;font-size:13px}}" +
+      "@media (pointer:coarse){#" + CON_BTN_ID + "{min-height:44px;padding:8px 15px;font-size:13px;bottom:calc(62px + env(safe-area-inset-bottom,0px))}}" +
 
       /* Accessibility & thermal guards */
       "@media (prefers-reduced-motion:reduce){" +
-        ".cx-fx-folio,.cx-fx-unroll,.cx-nat-sec,#cx-art-stage,#" + RUBRIC_ID + "{animation:none!important;clip-path:none!important;transform:none!important}" +
+        ".cx-fx-folio,.cx-fx-unroll,.cx-jump-halo,.cx-nat-sec,#cx-art-stage,#" + RUBRIC_ID + "{animation:none!important;clip-path:none!important;transform:none!important}" +
       "}" +
       ":root[data-motion=\"reduced\"] .cx-fx-folio," +
       ":root[data-motion=\"reduced\"] .cx-fx-unroll," +
+      ":root[data-motion=\"reduced\"] .cx-jump-halo," +
       ":root[data-motion=\"reduced\"] .cx-nat-sec," +
       ":root[data-motion=\"reduced\"] #cx-art-stage," +
       ":root[data-motion=\"reduced\"] #" + RUBRIC_ID + "{animation:none!important;clip-path:none!important;transform:none!important}" +
@@ -180,7 +186,7 @@
       pk.setAttribute("aria-hidden", "true");
       document.body.appendChild(pk);
     }
-    /* Mount Constellation trigger on trackers & shell (never over cosmos/ships 3D canvases) */
+    /* Mount Constellation button on bottom-left in shell & trackers (never over cosmos/ships 3D) */
     if ((IS_SHELL || IS_TRACKER) && !document.getElementById(CON_BTN_ID)) {
       var btn = document.createElement("button");
       btn.id = CON_BTN_ID;
@@ -211,22 +217,6 @@
     (document.head || document.documentElement).appendChild(sc);
   }
 
-  /* Scroll-progress JS fallback (only when CSS animation-timeline:scroll() is absent) */
-  function initScrollFallback() {
-    if (window.CSS && CSS.supports && CSS.supports("animation-timeline", "scroll()")) return;
-    var ticking = false;
-    function update() {
-      ticking = false;
-      var h = Math.max(1, (document.documentElement.scrollHeight || 0) - window.innerHeight);
-      var p = Math.min(1, Math.max(0, (window.scrollY || 0) / h));
-      document.documentElement.style.setProperty("--cx-scroll-p", p.toFixed(4));
-    }
-    window.addEventListener("scroll", function () {
-      if (!ticking) { ticking = true; requestAnimationFrame(update); }
-    }, { passive: true });
-    update();
-  }
-
   /* Critically damped spring solver (interruptible, velocity-preserving) */
   function spring(opts) {
     var from = opts.from || 0;
@@ -246,7 +236,7 @@
       var f = -k * (x - to) - d * v;
       v += f * dt;
       x += v * dt;
-      if (Math.abs(x - to) < 0.002 && Math.abs(v) < 0.01) {
+      if (Math.abs(x - to) < 0.5 && Math.abs(v) < 2) {
         onUpdate(to); alive = false; onDone(); return;
       }
       onUpdate(x);
@@ -254,6 +244,317 @@
     }
     raf = requestAnimationFrame(tick);
     return { cancel: function () { alive = false; if (raf) cancelAnimationFrame(raf); } };
+  }
+
+  /* Smooth spring scroll helper that stops immediately on user wheel/touch */
+  var activeScrollSpring = null;
+  function cancelScrollSpring() {
+    if (activeScrollSpring) { activeScrollSpring.cancel(); activeScrollSpring = null; }
+  }
+  ["wheel", "touchstart", "keydown"].forEach(function (evName) {
+    window.addEventListener(evName, cancelScrollSpring, { passive: true });
+  });
+
+  function springScrollWindowTo(targetY) {
+    cancelScrollSpring();
+    var dest = Math.max(0, Math.round(targetY));
+    var start = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+    if (Math.abs(dest - start) < 2 || reducedMotion()) {
+      window.scrollTo(0, dest);
+      return;
+    }
+    activeScrollSpring = spring({
+      from: start,
+      to: dest,
+      stiffness: 170,
+      damping: 26,
+      onUpdate: function (y) { window.scrollTo(0, Math.round(y)); },
+      onDone: function () { activeScrollSpring = null; }
+    });
+  }
+
+  function springScrollElementTo(el, targetY) {
+    if (!el) return;
+    var dest = Math.max(0, Math.round(targetY));
+    var start = el.scrollTop || 0;
+    if (Math.abs(dest - start) < 2 || reducedMotion()) {
+      el.scrollTop = dest;
+      return;
+    }
+    spring({
+      from: start,
+      to: dest,
+      stiffness: 180,
+      damping: 26,
+      onUpdate: function (y) { el.scrollTop = Math.round(y); }
+    });
+  }
+
+  /* =========================================================================
+     BULLETPROOF "LATEST IN PROGRESS" + "BACK TO TOP" BRIDGE (SHELL + IFRAME)
+     ========================================================================= */
+  function getActiveFrame() {
+    var frames = document.querySelectorAll("#stage iframe");
+    for (var i = 0; i < frames.length; i++) {
+      if (!frames[i].hidden && frames[i].style.display !== "none") return frames[i];
+    }
+    return null;
+  }
+
+  function forceScrollAllToTop() {
+    springScrollWindowTo(0);
+    ["room", "stage", "desk", "v-track", "list"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el && el.scrollTop > 0) springScrollElementTo(el, 0);
+    });
+    if (document.documentElement && document.documentElement.scrollTop > 0) {
+      springScrollElementTo(document.documentElement, 0);
+    }
+    if (document.body && document.body.scrollTop > 0) {
+      springScrollElementTo(document.body, 0);
+    }
+  }
+
+  function initShellQuickJumpBridge() {
+    if (!IS_SHELL) return;
+
+    /* Intercept clicks inside #cx-top-pop in capture phase so both options ALWAYS work reliably */
+    document.addEventListener("click", function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest("#cx-top-pop .cx-top-act") : null;
+      if (!btn) return;
+      var lbl = btn.querySelector(".cx-top-lbl");
+      var text = lbl ? lbl.textContent.trim().toLowerCase() : btn.textContent.trim().toLowerCase();
+      var topPop = document.getElementById("cx-top-pop");
+      var topBtn = document.getElementById("desk-fab-top");
+
+      function closeMenu() {
+        if (topPop) topPop.classList.remove("open");
+        if (topBtn) topBtn.setAttribute("aria-expanded", "false");
+      }
+
+      if (text.indexOf("back to top") !== -1) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        closeMenu();
+        forceScrollAllToTop();
+        var f = getActiveFrame();
+        if (f && f.contentWindow) {
+          try { f.contentWindow.postMessage({ __cursus: 1, op: "scroll-top-force" }, "*"); } catch (e) {}
+          try { f.contentWindow.postMessage({ __cursus: 1, op: "scroll-top" }, "*"); } catch (e) {}
+        }
+        return;
+      }
+
+      if (text.indexOf("in progress") !== -1) {
+        if (btn.disabled) return;
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        closeMenu();
+        var frame = getActiveFrame();
+        if (frame && frame.contentWindow) {
+          try { frame.contentWindow.postMessage({ __cursus: 1, op: "jump-in-progress-v3" }, "*"); } catch (e) {}
+        }
+      }
+    }, true);
+
+    /* Listen for accurate v3 scroll-to-y messages from tracker iframes */
+    window.addEventListener("message", function (ev) {
+      var m = ev && ev.data;
+      if (!m || m.__cursus !== 1) return;
+      if (m.op === "scroll-to-y-v3" && typeof m.y === "number" && !isNaN(m.y)) {
+        var f = getActiveFrame();
+        var fTop = f ? (f.getBoundingClientRect().top + (window.scrollY || 0)) : 0;
+        var target = Math.max(0, Math.round(fTop + m.y - 28));
+        var roomEl = document.getElementById("room");
+        if (roomEl && roomEl.scrollHeight > roomEl.clientHeight + 40) {
+          springScrollElementTo(roomEl, Math.max(0, Math.round(m.y - 28)));
+        }
+        springScrollWindowTo(target);
+      }
+    });
+  }
+
+  /* Tracker-side bulletproof resolver for Latest "In Progress" & Back to Top */
+  function initTrackerQuickJumpBridge() {
+    if (IS_SHELL) return;
+
+    function detectIsNat() {
+      return !!(document.getElementById("v-track") && !document.querySelector(".k-entry"));
+    }
+
+    function findLatestInProgressEntry() {
+      var isNat = detectIsNat();
+      var key = isNat ? "hugon-natphil-v1" : "hugon-logica-merged-v1";
+      var chosenId = "";
+      try {
+        var raw = localStorage.getItem(key);
+        if (raw) {
+          var saved = JSON.parse(raw);
+          var root = (!isNat && saved && saved.s) ? saved.s : (saved || {});
+          var st = root.st || {};
+          var progIds = Object.keys(st).filter(function (k) { return st[k] === "prog"; });
+          if (progIds.length) {
+            var progSet = {};
+            progIds.forEach(function (id) { progSet[id] = true; });
+            var hx = Array.isArray(root.hx) ? root.hx : (Array.isArray(saved && saved.hx) ? saved.hx : []);
+            var bestTs = -1;
+            for (var i = 0; i < hx.length; i++) {
+              var h = hx[i];
+              if (!h) continue;
+              var hid = h.id || h.e || (Array.isArray(h) ? h[1] : "");
+              if (!hid || !progSet[hid]) continue;
+              var ts = Number(h.at || h.t || (Array.isArray(h) ? h[0] : 0)) || i;
+              if (ts >= bestTs) { bestTs = ts; chosenId = hid; }
+            }
+            if (!chosenId) {
+              var dt = root.dt || {};
+              var bestDate = "";
+              progIds.forEach(function (id) {
+                var d = dt[id];
+                var dStr = (d && (d.s || d.k || (typeof d === "string" ? d : ""))) || "";
+                if (dStr && dStr >= bestDate) { bestDate = dStr; chosenId = id; }
+              });
+            }
+            if (!chosenId) chosenId = progIds[progIds.length - 1];
+          }
+        }
+      } catch (e) {}
+
+      /* Live DOM verification / fallback */
+      var tile = chosenId ? document.querySelector('.cx-tile[data-eid="' + chosenId + '"]') : null;
+      if (!tile) {
+        var progTiles = document.querySelectorAll(".cx-tile.st-prog, .cx-tile[data-st=\"prog\"]");
+        if (progTiles.length) tile = progTiles[progTiles.length - 1];
+      }
+      if (!tile) {
+        var tilesAll = document.querySelectorAll(".cx-tile");
+        for (var j = tilesAll.length - 1; j >= 0; j--) {
+          var lbl = tilesAll[j].querySelector(".cx-tile-st-lbl");
+          if (lbl && /progress/i.test(lbl.textContent || "")) { tile = tilesAll[j]; break; }
+        }
+      }
+      var art = chosenId ? (document.getElementById("e-" + chosenId) || document.querySelector('[data-entry="' + chosenId + '"]')) : null;
+      if (!art && !tile) {
+        var sels = document.querySelectorAll('select[data-st], .entry select, .k-entry select');
+        for (var k = sels.length - 1; k >= 0; k--) {
+          if (sels[k].value === "prog") {
+            art = sels[k].closest("article, .entry, .k-entry");
+            break;
+          }
+        }
+      }
+      var sec = (tile && tile.closest(".cx-nat-sec")) || (art && art.closest(".cx-nat-sec")) || null;
+      if (!sec) {
+        var progSegs = document.querySelectorAll(".cx-nat-sec .cx-seg-prog");
+        for (var m = progSegs.length - 1; m >= 0; m--) {
+          var w = parseFloat(progSegs[m].style.width || "0");
+          if (w > 0) { sec = progSegs[m].closest(".cx-nat-sec"); break; }
+        }
+      }
+      return { id: chosenId, tile: tile, art: art, sec: sec };
+    }
+
+    function executeJumpInProgress() {
+      /* 1. Ensure tracker tab is active */
+      var tabSel = document.getElementById("tab-select") || document.getElementById("k-tab-select");
+      if (tabSel && tabSel.value !== "track") {
+        tabSel.value = "track";
+        tabSel.dispatchEvent(new Event("change", { bubbles: true }));
+      } else {
+        var trackTabBtn = document.querySelector('[data-tab="track"], [data-view="track"]');
+        if (trackTabBtn && trackTabBtn.getAttribute("aria-selected") !== "true") {
+          try { trackTabBtn.click(); } catch (e) {}
+        }
+      }
+
+      /* 2. Clear filters if needed */
+      var found = findLatestInProgressEntry();
+      if (!found.tile && !found.art && !found.sec) {
+        var fclear = document.getElementById("fclear");
+        if (fclear && !fclear.hidden) { try { fclear.click(); } catch (e) {} }
+        ["q", "ft", "fs", "fk", "fx", "fp"].forEach(function (fid) {
+          var el = document.getElementById(fid);
+          if (!el) return;
+          if (el.tagName === "INPUT" && el.value) { el.value = ""; el.dispatchEvent(new Event("input", { bubbles: true })); }
+          else if (el.tagName === "SELECT" && el.value !== "*") { el.value = "*"; el.dispatchEvent(new Event("change", { bubbles: true })); }
+        });
+      }
+
+      /* 3. Open parent big-tile <details class="cx-nat-sec"> FIRST, then click tile, then scroll accurately */
+      setTimeout(function () {
+        var res = findLatestInProgressEntry();
+        var sec = res.sec;
+        var tile = res.tile;
+        if (sec && sec.tagName === "DETAILS" && !sec.open) {
+          sec.open = true;
+          sec.dispatchEvent(new Event("toggle"));
+        }
+
+        requestAnimationFrame(function () {
+          /* Re-query in case opening details populated tiles */
+          if (!tile && res.id) tile = document.querySelector('.cx-tile[data-eid="' + res.id + '"]');
+          if (!tile && sec) tile = sec.querySelector(".cx-tile.st-prog") || sec.querySelector(".cx-tile");
+
+          if (tile) {
+            try { tile.scrollIntoView({ behavior: "auto", inline: "center", block: "nearest" }); } catch (e) {}
+            if (!tile.classList.contains("is-open")) {
+              try { tile.click(); } catch (e) {}
+            }
+          }
+
+          /* Wait past TAP_BEAT_MS (140ms) so the stage is mounted and laid out before measuring Y */
+          setTimeout(function () {
+            var finalSec = sec || (tile && tile.closest(".cx-nat-sec"));
+            var finalStage = finalSec ? finalSec.querySelector(".cx-stage:not([hidden])") : null;
+            var targetEl = finalSec || finalStage || tile || res.art;
+            if (!targetEl) return;
+
+            targetEl.classList.remove("cx-jump-halo");
+            void targetEl.offsetWidth;
+            targetEl.classList.add("cx-jump-halo");
+
+            var rect = targetEl.getBoundingClientRect();
+            var docY = Math.max(0, Math.round(rect.top + (window.scrollY || window.pageYOffset || 0)));
+            var embedded = false;
+            try { embedded = !!(window.parent && window.parent !== window); } catch (e) {}
+
+            if (embedded) {
+              try { window.parent.postMessage({ __cursus: 1, op: "scroll-to-y-v3", y: docY }, "*"); } catch (e) {}
+            }
+            /* Also scroll iframe itself in case iframe has internal overflow scroll */
+            if (document.documentElement.scrollHeight > window.innerHeight + 20) {
+              springScrollWindowTo(Math.max(0, docY - 24));
+            }
+          }, 220);
+        });
+      }, 60);
+    }
+
+    window.addEventListener("message", function (ev) {
+      var m = ev && ev.data;
+      if (!m || m.__cursus !== 1) return;
+      if (m.op === "scroll-top-force") {
+        forceScrollAllToTop();
+      } else if (m.op === "jump-in-progress-v3") {
+        executeJumpInProgress();
+      }
+    });
+  }
+
+  /* Scroll-progress JS fallback */
+  function initScrollFallback() {
+    if (window.CSS && CSS.supports && CSS.supports("animation-timeline", "scroll()")) return;
+    var ticking = false;
+    function update() {
+      ticking = false;
+      var h = Math.max(1, (document.documentElement.scrollHeight || 0) - window.innerHeight);
+      var p = Math.min(1, Math.max(0, (window.scrollY || 0) / h));
+      document.documentElement.style.setProperty("--cx-scroll-p", p.toFixed(4));
+    }
+    window.addEventListener("scroll", function () {
+      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    }, { passive: true });
+    update();
   }
 
   /* GPU-only FLIP morph helper */
@@ -295,7 +596,7 @@
     });
   }
 
-  /* Staggered folio fan-in when a real .cx-nat-sec opens (uses capture toggle event — zero MutationObserver) */
+  /* Staggered folio fan-in when .cx-nat-sec opens (uses capture toggle event — zero MutationObserver) */
   function fanRail(rail) {
     if (!rail || reducedMotion()) return;
     var tiles = rail.querySelectorAll(".cx-tile");
@@ -318,7 +619,7 @@
     }, true);
   }
 
-  /* Desktop mouse drag-to-scroll with inertia on real .cx-rail horizontal rails */
+  /* Desktop mouse drag-to-scroll with inertia on .cx-rail */
   function initRailMomentum() {
     if (IS_TOUCH) return;
     var activeRail = null, downX = 0, startScroll = 0, lastX = 0, lastT = 0, vel = 0, moved = false, inertiaAnim = null;
@@ -370,7 +671,6 @@
       });
     });
 
-    /* Suppress accidental tile click right after a rail drag */
     document.addEventListener("click", function (e) {
       if (moved && e.target && e.target.closest && e.target.closest(".cx-rail")) {
         e.stopPropagation();
@@ -398,19 +698,12 @@
       if (pk) pk.classList.remove("show", "armed");
     }
 
-    function findPrevBtn(stage) {
-      return stage.querySelector('button.cx-stage-step[aria-label*="Previous" i]');
-    }
-    function findNextBtn(stage) {
-      return stage.querySelector('button.cx-stage-step[aria-label*="Next" i]');
-    }
-    function findCloseBtn(stage) {
-      return stage.querySelector("button.cx-stage-close");
-    }
+    function findPrevBtn(stage) { return stage.querySelector('button.cx-stage-step[aria-label*="Previous" i]'); }
+    function findNextBtn(stage) { return stage.querySelector('button.cx-stage-step[aria-label*="Next" i]'); }
+    function findCloseBtn(stage) { return stage.querySelector("button.cx-stage-close"); }
 
     document.addEventListener("touchstart", function (e) {
       if (reducedMotion() || !e.touches || e.touches.length !== 1) return;
-      /* Don't hijack horizontal rail scrolling */
       if (e.target && e.target.closest && e.target.closest(".cx-rail")) return;
       var stage = e.target && e.target.closest ? e.target.closest(".cx-stage") : null;
       if (!stage) return;
@@ -426,21 +719,14 @@
     document.addEventListener("touchmove", function (e) {
       if (!targetStage || !e.touches || e.touches.length !== 1) return;
       var t = e.touches[0];
-      var dx = t.clientX - startX;
-      var dy = t.clientY - startY;
-      lastX = t.clientX;
-      lastY = t.clientY;
+      var dx = t.clientX - startX, dy = t.clientY - startY;
+      lastX = t.clientX; lastY = t.clientY;
 
       if (!axis) {
         if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
-        if (Math.abs(dx) > Math.abs(dy) * 1.4) {
-          axis = "x";
-        } else if (dy > 0 && (e.target.closest(".cx-stage-bar") || ((window.scrollY || 0) <= 4 && targetStage.getBoundingClientRect().top >= -14))) {
-          axis = "y";
-        } else {
-          targetStage = null;
-          return;
-        }
+        if (Math.abs(dx) > Math.abs(dy) * 1.4) axis = "x";
+        else if (dy > 0 && (e.target.closest(".cx-stage-bar") || ((window.scrollY || 0) <= 4 && targetStage.getBoundingClientRect().top >= -14))) axis = "y";
+        else { targetStage = null; return; }
         targetStage.classList.add("cx-fx-dragging");
       }
 
@@ -449,70 +735,44 @@
         var btn = goPrev ? findPrevBtn(targetStage) : findNextBtn(targetStage);
         var enabled = !!(btn && !btn.disabled);
         var resist = enabled ? 0.42 : 0.14;
-        var dampedX = dx * resist;
-        var armed = enabled && Math.abs(dx) > window.innerWidth * 0.22;
-        targetStage.style.transform = "translate3d(" + dampedX.toFixed(1) + "px,0,0)";
+        targetStage.style.transform = "translate3d(" + (dx * resist).toFixed(1) + "px,0,0)";
         targetStage.style.opacity = Math.max(0.75, 1 - Math.abs(dx) / (window.innerWidth * 1.8)).toFixed(3);
-        showPeek(enabled ? (goPrev ? "← Previous Module" : "Next Module →") : (goPrev ? "First Module" : "Last Module"), armed);
+        showPeek(enabled ? (goPrev ? "← Previous Module" : "Next Module →") : (goPrev ? "First Module" : "Last Module"), enabled && Math.abs(dx) > window.innerWidth * 0.22);
       } else if (axis === "y" && dy > 0) {
-        var dampedY = dy * 0.46;
         var sc = Math.max(0.94, 1 - dy / 2200);
-        targetStage.style.transform = "translate3d(0," + dampedY.toFixed(1) + "px,0) scale3d(" + sc.toFixed(3) + "," + sc.toFixed(3) + ",1)";
+        targetStage.style.transform = "translate3d(0," + (dy * 0.46).toFixed(1) + "px,0) scale3d(" + sc.toFixed(3) + "," + sc.toFixed(3) + ",1)";
         showPeek(dy > 105 ? "Release to Close" : "Pull to Close", dy > 105);
       }
     }, { passive: true });
 
     function finishGesture() {
       if (!targetStage) return;
-      var el = targetStage;
-      var dx = lastX - startX;
-      var dy = lastY - startY;
+      var el = targetStage, dx = lastX - startX, dy = lastY - startY;
       var dt = Math.max(16, performance.now() - startT);
-      var vx = dx / dt, vy = dy / dt;
-      var curAxis = axis;
-      targetStage = null;
-      axis = null;
-
+      var vx = dx / dt, vy = dy / dt, curAxis = axis;
+      targetStage = null; axis = null;
       el.classList.remove("cx-fx-dragging");
       hidePeek();
 
       if (curAxis === "x" && (Math.abs(dx) > window.innerWidth * 0.22 || Math.abs(vx) > 0.42)) {
         var navBtn = dx > 0 ? findPrevBtn(el) : findNextBtn(el);
         if (navBtn && navBtn.isConnected && !navBtn.disabled) {
-          el.style.transform = "";
-          el.style.opacity = "";
-          navBtn.click();
-          return;
+          el.style.transform = ""; el.style.opacity = ""; navBtn.click(); return;
         }
       }
-
       if (curAxis === "y" && (dy > 105 || vy > 0.52)) {
         var closeBtn = findCloseBtn(el);
         if (closeBtn && closeBtn.isConnected && !closeBtn.disabled) {
-          el.style.transform = "";
-          el.style.opacity = "";
-          closeBtn.click();
-          return;
+          el.style.transform = ""; el.style.opacity = ""; closeBtn.click(); return;
         }
       }
 
       var startVal = curAxis === "x" ? dx * 0.35 : (curAxis === "y" ? dy * 0.46 : 0);
       if (Math.abs(startVal) < 2) { el.style.transform = ""; el.style.opacity = ""; return; }
       activeSpring = spring({
-        from: startVal,
-        to: 0,
-        stiffness: 260,
-        damping: 28,
-        onUpdate: function (v) {
-          el.style.transform = curAxis === "x"
-            ? "translate3d(" + v.toFixed(1) + "px,0,0)"
-            : "translate3d(0," + v.toFixed(1) + "px,0)";
-        },
-        onDone: function () {
-          el.style.transform = "";
-          el.style.opacity = "";
-          activeSpring = null;
-        }
+        from: startVal, to: 0, stiffness: 260, damping: 28,
+        onUpdate: function (v) { el.style.transform = curAxis === "x" ? "translate3d(" + v.toFixed(1) + "px,0,0)" : "translate3d(0," + v.toFixed(1) + "px,0)"; },
+        onDone: function () { el.style.transform = ""; el.style.opacity = ""; activeSpring = null; }
       });
     }
 
@@ -528,8 +788,7 @@
       if (reducedMotion() || document.hidden || e.gamma == null || e.beta == null) return;
       var nx = Math.max(10, Math.min(90, 50 + e.gamma * 1.1));
       var ny = Math.max(0, Math.min(85, 18 + (e.beta - 40) * 0.9));
-      tx += (nx - tx) * 0.16;
-      ty += (ny - ty) * 0.16;
+      tx += (nx - tx) * 0.16; ty += (ny - ty) * 0.16;
       if (!raf) {
         raf = requestAnimationFrame(function () {
           raf = 0;
@@ -540,7 +799,7 @@
     }, { passive: true });
   }
 
-  /* Suspend card backdrop-filter during active fast scroll (protects Intel Mac & iPad Pro frame pacing) */
+  /* Suspend card backdrop-filter during active fast scroll */
   function initScrollBlurGuard() {
     var timer = 0;
     window.addEventListener("scroll", function () {
@@ -562,7 +821,7 @@
     });
   }
 
-  /* Upgrade .cx-stage desktop height-fold animations to GPU-only clip-path + transform (zero layout thrash) */
+  /* Upgrade .cx-stage desktop height-fold animations to GPU-only clip-path + transform */
   function upgradeStageFoldToGPU() {
     if (IS_SHELL || typeof Element === "undefined" || !Element.prototype.animate) return;
     if (Element.prototype.animate.__cxGpuFold) return;
@@ -596,6 +855,8 @@
     upgradeStageFoldToGPU();
     injectCSS();
     ensureOverlays();
+    initShellQuickJumpBridge();
+    initTrackerQuickJumpBridge();
     initScrollFallback();
     initFolioChoreography();
     initRailMomentum();
@@ -613,11 +874,12 @@
 
   window.CursusMotionFX = {
     __mounted: true,
-    __v: "2.1",
+    __v: "3.0",
     spring: spring,
     flip: flip,
     transition: transition,
     fanRail: fanRail,
-    openConstellation: openConstellation
+    openConstellation: openConstellation,
+    scrollTop: forceScrollAllToTop
   };
 })();
