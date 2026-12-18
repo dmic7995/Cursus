@@ -101,13 +101,14 @@
   var fabNavP=get("assets/fab-nav.js").catch(function(){ return ""; });
   var hlP=get("assets/hairline-cursus.js").catch(function(){ return ""; });
   var appP=get("assets/cursus-appearance.js").catch(function(){ return ""; });
+  var mfxP=get("assets/cursus-motion-fx.js").catch(function(){ return ""; });
   get("assets/manifest.json").then(function(t){
     var man=JSON.parse(t), pages=man.pages, prog=man.progress||{}, failed=[];
-    return Promise.all([transP,perfP,progUiP,fabNavP,hlP,appP].concat(Object.keys(pages).map(function(id){
+    return Promise.all([transP,perfP,progUiP,fabNavP,hlP,appP,mfxP].concat(Object.keys(pages).map(function(id){
       return get(pages[id]).then(function(html){ window.__CURSUS_TPL[id]=html; return prog[id]?seed(id,prog[id]):null; },
         function(e){ failed.push(id); if(window.console) console.error("[cursus]",e); });
     }))).then(function(res){
-      var trans=res[0], perf=res[1], progUi=res[2], fabNav=res[3], hlCode=res[4], appCode=res[5];
+      var trans=res[0], perf=res[1], progUi=res[2], fabNav=res[3], hlCode=res[4], appCode=res[5], mfxCode=res[6];
       if(trans){
         mountTransitions(trans);
         Object.keys(pages).forEach(function(id){
@@ -139,6 +140,12 @@
       if(fabNav){
         Object.keys(pages).forEach(function(id){
           if(window.__CURSUS_TPL[id]) window.__CURSUS_TPL[id]=inject(window.__CURSUS_TPL[id],fabNav,"cursus-fab-nav");
+        });
+      }
+      if(mfxCode){
+        mountScript("cursus-motion-fx",mfxCode);
+        Object.keys(pages).forEach(function(id){
+          if(window.__CURSUS_TPL[id]) window.__CURSUS_TPL[id]=inject(window.__CURSUS_TPL[id],mfxCode,"cursus-motion-fx");
         });
       }
       return failed;
