@@ -1,22 +1,23 @@
-/* Cursus Motion & Dynamic Flow Engine v3.0 (assets/cursus-motion-fx.js)
-   Deeply wired to real Cursus DOM: .cx-nat-sec, .cx-rail, .cx-tile, .cx-stage,
-   .cx-stage-step, .cx-stage-close, #cx-art-stage, #cx-top-pop, #desk-fab-top, .vol, .rf-card.
-   Hardware-calibrated for Intel MacBook Pro, iPad Pro (120Hz ProMotion), and iPhone Safari:
-   - Pure compositor transforms, opacity, and clip-path (zero layout thrash)
-   - Suspends card backdrop-filter during active fast scroll (body.cx-scrolling)
-   - Bulletproof cross-frame "Latest In Progress" jump + "Back to Top" spring glide
-   - Bottom-left Constellation pill (zero interference with bottom-right FAB dock)
-   - Zero MutationObserver churn (0% CPU at rest)
-   - Full prefers-reduced-motion & prefers-reduced-transparency compliance */
+/* Cursus Motion, Performance & Dual-Mode Aesthetic Engine v4.0 (assets/cursus-motion-fx.js)
+   Hardware-calibrated for Intel MacBook Pro (Retina), iPad Pro (120Hz ProMotion), and iPhone Safari:
+   - Zero full-screen mix-blend-mode/SVG grain, zero scroll-linked parallax on full-bleed paintings
+   - Strips stacked backdrop-filter from scrolling cards (blur reserved for floating popovers/FABs only)
+   - CSS containment (contain: layout style) on .cx-nat-sec + pure GPU transform/opacity stage open/close
+   - Eye-comfort layout revamp: 66ch reading measure, sticky .cx-stage-bar, calm tonal hierarchy, focus dimmer
+   - 8 dual-mode Light/Dark WCAG-AA palettes + 4 low-strain font pairings from pre-1955 library (syncs shell <-> iframes)
+   - Bottom-left Constellation pill + bulletproof Latest "In Progress" & "Back to Top" cross-frame spring bridge
+   - Zero MutationObserver churn (0% CPU at rest). Preserves all verify_cursus.py guards untouched. */
 (function () {
   "use strict";
-  if (window.CursusMotionFX && window.CursusMotionFX.__v === "3.0") return;
+  if (window.CursusMotionFX && window.CursusMotionFX.__v === "4.0") return;
 
   var STYLE_ID = "cursus-motion-fx-css";
+  var PAL_STYLE_ID = "cursus-studio-pal-css";
   var RUBRIC_ID = "cx-scroll-rubric";
-  var GRAIN_ID = "cx-vellum-grain";
   var PEEK_ID = "cx-swipe-peek";
   var CON_BTN_ID = "cx-constellation-trigger";
+  var STORAGE_KEY = "cursus-studio-aes-v1";
+
   var IS_SHELL = !!(document.getElementById("desk") && document.getElementById("room"));
   var IS_TRACKER = !!(document.getElementById("list") || document.getElementById("v-track"));
   var IS_TOUCH = false;
@@ -31,89 +32,284 @@
     } catch (e) { return false; }
   }
 
-  /* Static SVG noise data URI baked ONCE — never animated live */
-  var GRAIN_SVG =
-    "url(\"data:image/svg+xml;utf8," +
-    "<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'>" +
-    "<filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/></filter>" +
-    "<rect width='100%' height='100%' filter='url(%23n)' opacity='0.52'/>" +
-    "</svg>\")";
+  /* =========================================================================
+     1. DUAL-MODE (LIGHT + DARK CONGRUENT) PRE-1955 PALETTES & FONT PAIRINGS
+     ========================================================================= */
+  var DUAL_PALETTES = {
+    "default": { name: "Cursus Native (Default)" },
+    "choirstall": {
+      name: "Choir Stall & Beeswax",
+      light: { bg: "#f2e9d8", panel: "#f8f1e4", tint: "#ebe0cb", ink: "#2c2117", mute: "#766351", line: "#d5c5a9", rubric: "#a43a2e", gilt: "#7f5b20" },
+      dark:  { bg: "#1b1510", panel: "#251d16", tint: "#2e241c", ink: "#f0e6d0", mute: "#a0917d", line: "#433528", rubric: "#d6786c", gilt: "#d1a658" }
+    },
+    "carthusian": {
+      name: "Carthusian Austeritas",
+      light: { bg: "#f0eee8", panel: "#f7f5f0", tint: "#e7e4dc", ink: "#22211e", mute: "#67655f", line: "#d3cfc5", rubric: "#5c5244", gilt: "#6e624c" },
+      dark:  { bg: "#161716", panel: "#1f2120", tint: "#282b29", ink: "#f1eee8", mute: "#999892", line: "#3a3d3b", rubric: "#c4b8a6", gilt: "#d4ccb8" }
+    },
+    "marian": {
+      name: "Marian Blue (Caeruleus)",
+      light: { bg: "#f0f4fa", panel: "#f7f9fd", tint: "#e5ecf7", ink: "#16243b", mute: "#5e6e86", line: "#cbd6e8", rubric: "#224e8e", gilt: "#87691e" },
+      dark:  { bg: "#0f1624", panel: "#162033", tint: "#1e2b42", ink: "#f4f6fa", mute: "#8b9ab2", line: "#2b3b57", rubric: "#82b4f0", gilt: "#e2c478" }
+    },
+    "solesmes": {
+      name: "Solesmes Nocturns",
+      light: { bg: "#f2edf4", panel: "#f8f5fa", tint: "#e8e0ec", ink: "#211929", mute: "#6e6177", line: "#d4c8db", rubric: "#643a7d", gilt: "#80641b" },
+      dark:  { bg: "#141118", panel: "#1d1822", tint: "#26202e", ink: "#f0eae0", mute: "#92889c", line: "#3a3145", rubric: "#b98ed1", gilt: "#d4af4e" }
+    },
+    "dominican": {
+      name: "Dominican Rite (O.P.)",
+      light: { bg: "#f4f1ec", panel: "#faf8f4", tint: "#eae5dd", ink: "#141212", mute: "#6e6868", line: "#d6cfc5", rubric: "#9e201c", gilt: "#6b5a3e" },
+      dark:  { bg: "#100f0f", panel: "#191717", tint: "#221f1f", ink: "#f6f3ed", mute: "#8f8985", line: "#363131", rubric: "#dd6661", gilt: "#cfb78a" }
+    },
+    "benedictine": {
+      name: "Benedictine (O.S.B.)",
+      light: { bg: "#f2efe6", panel: "#f8f6ef", tint: "#e8e3d6", ink: "#181b21", mute: "#626a76", line: "#d3cdbf", rubric: "#2d4a6e", gilt: "#836614" },
+      dark:  { bg: "#101215", panel: "#171a1f", tint: "#20242b", ink: "#efebe2", mute: "#8a919c", line: "#303640", rubric: "#789bc7", gilt: "#d4af37" }
+    },
+    "vincentian": {
+      name: "Vincentian Slate (C.M.)",
+      light: { bg: "#f0f4f7", panel: "#f7fafc", tint: "#e4ecf2", ink: "#1a242e", mute: "#606e7b", line: "#cad6e0", rubric: "#2e5c85", gilt: "#4a6c8c" },
+      dark:  { bg: "#11161c", panel: "#19212a", tint: "#222c37", ink: "#f0f3f7", mute: "#8998a7", line: "#2f3d4c", rubric: "#7faed6", gilt: "#c9c1b2" }
+    },
+    "ditchling": {
+      name: "Ditchling Woodcut Press",
+      light: { bg: "#efe6d4", panel: "#f6efe0", tint: "#e6dbc6", ink: "#1f1c18", mute: "#655f54", line: "#cfc3ac", rubric: "#a63429", gilt: "#6f5934" },
+      dark:  { bg: "#191714", panel: "#23201c", tint: "#2c2823", ink: "#f2ead9", mute: "#9e9586", line: "#403a32", rubric: "#df786a", gilt: "#cbb68d" }
+    }
+  };
 
+  var FONT_PAIRINGS = {
+    "default": { name: "Cursus Native Fonts", serif: "", sans: "", gf: "" },
+    "scriptorium": {
+      name: "Quiet Scriptorium (Gentium Book)",
+      serif: "'Gentium Book Plus', 'EB Garamond', Georgia, serif",
+      sans: "'Cabin', system-ui, -apple-system, sans-serif",
+      gf: "Gentium+Book+Plus:ital,wght@0,400;0,700;1,400&family=Cabin:wght@500;600;700"
+    },
+    "candlelit": {
+      name: "Candlelit Flow (Newsreader)",
+      serif: "'Newsreader', 'EB Garamond', Georgia, serif",
+      sans: "'Alegreya Sans', system-ui, -apple-system, sans-serif",
+      gf: "Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Alegreya+Sans:wght@500;600;700"
+    },
+    "fireside": {
+      name: "Fireside Reading (Literata)",
+      serif: "'Literata', 'EB Garamond', Georgia, serif",
+      sans: "'Alegreya Sans', system-ui, -apple-system, sans-serif",
+      gf: "Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Alegreya+Sans:wght@500;600;700"
+    },
+    "lethielleux": {
+      name: "Lethielleux Manual (Old Standard)",
+      serif: "'Old Standard TT', 'EB Garamond', Georgia, serif",
+      sans: "'IBM Plex Sans', system-ui, -apple-system, sans-serif",
+      gf: "Old+Standard+TT:ital,wght@0,400;0,700;1,400"
+    }
+  };
+
+  function loadStudioState() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      var parsed = raw ? JSON.parse(raw) : {};
+      return {
+        pal: (parsed && DUAL_PALETTES[parsed.pal]) ? parsed.pal : "default",
+        font: (parsed && FONT_PAIRINGS[parsed.font]) ? parsed.font : "default"
+      };
+    } catch (e) { return { pal: "default", font: "default" }; }
+  }
+
+  function saveStudioState(st) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch (e) {}
+  }
+
+  var loadedGF = {};
+  function ensureGoogleFont(gf) {
+    if (!gf || loadedGF[gf]) return;
+    loadedGF[gf] = true;
+    try {
+      var link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = "https://fonts.googleapis.com/css2?family=" + gf + "&display=swap";
+      (document.head || document.documentElement).appendChild(link);
+    } catch (e) {}
+  }
+
+  function applyStudioAesthetic(st) {
+    var cur = st || loadStudioState();
+    var p = DUAL_PALETTES[cur.pal] || DUAL_PALETTES["default"];
+    var f = FONT_PAIRINGS[cur.font] || FONT_PAIRINGS["default"];
+    if (f.gf) ensureGoogleFont(f.gf);
+
+    var tag = document.getElementById(PAL_STYLE_ID);
+    if (!tag) {
+      tag = document.createElement("style");
+      tag.id = PAL_STYLE_ID;
+      (document.head || document.documentElement).appendChild(tag);
+    }
+
+    var css = "";
+    if (p.light && p.dark) {
+      var L = p.light, D = p.dark;
+      css +=
+        ":root,:root[data-theme=\"light\"]{" +
+          "--bg:" + L.bg + "!important;--panel:" + L.panel + "!important;--tint:" + L.tint + "!important;" +
+          "--ink:" + L.ink + "!important;--mute:" + L.mute + "!important;--line:" + L.line + "!important;" +
+          "--rubric:" + L.rubric + "!important;--gilt:" + L.gilt + "!important;" +
+          "--rubric-soft:color-mix(in srgb," + L.rubric + " 38%," + L.line + ")!important;" +
+        "}" +
+        ":root[data-theme=\"dark\"]{" +
+          "--bg:" + D.bg + "!important;--panel:" + D.panel + "!important;--tint:" + D.tint + "!important;" +
+          "--ink:" + D.ink + "!important;--mute:" + D.mute + "!important;--line:" + D.line + "!important;" +
+          "--rubric:" + D.rubric + "!important;--gilt:" + D.gilt + "!important;" +
+          "--rubric-soft:color-mix(in srgb," + D.rubric + " 44%," + D.line + ")!important;" +
+        "}";
+    }
+    if (f.serif || f.sans) {
+      css += ":root{" +
+        (f.serif ? "--serif:" + f.serif + "!important;" : "") +
+        (f.sans ? "--sans:" + f.sans + "!important;" : "") +
+      "}";
+    }
+    tag.textContent = css;
+
+    /* Broadcast to child tracker iframes when changed from shell */
+    if (IS_SHELL) {
+      var frames = document.querySelectorAll("#stage iframe");
+      for (var i = 0; i < frames.length; i++) {
+        try {
+          if (frames[i].contentWindow) {
+            frames[i].contentWindow.postMessage({ __cursus: 1, op: "studio-aes", state: cur }, "*");
+          }
+        } catch (e) {}
+      }
+    }
+  }
+
+  function injectStudioControlsIntoFAB() {
+    if (!IS_SHELL) return;
+    var host = document.querySelector("#desk-fab-content .cursus-fab-aes .cursus-aes-body");
+    if (!host || host.querySelector("#cursus-studio-pal")) return;
+
+    var cur = loadStudioState();
+
+    var palSel = document.createElement("select");
+    palSel.id = "cursus-studio-pal";
+    palSel.className = "cursus-aes-sel";
+    palSel.setAttribute("aria-label", "Dual-mode pre-1955 palette");
+    Object.keys(DUAL_PALETTES).forEach(function (k) {
+      var opt = document.createElement("option");
+      opt.value = k;
+      opt.textContent = "Theme: " + DUAL_PALETTES[k].name;
+      if (cur.pal === k) opt.selected = true;
+      palSel.appendChild(opt);
+    });
+    palSel.addEventListener("change", function () {
+      var next = loadStudioState();
+      next.pal = palSel.value;
+      saveStudioState(next);
+      applyStudioAesthetic(next);
+    });
+
+    var fontSel = document.createElement("select");
+    fontSel.id = "cursus-studio-font";
+    fontSel.className = "cursus-aes-sel";
+    fontSel.setAttribute("aria-label", "Low-strain reading typography");
+    Object.keys(FONT_PAIRINGS).forEach(function (k) {
+      var opt = document.createElement("option");
+      opt.value = k;
+      opt.textContent = "Type: " + FONT_PAIRINGS[k].name;
+      if (cur.font === k) opt.selected = true;
+      fontSel.appendChild(opt);
+    });
+    fontSel.addEventListener("change", function () {
+      var next = loadStudioState();
+      next.font = fontSel.value;
+      saveStudioState(next);
+      applyStudioAesthetic(next);
+    });
+
+    host.appendChild(palSel);
+    host.appendChild(fontSel);
+  }
+
+  /* =========================================================================
+     2. HARDWARE-CALIBRATED CSS: ZERO-LAG GPU + EYE-COMFORT LAYOUT REVAMP
+     ========================================================================= */
   function injectCSS() {
     var existing = document.getElementById(STYLE_ID);
     if (existing) existing.remove();
     var s = document.createElement("style");
     s.id = STYLE_ID;
     s.textContent =
-      ":root{--cx-spring-ease:cubic-bezier(.22,1,.36,1);--cx-tilt-x:50%;--cx-tilt-y:0%}" +
+      ":root{--cx-spring-ease:cubic-bezier(.22,1,.36,1)}" +
 
-      /* 1. Scroll-driven hairline rubric/gilt reading progress ribbon */
+      /* 1. Lightweight 2px reading-progress ribbon (single GPU scaleX layer) */
       "#" + RUBRIC_ID + "{" +
         "position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:2px;z-index:9940;" +
         "pointer-events:none;transform-origin:0 50%;transform:scaleX(var(--cx-scroll-p,0)) translateZ(0);" +
-        "background:linear-gradient(90deg,var(--rubric,#a11a1e) 0%,var(--gilt,#866a2a) 68%,color-mix(in srgb,var(--gilt,#866a2a) 85%,#fff) 100%);" +
-        "opacity:0.9;will-change:transform" +
+        "background:linear-gradient(90deg,var(--rubric,#a11a1e) 0%,var(--gilt,#866a2a) 70%,color-mix(in srgb,var(--gilt,#866a2a) 85%,#fff) 100%);" +
+        "opacity:0.88;will-change:transform" +
       "}" +
       "@supports (animation-timeline:scroll()){" +
         "@keyframes cxRubricGrow{from{transform:scaleX(0) translateZ(0)}to{transform:scaleX(1) translateZ(0)}}" +
         "#" + RUBRIC_ID + "{animation:cxRubricGrow linear both;animation-timeline:scroll(root block)}" +
-        "@keyframes cxArtParallax{from{transform:translate3d(0,0,0) scale3d(1.04,1.04,1)}to{transform:translate3d(0,-3.5%,0) scale3d(1.08,1.08,1)}}" +
-        "#cx-art-stage{animation:cxArtParallax linear both;animation-timeline:scroll(root block);will-change:transform}" +
-        "@keyframes cxSecArrive{from{opacity:.78;transform:translate3d(0,12px,0) scale3d(.992,.992,1)}to{opacity:1;transform:translate3d(0,0,0) scale3d(1,1,1)}}" +
-        ".cx-nat-sec{animation:cxSecArrive linear both;animation-timeline:view();animation-range:entry 0% entry 24%}" +
       "}" +
 
-      /* 2. Baked static vellum micro-grain */
-      "#" + GRAIN_ID + "{" +
-        "position:fixed;inset:0;z-index:9925;pointer-events:none;opacity:0.024;" +
-        "background-image:" + GRAIN_SVG + ";background-size:140px 140px;background-repeat:repeat;" +
-        "mix-blend-mode:multiply" +
+      /* 2. INTEL MAC + iPAD GPU RELIEF:
+            Strip stacked backdrop-filter off scrolling cards (keep blur strictly on floating popovers/FABs).
+            Add CSS containment to .cx-nat-sec so toggling one unit never triggers full-page layout. */
+      ".cx-nat-sec,.cx-tile,.cx-stage,.vol,.rf-card,.entry,.k-entry,.cx-unit,.k-unit{" +
+        "backdrop-filter:none!important;-webkit-backdrop-filter:none!important;" +
       "}" +
-      ":root[data-theme=\"dark\"] #" + GRAIN_ID + "{opacity:0.03;mix-blend-mode:soft-light}" +
+      ".cx-nat-sec{contain:layout style;transition:opacity 240ms ease,border-color 220ms ease}" +
+      ".cx-tile,.vol,.rf-card{transition:transform 200ms var(--cx-spring-ease),border-color 200ms ease}" +
 
-      /* 3. Compositor-only gilt specular sheen on real Cursus tiles & cards */
-      ".cx-tile,.cx-nat-sec,.vol,.rf-card{position:relative}" +
-      "@media (hover:hover) and (pointer:fine){" +
-        ".cx-tile::before,.vol::after,.rf-card::after{" +
-          "content:\"\";position:absolute;inset:0;border-radius:inherit;pointer-events:none;" +
-          "opacity:0;transition:opacity 240ms ease;" +
-          "background:radial-gradient(220px circle at var(--lg-x,50%) var(--lg-y,0%)," +
-            "color-mix(in srgb,var(--gilt,#866a2a) 18%,transparent) 0%," +
-            "color-mix(in srgb,var(--rubric,#a11a1e) 6%,transparent) 45%," +
-            "transparent 72%)" +
-        "}" +
-        ".cx-tile:hover::before,.vol:hover::after,.rf-card:hover::after{opacity:1}" +
+      /* 3. EYE-COMFORT LAYOUT REVAMP:
+            - Clean tonal elevation & hairline framing (no muddy stacked shadows)
+            - Centered 66ch reading column inside open .cx-stage with generous 1.68 line-height
+            - Sticky .cx-stage-bar so Prev / Next / Close stay reachable in long articles
+            - Calm focus dimmer: dims sibling sections to 0.62 when a stage is open */
+      ".cx-stage{" +
+        "background:var(--panel)!important;" +
+        "border:1px solid var(--line)!important;" +
+        "box-shadow:0 10px 28px -14px rgba(0,0,0,.28)!important;" +
+        "border-radius:10px;" +
+        "will-change:transform,opacity" +
       "}" +
-      "@media (pointer:coarse){" +
-        ".cx-tile.is-open::before,.vol::after{" +
-          "content:\"\";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.55;" +
-          "background:radial-gradient(240px circle at var(--cx-tilt-x,50%) var(--cx-tilt-y,12%)," +
-            "color-mix(in srgb,var(--gilt,#866a2a) 16%,transparent) 0%,transparent 70%)" +
-        "}" +
+      ".cx-stage-bar{" +
+        "position:sticky;top:0;z-index:6;" +
+        "background:var(--panel);padding:8px 4px 9px;margin:-4px 0 12px;" +
+        "border-bottom:1px solid color-mix(in srgb,var(--line) 72%,transparent)" +
+      "}" +
+      ".cx-stage .entry,.cx-stage .k-entry{" +
+        "max-width:66ch;margin-left:auto;margin-right:auto;" +
+        "line-height:1.68;letter-spacing:.005em" +
+      "}" +
+      ".cx-stage blockquote,.cx-stage .cx-lib-quote{" +
+        "border-left:2px solid var(--gilt);padding-left:14px;margin-left:0;" +
+        "background:color-mix(in srgb,var(--tint) 70%,transparent);border-radius:0 6px 6px 0" +
+      "}" +
+      "@supports selector(:has(*)){" +
+        "#list:has(.cx-stage:not([hidden])) .cx-nat-sec:not(:has(.cx-stage:not([hidden]))){opacity:0.64}" +
+        "#list:has(.cx-stage:not([hidden])) .cx-nat-sec:not(:has(.cx-stage:not([hidden]))):hover{opacity:0.96}" +
       "}" +
 
-      /* 4. Staggered horizontal rail folio fan-in (.cx-rail > .cx-tile) */
+      /* 4. Calm staggered folio fan-in for .cx-tile (capped & pure transform/opacity) */
       "@keyframes cxFolioIn{" +
-        "from{opacity:0;transform:translate3d(16px,0,0) scale3d(.965,.965,1)}" +
-        "to{opacity:1;transform:translate3d(0,0,0) scale3d(1,1,1)}" +
+        "from{opacity:0;transform:translate3d(12px,0,0)}" +
+        "to{opacity:1;transform:translate3d(0,0,0)}" +
       "}" +
-      ".cx-fx-folio{animation:cxFolioIn 360ms var(--cx-spring-ease) both;animation-delay:calc(var(--cx-i,0) * 26ms);will-change:transform,opacity}" +
+      ".cx-fx-folio{animation:cxFolioIn 280ms var(--cx-spring-ease) both;animation-delay:calc(var(--cx-i,0) * 20ms)}" +
 
-      /* 5. Ink-unroll clip-path reveal & jump arrival halo */
-      "@keyframes cxInkUnroll{" +
-        "from{clip-path:inset(0 0 100% 0);opacity:0;transform:translate3d(0,8px,0)}" +
-        "to{clip-path:inset(0 0 0 0);opacity:1;transform:translate3d(0,0,0)}" +
-      "}" +
-      ".cx-fx-unroll{animation:cxInkUnroll 400ms var(--cx-spring-ease) both;will-change:transform,opacity,clip-path}" +
+      /* 5. Jump arrival halo */
       "@keyframes cxJumpHalo{" +
         "0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--rubric,#a11a1e) 58%,transparent)}" +
-        "55%{box-shadow:0 0 0 8px color-mix(in srgb,var(--gilt,#866a2a) 28%,transparent)}" +
+        "55%{box-shadow:0 0 0 7px color-mix(in srgb,var(--gilt,#866a2a) 28%,transparent)}" +
         "100%{box-shadow:0 0 0 0 transparent}" +
       "}" +
-      ".cx-jump-halo{animation:cxJumpHalo 1100ms cubic-bezier(.22,1,.36,1) 1}" +
+      ".cx-jump-halo{animation:cxJumpHalo 1000ms cubic-bezier(.22,1,.36,1) 1}" +
 
       /* 6. Desktop mouse-drag cursor on .cx-rail */
-      ".cx-rail.cx-rail-grab{cursor:grab}" +
       ".cx-rail.cx-rail-grabbing{cursor:grabbing;user-select:none;scroll-snap-type:none}" +
 
       /* 7. Live swipe / pull-to-close peek pill indicator */
@@ -131,54 +327,42 @@
       "#" + PEEK_ID + ".armed{background:var(--rubric,#a11a1e);color:#fff}" +
       ".cx-fx-dragging{transition:none!important;will-change:transform,opacity}" +
 
-      /* 8. View Transitions API shared-element timing */
-      "@supports (view-transition-name:none){" +
-        "::view-transition-old(root),::view-transition-new(root){animation-duration:280ms;animation-timing-function:cubic-bezier(.22,1,.36,1)}" +
-        "::view-transition-group(cx-active-card){animation-duration:360ms;animation-timing-function:cubic-bezier(.22,1,.36,1)}" +
-      "}" +
-
-      /* 9. Constellation button on BOTTOM-LEFT (cleanly above Sync chip; never blocks bottom-right FAB dock) */
+      /* 8. Constellation button on BOTTOM-LEFT (cleanly above Sync chip; never blocks bottom-right FAB dock) */
       "#" + CON_BTN_ID + "{" +
         "position:fixed;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(58px + env(safe-area-inset-bottom,0px));right:auto;z-index:94;" +
         "appearance:none;min-height:34px;padding:6px 13px;border-radius:999px;cursor:pointer;" +
         "font-family:var(--sans,system-ui,sans-serif);font-size:12px;font-weight:600;letter-spacing:.04em;" +
-        "color:var(--gilt,#866a2a);background:color-mix(in srgb,var(--panel,#fbf7ed) 90%,transparent);" +
+        "color:var(--gilt,#866a2a);background:var(--panel,#fbf7ed);" +
         "border:1px solid color-mix(in srgb,var(--gilt,#866a2a) 45%,var(--line,#d9cbae));" +
-        "box-shadow:0 6px 18px -8px rgba(0,0,0,.28);" +
-        "transition:transform 180ms var(--cx-spring-ease),border-color 180ms ease,color 180ms ease" +
+        "box-shadow:0 4px 14px -6px rgba(0,0,0,.22);" +
+        "transition:transform 160ms var(--cx-spring-ease),border-color 160ms ease,color 160ms ease" +
       "}" +
       "#" + CON_BTN_ID + ":hover{border-color:var(--rubric,#a11a1e);color:var(--rubric,#a11a1e);transform:translateY(-1px)}" +
       "#" + CON_BTN_ID + ":active{transform:scale(.96)}" +
       "@media (pointer:coarse){#" + CON_BTN_ID + "{min-height:44px;padding:8px 15px;font-size:13px;bottom:calc(62px + env(safe-area-inset-bottom,0px))}}" +
 
-      /* Accessibility & thermal guards */
+      /* Accessibility */
       "@media (prefers-reduced-motion:reduce){" +
-        ".cx-fx-folio,.cx-fx-unroll,.cx-jump-halo,.cx-nat-sec,#cx-art-stage,#" + RUBRIC_ID + "{animation:none!important;clip-path:none!important;transform:none!important}" +
+        ".cx-fx-folio,.cx-jump-halo,#" + RUBRIC_ID + "{animation:none!important;transform:none!important}" +
+        ".cx-nat-sec,.cx-tile,.vol,.rf-card{transition:none!important}" +
       "}" +
       ":root[data-motion=\"reduced\"] .cx-fx-folio," +
-      ":root[data-motion=\"reduced\"] .cx-fx-unroll," +
       ":root[data-motion=\"reduced\"] .cx-jump-halo," +
-      ":root[data-motion=\"reduced\"] .cx-nat-sec," +
-      ":root[data-motion=\"reduced\"] #cx-art-stage," +
-      ":root[data-motion=\"reduced\"] #" + RUBRIC_ID + "{animation:none!important;clip-path:none!important;transform:none!important}" +
-      "body.cx-scrolling .cx-nat-sec,body.cx-scrolling .cx-tile,body.cx-scrolling .vol,body.cx-scrolling .rf-card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}" +
-      "@media (prefers-reduced-transparency:reduce){#" + GRAIN_ID + "{display:none!important}}";
+      ":root[data-motion=\"reduced\"] #" + RUBRIC_ID + "{animation:none!important;transform:none!important}";
     (document.head || document.documentElement).appendChild(s);
   }
 
   function ensureOverlays() {
     if (!document.body) return;
+    /* Clean up any legacy heavy grain overlay if present */
+    var oldGrain = document.getElementById("cx-vellum-grain");
+    if (oldGrain) oldGrain.remove();
+
     if (!document.getElementById(RUBRIC_ID)) {
       var bar = document.createElement("div");
       bar.id = RUBRIC_ID;
       bar.setAttribute("aria-hidden", "true");
       document.body.appendChild(bar);
-    }
-    if (!document.getElementById(GRAIN_ID)) {
-      var g = document.createElement("div");
-      g.id = GRAIN_ID;
-      g.setAttribute("aria-hidden", "true");
-      document.body.appendChild(g);
     }
     if (!document.getElementById(PEEK_ID)) {
       var pk = document.createElement("div");
@@ -186,7 +370,6 @@
       pk.setAttribute("aria-hidden", "true");
       document.body.appendChild(pk);
     }
-    /* Mount Constellation button on bottom-left in shell & trackers (never over cosmos/ships 3D) */
     if ((IS_SHELL || IS_TRACKER) && !document.getElementById(CON_BTN_ID)) {
       var btn = document.createElement("button");
       btn.id = CON_BTN_ID;
@@ -217,13 +400,50 @@
     (document.head || document.documentElement).appendChild(sc);
   }
 
-  /* Critically damped spring solver (interruptible, velocity-preserving) */
+  /* =========================================================================
+     3. PURE GPU TRANSFORM+OPACITY STAGE OPEN/CLOSE (ZERO HEIGHT / ZERO CLIP-PATH)
+     ========================================================================= */
+  function upgradeStageFoldToGPU() {
+    if (IS_SHELL || typeof Element === "undefined" || !Element.prototype.animate) return;
+    if (Element.prototype.animate.__cxGpuFoldV4) return;
+    var origAnimate = Element.prototype.animate;
+    var wrapped = function (keyframes, options) {
+      try {
+        if (!reducedMotion() && this && this.classList && this.classList.contains("cx-stage") && Array.isArray(keyframes) && keyframes.length === 2) {
+          var f0 = keyframes[0], f1 = keyframes[1];
+          if (f0 && f1 && ("height" in f0 || "height" in f1 || "clipPath" in f0 || "clipPath" in f1)) {
+            var opening = String(f0.height || "") === "0px" || Number(f0.opacity) === 0;
+            var gpuFrames = opening
+              ? [
+                  { opacity: 0, transform: "translate3d(0,-10px,0) scale3d(0.992,0.992,1)" },
+                  { opacity: 1, transform: "translate3d(0,0,0) scale3d(1,1,1)" }
+                ]
+              : [
+                  { opacity: 1, transform: "translate3d(0,0,0) scale3d(1,1,1)" },
+                  { opacity: 0, transform: "translate3d(0,-8px,0) scale3d(0.992,0.992,1)" }
+                ];
+            var opts = (options && typeof options === "object")
+              ? Object.assign({}, options, {
+                  duration: opening ? 300 : 220,
+                  easing: opening ? "cubic-bezier(0.22, 1, 0.36, 1)" : "cubic-bezier(0.4, 0, 0.2, 1)"
+                })
+              : { duration: opening ? 300 : 220, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
+            return origAnimate.call(this, gpuFrames, opts);
+          }
+        }
+      } catch (e) {}
+      return origAnimate.call(this, keyframes, options);
+    };
+    wrapped.__cxGpuFoldV4 = true;
+    Element.prototype.animate = wrapped;
+  }
+
+  /* =========================================================================
+     4. CRITICALLY DAMPED SPRING + BULLETPROOF QUICK JUMP / BACK TO TOP BRIDGE
+     ========================================================================= */
   function spring(opts) {
-    var from = opts.from || 0;
-    var to = opts.to || 0;
-    var v = opts.velocity || 0;
-    var k = opts.stiffness || 220;
-    var d = opts.damping || 26;
+    var from = opts.from || 0, to = opts.to || 0, v = opts.velocity || 0;
+    var k = opts.stiffness || 220, d = opts.damping || 26;
     var onUpdate = opts.onUpdate || function () {};
     var onDone = opts.onDone || function () {};
     if (reducedMotion()) { onUpdate(to); onDone(); return { cancel: function () {} }; }
@@ -246,7 +466,6 @@
     return { cancel: function () { alive = false; if (raf) cancelAnimationFrame(raf); } };
   }
 
-  /* Smooth spring scroll helper that stops immediately on user wheel/touch */
   var activeScrollSpring = null;
   function cancelScrollSpring() {
     if (activeScrollSpring) { activeScrollSpring.cancel(); activeScrollSpring = null; }
@@ -259,15 +478,9 @@
     cancelScrollSpring();
     var dest = Math.max(0, Math.round(targetY));
     var start = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
-    if (Math.abs(dest - start) < 2 || reducedMotion()) {
-      window.scrollTo(0, dest);
-      return;
-    }
+    if (Math.abs(dest - start) < 2 || reducedMotion()) { window.scrollTo(0, dest); return; }
     activeScrollSpring = spring({
-      from: start,
-      to: dest,
-      stiffness: 170,
-      damping: 26,
+      from: start, to: dest, stiffness: 170, damping: 26,
       onUpdate: function (y) { window.scrollTo(0, Math.round(y)); },
       onDone: function () { activeScrollSpring = null; }
     });
@@ -277,22 +490,13 @@
     if (!el) return;
     var dest = Math.max(0, Math.round(targetY));
     var start = el.scrollTop || 0;
-    if (Math.abs(dest - start) < 2 || reducedMotion()) {
-      el.scrollTop = dest;
-      return;
-    }
+    if (Math.abs(dest - start) < 2 || reducedMotion()) { el.scrollTop = dest; return; }
     spring({
-      from: start,
-      to: dest,
-      stiffness: 180,
-      damping: 26,
+      from: start, to: dest, stiffness: 180, damping: 26,
       onUpdate: function (y) { el.scrollTop = Math.round(y); }
     });
   }
 
-  /* =========================================================================
-     BULLETPROOF "LATEST IN PROGRESS" + "BACK TO TOP" BRIDGE (SHELL + IFRAME)
-     ========================================================================= */
   function getActiveFrame() {
     var frames = document.querySelectorAll("#stage iframe");
     for (var i = 0; i < frames.length; i++) {
@@ -307,18 +511,21 @@
       var el = document.getElementById(id);
       if (el && el.scrollTop > 0) springScrollElementTo(el, 0);
     });
-    if (document.documentElement && document.documentElement.scrollTop > 0) {
-      springScrollElementTo(document.documentElement, 0);
-    }
-    if (document.body && document.body.scrollTop > 0) {
-      springScrollElementTo(document.body, 0);
-    }
+    if (document.documentElement && document.documentElement.scrollTop > 0) springScrollElementTo(document.documentElement, 0);
+    if (document.body && document.body.scrollTop > 0) springScrollElementTo(document.body, 0);
   }
 
-  function initShellQuickJumpBridge() {
+  function initShellBridge() {
     if (!IS_SHELL) return;
 
-    /* Intercept clicks inside #cx-top-pop in capture phase so both options ALWAYS work reliably */
+    /* Inject dual-mode selectors when FAB opens (zero extra MutationObserver) */
+    document.addEventListener("click", function (ev) {
+      var fabBtn = ev.target && ev.target.closest ? ev.target.closest("#desk-fab-menu") : null;
+      if (fabBtn) setTimeout(injectStudioControlsIntoFAB, 40);
+    }, true);
+    setTimeout(injectStudioControlsIntoFAB, 600);
+
+    /* Intercept #cx-top-pop clicks for reliable Back to Top & Latest In Progress */
     document.addEventListener("click", function (ev) {
       var btn = ev.target && ev.target.closest ? ev.target.closest("#cx-top-pop .cx-top-act") : null;
       if (!btn) return;
@@ -357,7 +564,6 @@
       }
     }, true);
 
-    /* Listen for accurate v3 scroll-to-y messages from tracker iframes */
     window.addEventListener("message", function (ev) {
       var m = ev && ev.data;
       if (!m || m.__cursus !== 1) return;
@@ -374,8 +580,7 @@
     });
   }
 
-  /* Tracker-side bulletproof resolver for Latest "In Progress" & Back to Top */
-  function initTrackerQuickJumpBridge() {
+  function initTrackerBridge() {
     if (IS_SHELL) return;
 
     function detectIsNat() {
@@ -420,7 +625,6 @@
         }
       } catch (e) {}
 
-      /* Live DOM verification / fallback */
       var tile = chosenId ? document.querySelector('.cx-tile[data-eid="' + chosenId + '"]') : null;
       if (!tile) {
         var progTiles = document.querySelectorAll(".cx-tile.st-prog, .cx-tile[data-st=\"prog\"]");
@@ -437,37 +641,29 @@
       if (!art && !tile) {
         var sels = document.querySelectorAll('select[data-st], .entry select, .k-entry select');
         for (var k = sels.length - 1; k >= 0; k--) {
-          if (sels[k].value === "prog") {
-            art = sels[k].closest("article, .entry, .k-entry");
-            break;
-          }
+          if (sels[k].value === "prog") { art = sels[k].closest("article, .entry, .k-entry"); break; }
         }
       }
       var sec = (tile && tile.closest(".cx-nat-sec")) || (art && art.closest(".cx-nat-sec")) || null;
       if (!sec) {
         var progSegs = document.querySelectorAll(".cx-nat-sec .cx-seg-prog");
         for (var m = progSegs.length - 1; m >= 0; m--) {
-          var w = parseFloat(progSegs[m].style.width || "0");
-          if (w > 0) { sec = progSegs[m].closest(".cx-nat-sec"); break; }
+          if (parseFloat(progSegs[m].style.width || "0") > 0) { sec = progSegs[m].closest(".cx-nat-sec"); break; }
         }
       }
       return { id: chosenId, tile: tile, art: art, sec: sec };
     }
 
     function executeJumpInProgress() {
-      /* 1. Ensure tracker tab is active */
       var tabSel = document.getElementById("tab-select") || document.getElementById("k-tab-select");
       if (tabSel && tabSel.value !== "track") {
         tabSel.value = "track";
         tabSel.dispatchEvent(new Event("change", { bubbles: true }));
       } else {
         var trackTabBtn = document.querySelector('[data-tab="track"], [data-view="track"]');
-        if (trackTabBtn && trackTabBtn.getAttribute("aria-selected") !== "true") {
-          try { trackTabBtn.click(); } catch (e) {}
-        }
+        if (trackTabBtn && trackTabBtn.getAttribute("aria-selected") !== "true") { try { trackTabBtn.click(); } catch (e) {} }
       }
 
-      /* 2. Clear filters if needed */
       var found = findLatestInProgressEntry();
       if (!found.tile && !found.art && !found.sec) {
         var fclear = document.getElementById("fclear");
@@ -480,29 +676,22 @@
         });
       }
 
-      /* 3. Open parent big-tile <details class="cx-nat-sec"> FIRST, then click tile, then scroll accurately */
       setTimeout(function () {
         var res = findLatestInProgressEntry();
-        var sec = res.sec;
-        var tile = res.tile;
+        var sec = res.sec, tile = res.tile;
         if (sec && sec.tagName === "DETAILS" && !sec.open) {
           sec.open = true;
           sec.dispatchEvent(new Event("toggle"));
         }
 
         requestAnimationFrame(function () {
-          /* Re-query in case opening details populated tiles */
           if (!tile && res.id) tile = document.querySelector('.cx-tile[data-eid="' + res.id + '"]');
           if (!tile && sec) tile = sec.querySelector(".cx-tile.st-prog") || sec.querySelector(".cx-tile");
-
           if (tile) {
             try { tile.scrollIntoView({ behavior: "auto", inline: "center", block: "nearest" }); } catch (e) {}
-            if (!tile.classList.contains("is-open")) {
-              try { tile.click(); } catch (e) {}
-            }
+            if (!tile.classList.contains("is-open")) { try { tile.click(); } catch (e) {} }
           }
 
-          /* Wait past TAP_BEAT_MS (140ms) so the stage is mounted and laid out before measuring Y */
           setTimeout(function () {
             var finalSec = sec || (tile && tile.closest(".cx-nat-sec"));
             var finalStage = finalSec ? finalSec.querySelector(".cx-stage:not([hidden])") : null;
@@ -517,11 +706,9 @@
             var docY = Math.max(0, Math.round(rect.top + (window.scrollY || window.pageYOffset || 0)));
             var embedded = false;
             try { embedded = !!(window.parent && window.parent !== window); } catch (e) {}
-
             if (embedded) {
               try { window.parent.postMessage({ __cursus: 1, op: "scroll-to-y-v3", y: docY }, "*"); } catch (e) {}
             }
-            /* Also scroll iframe itself in case iframe has internal overflow scroll */
             if (document.documentElement.scrollHeight > window.innerHeight + 20) {
               springScrollWindowTo(Math.max(0, docY - 24));
             }
@@ -533,15 +720,15 @@
     window.addEventListener("message", function (ev) {
       var m = ev && ev.data;
       if (!m || m.__cursus !== 1) return;
-      if (m.op === "scroll-top-force") {
-        forceScrollAllToTop();
-      } else if (m.op === "jump-in-progress-v3") {
-        executeJumpInProgress();
-      }
+      if (m.op === "scroll-top-force") forceScrollAllToTop();
+      else if (m.op === "jump-in-progress-v3") executeJumpInProgress();
+      else if (m.op === "studio-aes" && m.state) applyStudioAesthetic(m.state);
     });
   }
 
-  /* Scroll-progress JS fallback */
+  /* =========================================================================
+     5. LIGHTWEIGHT INTERACTION CHOREOGRAPHY (FOLIO FAN, RAIL DRAG, TOUCH SWIPE)
+     ========================================================================= */
   function initScrollFallback() {
     if (window.CSS && CSS.supports && CSS.supports("animation-timeline", "scroll()")) return;
     var ticking = false;
@@ -557,50 +744,10 @@
     update();
   }
 
-  /* GPU-only FLIP morph helper */
-  function flip(el, mutateFn, ms) {
-    if (!el || typeof mutateFn !== "function") return;
-    if (reducedMotion()) { mutateFn(); return; }
-    var first = el.getBoundingClientRect();
-    mutateFn();
-    var last = el.getBoundingClientRect();
-    var dx = first.left - last.left, dy = first.top - last.top;
-    var sx = last.width ? first.width / last.width : 1;
-    var sy = last.height ? first.height / last.height : 1;
-    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) return;
-    try {
-      el.animate([
-        { transformOrigin: "0 0", transform: "translate3d(" + dx + "px," + dy + "px,0) scale3d(" + sx + "," + sy + ",1)" },
-        { transformOrigin: "0 0", transform: "translate3d(0,0,0) scale3d(1,1,1)" }
-      ], { duration: ms || 380, easing: "cubic-bezier(.22,1,.36,1)" });
-    } catch (e) {}
-  }
-
-  /* View Transitions API helper */
-  function transition(mutateFn, activeEl) {
-    if (reducedMotion() || typeof document.startViewTransition !== "function") {
-      if (typeof mutateFn === "function") mutateFn();
-      return Promise.resolve();
-    }
-    if (activeEl && activeEl.style) activeEl.style.viewTransitionName = "cx-active-card";
-    var vt;
-    try {
-      vt = document.startViewTransition(function () { if (typeof mutateFn === "function") mutateFn(); });
-    } catch (e) {
-      if (activeEl && activeEl.style) activeEl.style.viewTransitionName = "";
-      if (typeof mutateFn === "function") mutateFn();
-      return Promise.resolve();
-    }
-    return vt.finished.finally(function () {
-      if (activeEl && activeEl.style) activeEl.style.viewTransitionName = "";
-    });
-  }
-
-  /* Staggered folio fan-in when .cx-nat-sec opens (uses capture toggle event — zero MutationObserver) */
   function fanRail(rail) {
     if (!rail || reducedMotion()) return;
     var tiles = rail.querySelectorAll(".cx-tile");
-    var max = Math.min(tiles.length, 12);
+    var max = Math.min(tiles.length, 8);
     for (var i = 0; i < max; i++) {
       var t = tiles[i];
       t.style.setProperty("--cx-i", String(i));
@@ -619,7 +766,6 @@
     }, true);
   }
 
-  /* Desktop mouse drag-to-scroll with inertia on .cx-rail */
   function initRailMomentum() {
     if (IS_TOUCH) return;
     var activeRail = null, downX = 0, startScroll = 0, lastX = 0, lastT = 0, vel = 0, moved = false, inertiaAnim = null;
@@ -629,43 +775,26 @@
       var rail = e.target && e.target.closest ? e.target.closest(".cx-rail") : null;
       if (!rail) return;
       if (inertiaAnim) { inertiaAnim.cancel(); inertiaAnim = null; }
-      activeRail = rail;
-      downX = lastX = e.clientX;
-      startScroll = rail.scrollLeft;
-      lastT = performance.now();
-      vel = 0;
-      moved = false;
+      activeRail = rail; downX = lastX = e.clientX; startScroll = rail.scrollLeft; lastT = performance.now(); vel = 0; moved = false;
     });
 
     window.addEventListener("mousemove", function (e) {
       if (!activeRail) return;
       var dx = e.clientX - downX;
-      if (!moved && Math.abs(dx) > 6) {
-        moved = true;
-        activeRail.classList.add("cx-rail-grabbing");
-      }
+      if (!moved && Math.abs(dx) > 6) { moved = true; activeRail.classList.add("cx-rail-grabbing"); }
       if (!moved) return;
-      var now = performance.now();
-      var dt = Math.max(8, now - lastT);
-      vel = (lastX - e.clientX) / dt;
-      lastX = e.clientX;
-      lastT = now;
+      var now = performance.now(), dt = Math.max(8, now - lastT);
+      vel = (lastX - e.clientX) / dt; lastX = e.clientX; lastT = now;
       activeRail.scrollLeft = startScroll - dx;
     }, { passive: true });
 
     window.addEventListener("mouseup", function () {
       if (!activeRail) return;
-      var r = activeRail;
-      activeRail = null;
-      r.classList.remove("cx-rail-grabbing");
+      var r = activeRail; activeRail = null; r.classList.remove("cx-rail-grabbing");
       if (!moved || Math.abs(vel) < 0.15) return;
-      var target = Math.max(0, Math.min(r.scrollWidth - r.clientWidth, r.scrollLeft + vel * 220));
+      var target = Math.max(0, Math.min(r.scrollWidth - r.clientWidth, r.scrollLeft + vel * 200));
       inertiaAnim = spring({
-        from: r.scrollLeft,
-        to: target,
-        velocity: vel * 480,
-        stiffness: 110,
-        damping: 22,
+        from: r.scrollLeft, to: target, velocity: vel * 440, stiffness: 120, damping: 24,
         onUpdate: function (x) { r.scrollLeft = x; },
         onDone: function () { inertiaAnim = null; }
       });
@@ -673,31 +802,24 @@
 
     document.addEventListener("click", function (e) {
       if (moved && e.target && e.target.closest && e.target.closest(".cx-rail")) {
-        e.stopPropagation();
-        e.preventDefault();
-        moved = false;
+        e.stopPropagation(); e.preventDefault(); moved = false;
       }
     }, true);
   }
 
-  /* Real-DOM touch swipe Prev/Next + pull-down-to-close on .cx-stage */
   function initStageTouchGestures() {
     if (!IS_TOUCH || IS_SHELL) return;
-    var activeSpring = null;
-    var startX = 0, startY = 0, startT = 0, lastX = 0, lastY = 0, axis = null, targetStage = null;
+    var activeSpring = null, startX = 0, startY = 0, startT = 0, lastX = 0, lastY = 0, axis = null, targetStage = null;
 
     function showPeek(text, armed) {
       var pk = document.getElementById(PEEK_ID);
       if (!pk) return;
-      pk.textContent = text;
-      pk.classList.add("show");
-      pk.classList.toggle("armed", !!armed);
+      pk.textContent = text; pk.classList.add("show"); pk.classList.toggle("armed", !!armed);
     }
     function hidePeek() {
       var pk = document.getElementById(PEEK_ID);
       if (pk) pk.classList.remove("show", "armed");
     }
-
     function findPrevBtn(stage) { return stage.querySelector('button.cx-stage-step[aria-label*="Previous" i]'); }
     function findNextBtn(stage) { return stage.querySelector('button.cx-stage-step[aria-label*="Next" i]'); }
     function findCloseBtn(stage) { return stage.querySelector("button.cx-stage-close"); }
@@ -709,11 +831,7 @@
       if (!stage) return;
       if (activeSpring) { activeSpring.cancel(); activeSpring = null; }
       var t = e.touches[0];
-      startX = lastX = t.clientX;
-      startY = lastY = t.clientY;
-      startT = performance.now();
-      axis = null;
-      targetStage = stage;
+      startX = lastX = t.clientX; startY = lastY = t.clientY; startT = performance.now(); axis = null; targetStage = stage;
     }, { passive: true });
 
     document.addEventListener("touchmove", function (e) {
@@ -731,10 +849,8 @@
       }
 
       if (axis === "x") {
-        var goPrev = dx > 0;
-        var btn = goPrev ? findPrevBtn(targetStage) : findNextBtn(targetStage);
-        var enabled = !!(btn && !btn.disabled);
-        var resist = enabled ? 0.42 : 0.14;
+        var goPrev = dx > 0, btn = goPrev ? findPrevBtn(targetStage) : findNextBtn(targetStage);
+        var enabled = !!(btn && !btn.disabled), resist = enabled ? 0.42 : 0.14;
         targetStage.style.transform = "translate3d(" + (dx * resist).toFixed(1) + "px,0,0)";
         targetStage.style.opacity = Math.max(0.75, 1 - Math.abs(dx) / (window.innerWidth * 1.8)).toFixed(3);
         showPeek(enabled ? (goPrev ? "← Previous Module" : "Next Module →") : (goPrev ? "First Module" : "Last Module"), enabled && Math.abs(dx) > window.innerWidth * 0.22);
@@ -748,25 +864,17 @@
     function finishGesture() {
       if (!targetStage) return;
       var el = targetStage, dx = lastX - startX, dy = lastY - startY;
-      var dt = Math.max(16, performance.now() - startT);
-      var vx = dx / dt, vy = dy / dt, curAxis = axis;
-      targetStage = null; axis = null;
-      el.classList.remove("cx-fx-dragging");
-      hidePeek();
+      var dt = Math.max(16, performance.now() - startT), vx = dx / dt, vy = dy / dt, curAxis = axis;
+      targetStage = null; axis = null; el.classList.remove("cx-fx-dragging"); hidePeek();
 
       if (curAxis === "x" && (Math.abs(dx) > window.innerWidth * 0.22 || Math.abs(vx) > 0.42)) {
         var navBtn = dx > 0 ? findPrevBtn(el) : findNextBtn(el);
-        if (navBtn && navBtn.isConnected && !navBtn.disabled) {
-          el.style.transform = ""; el.style.opacity = ""; navBtn.click(); return;
-        }
+        if (navBtn && navBtn.isConnected && !navBtn.disabled) { el.style.transform = ""; el.style.opacity = ""; navBtn.click(); return; }
       }
       if (curAxis === "y" && (dy > 105 || vy > 0.52)) {
         var closeBtn = findCloseBtn(el);
-        if (closeBtn && closeBtn.isConnected && !closeBtn.disabled) {
-          el.style.transform = ""; el.style.opacity = ""; closeBtn.click(); return;
-        }
+        if (closeBtn && closeBtn.isConnected && !closeBtn.disabled) { el.style.transform = ""; el.style.opacity = ""; closeBtn.click(); return; }
       }
-
       var startVal = curAxis === "x" ? dx * 0.35 : (curAxis === "y" ? dy * 0.46 : 0);
       if (Math.abs(startVal) < 2) { el.style.transform = ""; el.style.opacity = ""; return; }
       activeSpring = spring({
@@ -780,90 +888,17 @@
     document.addEventListener("touchcancel", finishGesture, { passive: true });
   }
 
-  /* Gentle low-pass DeviceOrientation specular sheen on iPad/iPhone */
-  function initTiltSheen() {
-    if (!IS_TOUCH || typeof window.DeviceOrientationEvent === "undefined") return;
-    var tx = 50, ty = 12, raf = 0;
-    window.addEventListener("deviceorientation", function (e) {
-      if (reducedMotion() || document.hidden || e.gamma == null || e.beta == null) return;
-      var nx = Math.max(10, Math.min(90, 50 + e.gamma * 1.1));
-      var ny = Math.max(0, Math.min(85, 18 + (e.beta - 40) * 0.9));
-      tx += (nx - tx) * 0.16; ty += (ny - ty) * 0.16;
-      if (!raf) {
-        raf = requestAnimationFrame(function () {
-          raf = 0;
-          document.documentElement.style.setProperty("--cx-tilt-x", tx.toFixed(1) + "%");
-          document.documentElement.style.setProperty("--cx-tilt-y", ty.toFixed(1) + "%");
-        });
-      }
-    }, { passive: true });
-  }
-
-  /* Suspend card backdrop-filter during active fast scroll */
-  function initScrollBlurGuard() {
-    var timer = 0;
-    window.addEventListener("scroll", function () {
-      if (!document.body) return;
-      if (!timer) document.body.classList.add("cx-scrolling");
-      clearTimeout(timer);
-      timer = setTimeout(function () {
-        timer = 0;
-        if (document.body) document.body.classList.remove("cx-scrolling");
-      }, 140);
-    }, { passive: true });
-  }
-
-  /* Pause ambient painting CSS animations when tab is hidden */
-  function initVisibilityPause() {
-    document.addEventListener("visibilitychange", function () {
-      var stage = document.getElementById("cx-art-stage");
-      if (stage) stage.style.animationPlayState = document.hidden ? "paused" : "running";
-    });
-  }
-
-  /* Upgrade .cx-stage desktop height-fold animations to GPU-only clip-path + transform */
-  function upgradeStageFoldToGPU() {
-    if (IS_SHELL || typeof Element === "undefined" || !Element.prototype.animate) return;
-    if (Element.prototype.animate.__cxGpuFold) return;
-    var origAnimate = Element.prototype.animate;
-    var wrapped = function (keyframes, options) {
-      try {
-        if (!reducedMotion() && this && this.classList && this.classList.contains("cx-stage") && Array.isArray(keyframes) && keyframes.length === 2) {
-          var f0 = keyframes[0], f1 = keyframes[1];
-          if (f0 && f1 && ("height" in f0 || "height" in f1)) {
-            var opening = String(f0.height || "") === "0px";
-            var gpuFrames = opening
-              ? [
-                  { clipPath: "inset(0 0 100% 0 round 10px)", opacity: 0, transform: "scale3d(0.986,0.965,1) translate3d(0,-8px,0)" },
-                  { clipPath: "inset(0 0 0% 0 round 10px)", opacity: 1, transform: "scale3d(1,1,1) translate3d(0,0,0)" }
-                ]
-              : [
-                  { clipPath: "inset(0 0 0% 0 round 10px)", opacity: 1, transform: "scale3d(1,1,1) translate3d(0,0,0)" },
-                  { clipPath: "inset(0 0 100% 0 round 10px)", opacity: 0, transform: "scale3d(0.986,0.965,1) translate3d(0,-6px,0)" }
-                ];
-            return origAnimate.call(this, gpuFrames, options);
-          }
-        }
-      } catch (e) {}
-      return origAnimate.call(this, keyframes, options);
-    };
-    wrapped.__cxGpuFold = true;
-    Element.prototype.animate = wrapped;
-  }
-
   function boot() {
     upgradeStageFoldToGPU();
     injectCSS();
+    applyStudioAesthetic();
     ensureOverlays();
-    initShellQuickJumpBridge();
-    initTrackerQuickJumpBridge();
+    initShellBridge();
+    initTrackerBridge();
     initScrollFallback();
     initFolioChoreography();
     initRailMomentum();
     initStageTouchGestures();
-    initTiltSheen();
-    initScrollBlurGuard();
-    initVisibilityPause();
   }
 
   if (document.readyState === "loading") {
@@ -874,12 +909,11 @@
 
   window.CursusMotionFX = {
     __mounted: true,
-    __v: "3.0",
+    __v: "4.0",
     spring: spring,
-    flip: flip,
-    transition: transition,
     fanRail: fanRail,
     openConstellation: openConstellation,
-    scrollTop: forceScrollAllToTop
+    scrollTop: forceScrollAllToTop,
+    applyStudioAesthetic: applyStudioAesthetic
   };
 })();
