@@ -267,8 +267,8 @@
       "}" +
       ".cx-tile:focus-visible{outline:2px solid var(--rubric);outline-offset:2px}" +
       /* Press feedback paints on touch-down, before the tap's work runs. */
-      ".cx-tile:active,.cx-tile.cx-pressed{transform:scale(.97);transition-duration:100ms}" +
-      ".cx-stage-close:active,.cx-stage-close.cx-pressed{transform:scale(.96);transition:transform 100ms ease-out}" +
+      ".cx-tile:active,.cx-tile.cx-pressed{transform:scale(.975);transition-duration:160ms}" +
+      ".cx-stage-close:active,.cx-stage-close.cx-pressed{transform:scale(.97);transition:transform 160ms ease-out}" +
       ".cx-tile.is-open{" +
         "border-color:var(--rubric)!important;" +
         "border-bottom-left-radius:4px;border-bottom-right-radius:4px;" +
@@ -425,12 +425,17 @@
       if(moved) return;
       touchHandledAt=Date.now();
       if(ev.cancelable) ev.preventDefault();
-      try{ handler(ev); } finally { el.classList.remove("cx-pressed"); }
+      setTimeout(function(){
+        try{ if(el.isConnected) handler(ev); } finally { el.classList.remove("cx-pressed"); }
+      }, TAP_BEAT_MS);
     }, { passive: false });
 
     el.addEventListener("click", function(ev){
       if(Date.now() - touchHandledAt < 450) return;
-      handler(ev);
+      el.classList.add("cx-pressed");
+      setTimeout(function(){
+        try{ if(el.isConnected) handler(ev); } finally { el.classList.remove("cx-pressed"); }
+      }, TAP_BEAT_MS);
     });
   }
 
@@ -671,7 +676,14 @@
      Reduced motion gets a short crossfade, not a cut. A close that is
      already running ignores further taps, so it can't toggle twice; a
      close started mid-open begins from the height on screen. */
-  var STAGE_EASE="cubic-bezier(0.22, 1, 0.36, 1)";
+  /* Gentle curves: the open eases in softly and settles slowly; the close
+     starts unhurried and lands softly. (The earlier expo-out curve began at
+     full speed, which read as sharp.) Tunable in one place: */
+  var STAGE_EASE_OPEN="cubic-bezier(0.33, 0.06, 0.18, 1)";
+  var STAGE_EASE_CLOSE="cubic-bezier(0.45, 0.05, 0.25, 1)";
+  var STAGE_TIME={ fold:[620, 820], foldClose:520, slide:580, slideClose:440, fade:320, fadeClose:260 };
+  /* A short, deliberate beat between the press and the motion. */
+  var TAP_BEAT_MS=140;
   function stageMode(){
     if(isReducedMotion()) return "fade";
     return isCoarsePointer() ? "slide" : "fold";
@@ -696,22 +708,22 @@
     var frames, dur;
     if(mode==="fade"){
       frames=[{ opacity: 0 }, { opacity: 1 }];
-      dur=180;
+      dur=STAGE_TIME.fade;
     } else if(mode==="slide"){
       frames=[
         { opacity: 0, transform: "scale(0.985) translate3d(0,-10px,0)" },
         { opacity: 1, transform: "scale(1) translate3d(0,0,0)" }
       ];
-      dur=340;
+      dur=STAGE_TIME.slide;
     } else {
       stageEl.style.overflow="hidden";
       frames=[
         { height: "0px", opacity: 0, transform: "scale(0.985, 0.96) translate3d(0,-6px,0)" },
         { height: fullH + "px", opacity: 1, transform: "scale(1, 1) translate3d(0,0,0)" }
       ];
-      dur=Math.max(320, Math.min(460, Math.round(280 + fullH * 0.1)));
+      dur=Math.max(STAGE_TIME.fold[0], Math.min(STAGE_TIME.fold[1], Math.round(560 + fullH * 0.12)));
     }
-    var anim=stageEl.animate(frames, { duration: dur, easing: STAGE_EASE });
+    var anim=stageEl.animate(frames, { duration: dur, easing: STAGE_EASE_OPEN });
     anim.__cxDir="down";
     activeStageAnims.set(stageEl, anim);
     var done=function(){
@@ -742,23 +754,23 @@
     var frames, dur;
     if(mode==="fade"){
       frames=[{ opacity: 1 }, { opacity: 0 }];
-      dur=150;
+      dur=STAGE_TIME.fadeClose;
     } else if(mode==="slide"){
       frames=[
         { opacity: 1, transform: "scale(1) translate3d(0,0,0)" },
         { opacity: 0, transform: "scale(0.985) translate3d(0,-8px,0)" }
       ];
-      dur=220;
+      dur=STAGE_TIME.slideClose;
     } else {
       stageEl.style.overflow="hidden";
       frames=[
         { height: h + "px", opacity: 1, transform: "scale(1, 1) translate3d(0,0,0)" },
         { height: "0px", opacity: 0, transform: "scale(0.985, 0.96) translate3d(0,-5px,0)" }
       ];
-      dur=280;
+      dur=STAGE_TIME.foldClose;
     }
     var finished=false;
-    var anim=stageEl.animate(frames, { duration: dur, easing: STAGE_EASE, fill: "forwards" });
+    var anim=stageEl.animate(frames, { duration: dur, easing: STAGE_EASE_CLOSE, fill: "forwards" });
     anim.__cxDir="up";
     activeStageAnims.set(stageEl, anim);
     anim.onfinish=function(){

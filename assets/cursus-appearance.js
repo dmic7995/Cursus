@@ -1387,6 +1387,33 @@
       if (ev.key === "Escape") closeTopPop();
     });
 
+    /* Glide the page to a module instead of jumping: ease-in-out over
+       0.5-0.9 s, restarted from wherever it is if a new target arrives, and
+       dropped at once if the reader scrolls or touches the page. */
+    var glide = null;
+    function stopGlide() { if (glide) { cancelAnimationFrame(glide.raf); glide = null; } }
+    ["wheel", "touchstart", "keydown"].forEach(function (t) {
+      window.addEventListener(t, stopGlide, { passive: true });
+    });
+    function gentleScrollTo(target) {
+      stopGlide();
+      var from = window.scrollY || window.pageYOffset || 0;
+      var dist = target - from;
+      if (Math.abs(dist) < 2) return;
+      if (cxReducedMotion()) { window.scrollTo(0, target); return; }
+      var dur = Math.max(500, Math.min(900, 420 + Math.abs(dist) * 0.25));
+      var t0 = performance.now();
+      var g = glide = { raf: 0 };
+      var step = function (now) {
+        if (glide !== g) return;
+        var t = Math.min(1, (now - t0) / dur);
+        var e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        window.scrollTo(0, Math.round(from + dist * e));
+        if (t < 1) g.raf = requestAnimationFrame(step); else glide = null;
+      };
+      g.raf = requestAnimationFrame(step);
+    }
+
     window.addEventListener("message", function (ev) {
       var m = ev && ev.data;
       if (!m || m.__cursus !== 1) return;
@@ -1399,7 +1426,7 @@
         var f = activeTrackerFrame();
         var fTop = f ? (f.getBoundingClientRect().top + window.scrollY) : 0;
         var target = Math.max(0, Math.round(fTop + m.y - 24));
-        window.scrollTo({ top: target, behavior: (cxReducedMotion() || coarseDevice) ? "auto" : "smooth" });
+        gentleScrollTo(target);
       }
     });
   }
