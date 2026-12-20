@@ -106,6 +106,12 @@ def pages(root, with_progress=True):
             assert "</script" not in fab.lower()
             for pid in out:
                 out[pid] = inject(out[pid], fab, "cursus-fab-nav")
+        sys_path = os.path.join(root, "assets/cursus-system.js")
+        if os.path.isfile(sys_path):
+            sysc = read(root, "assets/cursus-system.js")
+            assert "</script" not in sysc.lower()
+            for pid in out:
+                out[pid] = inject(out[pid], sysc, "cursus-system")
         mfx_path = os.path.join(root, "assets/cursus-motion-fx.js")
         if os.path.isfile(mfx_path):
             mfx = read(root, "assets/cursus-motion-fx.js")

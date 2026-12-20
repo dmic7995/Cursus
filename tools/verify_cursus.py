@@ -87,6 +87,27 @@ def main(root, against=None):
             if marker not in ui:
                 fail("cursus-progress-ui.js lost a module fix (%s): %r missing" % (why, marker))
 
+    # Folia graph: ids unique, every link and prerequisite points at a real entry
+    fg = os.path.join(root, "data", "folio")
+    if os.path.isdir(fg):
+        try:
+            ents = []
+            for rel in ("data/folio/entries/part-01.json", "data/folio/entries/part-02.json"):
+                ents += json.loads(L.read(root, rel))
+            g2 = json.loads(L.read(root, "data/folio/graph-02.json"))
+            ents += g2.get("entries", [])
+            ids = [e["id"] for e in ents]
+            if len(ids) != len(set(ids)):
+                fail("data/folio: duplicate entry ids")
+            idset = set(ids)
+            bad = [l.get("id") for l in g2.get("links", [])
+                   if l["from"]["id"] not in idset or l["to"]["id"] not in idset]
+            if bad:
+                fail("data/folio: %d links point at unknown entries, e.g. %s" % (len(bad), bad[:3]))
+            print("folia graph: %d entries, %d links" % (len(ids), len(g2.get("links", []))))
+        except (OSError, ValueError, KeyError) as e:
+            fail("data/folio unreadable: %s" % e)
+
     if not missing:
         built = L.single_file(root)
         have = L.read(root, BACKUP) if os.path.isfile(os.path.join(root, BACKUP)) else None

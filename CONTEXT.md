@@ -15,6 +15,7 @@ assets/transitions.js              #cx-veil shell/room fade transitions, iframe 
 assets/cursus-appearance.js        Pre-1955 palettes, typography, Liquid Glass housing, pointer illumination (--lg-x/--lg-y), full-bleed art slideshow
 assets/cursus-progress-ui.js       Big-tile section cards (.cx-nat-sec), horizontal sub-tile rails (.cx-rail/.cx-tile), open reading stage (.cx-stage), Undo toast
 assets/cursus-motion-fx.js         Hardware-calibrated motion engine: GPU clip-path stage fold, touch swipe Prev/Next & pull-to-close, scroll rubric/parallax, folio fan-in
+assets/cursus-system.js            Presentation-only refinement layer for every page (Latin glyphs, full-width facing reading stage, serif reading prose, label style, rail-arrow gutter); see DESIGN.md §6
 assets/cursus-constellation.js     Lazy-loaded 60-120fps 3D Treatise Constellation & Citation Point-Cloud modal reading live DOM progress
 assets/fab-nav.js                  Bottom-right floating navigation dock and section switcher
 assets/hairline-cursus.js          Ecclesiastical hairline rules and typographic framing for Logica & Natural Philosophy
@@ -27,6 +28,7 @@ pages/logic/field-life.html        Logica "Field life" view markup (<div id="lif
 pages/natural.html                 Philosophia Naturalis tracker: markup, CSS, JS
 pages/cosmos.html                  Cosmos Model (three.js scene)
 pages/ships.html                   Ship Preview (fleet & station 3D)
+pages/folio.html                   Folia: bookcase, lectern (Hugon verso | analogy recto) and desk for gathering slips into folios. Graph from data/folio/; analogy and library text read from the trackers' own data via placeholders (never copied)
 data/logica/content/_index.json    Logica content object: small tables (SRC, G, CATS, N, PQ, PQA, PARTS, TRI, LIFE, TE, QG, VG) + placeholders for U, HT, BANK
 data/logica/content/U/part-NN.json Units (articles): id, part, title, en, pages, entries[] (t, s, h, p, la, lav, lacj, q, vg), ...
 data/logica/content/HT/_index.json Hugon's text: front, fd, index, id, src + placeholder for segs
@@ -40,6 +42,9 @@ data/natural/study-guide.json      Study guide tab (SG)
 data/natural/lake.json             Lake tab (LAKE)
 data/natural/recovery.json         Recovery tab (REC)
 data/natural/lib.json              Natural Philosophy library references {e, done}
+data/folio/graph-01.json           Folia tracts and rooms; entries in data/folio/entries/part-NN.json
+data/folio/graph-02.json           Folia links (typed cross-references between Logica and Natural Philosophy)
+data/folio/analogia-index.json     Folia analogy index: per entry petroleum concept, source, library docs, Lake chapters, EOR terms
 data/cosmos/all-study-guides.json  Cosmos study guides: minor, major, cosmology, psychology
 data/cosmos/study-guide-q.json     Cosmos question index (STUDY_GUIDE_Q)
 data/progress/_meta.json           When the snapshot was taken, from which account records (versions, dates)
