@@ -22,7 +22,7 @@ Canonical visual, interaction, accessibility, and technical-illustration specifi
 | `--gilt` | `#866a2a` | `#d4ae5a` | Secondary highlight, scholarly quotation rules |
 | `--rev2` | `#2b633c` | `#6eb884` | "Reviewed" progress state (distinct from "Done in Class") |
 
-*Custom Pre-1955 Palettes:* `assets/cursus-appearance.js` (6 curated pre-1955 palettes) and `assets/aesthetics-selector.css` / `.js` (33 WCAG-AA-verified pre-1955 vestments and religious-order palettes) map onto these semantic tokens without mutating Cursus's native `data-theme` attribute.
+*Custom Pre-1955 Palettes:* `assets/cursus-appearance.js` holds the 6 curated pre-1955 palettes (Lethielleux, Ditchling, Beeswax, Albus, Viridis, Dominican), each with light and dark values mapped onto these semantic tokens without mutating Cursus's native `data-theme` attribute. (The former `assets/aesthetics-selector.*` files were removed in commit 2874fa2.)
 
 ### Typography Scale
 * **Display (`--fraktur`):** `"UnifrakturMaguntia", "EB Garamond", Georgia, serif` — masthead `h1` only.
@@ -74,3 +74,19 @@ Implemented globally via **`assets/cursus-appearance.js`** (`data-glass="on" | "
 * **Shading & Depth:** Solid paper-filled isometric geometry painted back-to-front in four-tone shading (`lo` base, `mid` structure, `hi` subject, `lit` single focal element) with zero floating leader lines.
 * **Framing:** Every plate sits inside an instrument card (`Fig n` top-left, short title top-right, interaction hint bottom-left, live numeric/state readout bottom-right).
 * **Dual Theme & Budget:** Every standalone plate supports both **Mensura** (light parchment/crimson/gilt) and **Nocturne** (deep sanctuary navy/ivory/azure/gold), stays under **400 KB** (`< 500 KB` repo ceiling), degrades cleanly under `prefers-reduced-motion`, and loads on demand without inflating `Hugon_s_Cursus_Tracker.html`.
+
+---
+
+## 6. Shared Refinement Layer (`assets/cursus-system.js`)
+
+A presentation-only layer injected by the loader into every page after the page and module styles. It never changes markup, ids, data attributes, storage keys or behaviour, so the art, Liquid Glass housing, motion and modular sections are untouched. Its rules:
+
+1. **Latin glyphs:** `[lang="la"]` text switches off EB Garamond's Latin `locl` substitutions (which set *u* as *v*, e.g. "Vocabvli fortvna").
+2. **Open reading stage:** the entry uses the full stage width as two balanced facing columns (Hugon | analogy), each block capped near 70ch. The earlier 66ch cap applied to both columns together and left half the stage empty.
+3. **Reading prose:** inside an open entry, prose is set in `--serif` in both trackers; `--sans` stays for controls, counts and citations.
+4. **Labels:** section labels inside open entries are serif small caps in sentence case (no tracked uppercase); each label keeps its own colour.
+5. **Rail arrows** sit in their own gutter on wide fine-pointer screens instead of covering tiles.
+6. **Section header:** the progress fraction stays on the title row; on phones an open entry's status controls sit under its title.
+7. **Figure–ground:** while a module is open, the other tiles in its section step back to 62% opacity (full on hover or focus; no transition under reduced motion).
+
+The shared `spring()` in `cursus-motion-fx.js` integrates in fixed 1/120 s steps (identical on 60 Hz and 120 Hz displays) and defaults to critical damping, `d = 2·√k`; callers that pass their own damping keep it.

@@ -1,0 +1,110 @@
+/* =====================================================================
+   cursus-system.js — shared refinement layer (enhancement only)
+
+   Adds one <style id="cursus-system"> on top of every page. It changes
+   presentation only: no markup, ids, data attributes, storage keys or
+   behaviour are touched, so the art, Liquid Glass housing, motion and
+   modular sections keep working exactly as before. Delete this file and
+   its loader line to return to the previous look.
+
+   What it refines (see DESIGN.md §6):
+   1. Latin text: switch off EB Garamond's Latin "locl" glyphs, which turned
+      u into v in Logica titles ("Vocabvli fortvna").
+   2. Open reading stage: the entry uses the full stage width as two
+      balanced facing columns, each capped at a comfortable measure
+      (the old 66ch cap was applied to both columns together).
+   3. Reading prose inside an open Natural Philosophy entry is set in the
+      reading serif, as in Logica.
+   4. Labels inside open entries (both trackers) share one style: serif
+      small caps in sentence case, no tracked uppercase.
+   5. Rail arrows sit in their own gutter instead of on top of the tiles.
+   6. Section header: the progress fraction never wraps onto its own line;
+      on phones an open entry's status controls sit under its title.
+   7. While a module is open, the other tiles of its section step back.
+   ===================================================================== */
+(function () {
+  "use strict";
+  if (window.__CURSUS_SYSTEM__) return;
+  window.__CURSUS_SYSTEM__ = true;
+
+  var CSS = [
+    /* 1. Latin: keep classical u (no u→v substitution) */
+    '[lang="la"],[lang="la"] *{font-feature-settings:"locl" 0}',
+
+    /* 2. Open stage: full-width facing columns, each at a reading measure */
+    ':root .cx-stage .entry.open,:root .cx-stage .k-entry.open{max-width:min(100%,148ch)}',
+    ':root .cx-stage .entry.open .ec:first-child{max-width:none}',
+    ':root .cx-stage .entry.open .ec,:root .cx-stage .k-entry.open .k-ecol{min-width:0}',
+    ':root .cx-stage .entry.open .ec > *,:root .cx-stage .k-entry.open .k-ecol > *{max-width:70ch}',
+    '@media (min-width:1080px){' +
+      ':root .cx-stage .entry.open .ecols,:root .cx-stage .k-entry.open .k-ecols{' +
+        'grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(24px,3vw,44px)}' +
+      ':root .cx-stage .entry.open .ec:last-child{padding-left:clamp(20px,2.4vw,36px)}' +
+      ':root .cx-stage .k-entry.open .k-ecol-analog{padding-left:clamp(20px,2.4vw,36px)}' +
+      ':root .cx-stage .k-entry.open .k-ecol-hugon{max-width:none}' +
+    '}',
+
+    /* 3. Natural Philosophy: reading prose in the reading serif */
+    ':root .cx-stage .entry.open .ebody p,:root .cx-stage .entry.open .ebody li{' +
+      'font-family:var(--serif);font-size:1.04rem;line-height:1.62}',
+    ':root .cx-stage .entry.open .ebody blockquote.pe{' +
+      'font-family:var(--serif);font-size:1.02rem;line-height:1.55}',
+    ':root .cx-stage .entry.open .ebody .cite{font-family:var(--sans)}',
+
+    /* 4. One label style inside open entries (keeps each label's colour) */
+    ':root .cx-stage .entry.open .ebody h4,:root .cx-stage .entry.open .ebody h5,' +
+    ':root .cx-stage .k-entry.open .lbl,:root .cx-stage .k-entry.open h4{' +
+      'font-family:var(--serif)!important;font-variant-caps:small-caps;text-transform:none!important;' +
+      'font-weight:500!important;letter-spacing:.045em!important;font-size:.95rem!important;line-height:1.3}',
+    ':root .cx-stage .entry.open .ebody h4,:root .cx-stage .k-entry.open h4{color:var(--mute)}',
+
+    /* 5. Rail arrows in their own gutter (only where they are shown) */
+    '@media (hover:hover) and (pointer:fine) and (min-width:700px){' +
+      '.cx-rail-wrap.has-overflow{padding-left:38px!important;padding-right:38px!important}' +
+      '.cx-rail-wrap.has-overflow .cx-rail-nav.prev{left:4px}' +
+      '.cx-rail-wrap.has-overflow .cx-rail-nav.next{right:4px}' +
+    '}',
+
+    /* 6. Section header: fraction stays on the title row */
+    '.cx-nat-htop{flex-wrap:nowrap!important;align-items:baseline}',
+    '.cx-nat-htop .cx-nat-title{min-width:0;flex:1 1 auto}',
+    '.cx-nat-hright{white-space:nowrap}',
+
+    /* 6b. Phone: an open entry's status controls go under its title */
+    '@media (max-width:600px){' +
+      ':root .cx-stage .entry.open .ehead{grid-template-columns:1fr}' +
+      ':root .cx-stage .entry.open .ehead .ctl{width:100%;grid-template-columns:1fr 1fr;align-items:center}' +
+    '}',
+
+    /* 7. Figure–ground inside an open section */
+    '.cx-nat-sec.has-open .cx-tile:not(.is-open){opacity:.62;transition:opacity 240ms cubic-bezier(.22,1,.36,1)}',
+    '@media (hover:hover){.cx-nat-sec.has-open .cx-tile:not(.is-open):hover{opacity:1}}',
+    '.cx-nat-sec.has-open .cx-tile:not(.is-open):focus-visible{opacity:1}',
+
+    /* Reduced motion: no fades on the step-back */
+    ':root[data-motion="reduced"] .cx-nat-sec.has-open .cx-tile{transition:none}',
+    '@media (prefers-reduced-motion:reduce){.cx-nat-sec.has-open .cx-tile{transition:none}}'
+  ].join("\n");
+
+  function place() {
+    var el = document.getElementById("cursus-system-css");
+    if (!el) {
+      el = document.createElement("style");
+      el.id = "cursus-system-css";
+      el.textContent = CSS;
+    }
+    /* keep it last so it refines the page's own and the modules' styles */
+    var host = document.body || document.head || document.documentElement;
+    if (el.parentNode !== host || el !== host.lastElementChild) host.appendChild(el);
+  }
+
+  place();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", place, { once: true });
+  }
+  window.addEventListener("load", function () {
+    place();
+    /* modules that inject their styles late get one more chance to be refined */
+    setTimeout(place, 600);
+  }, { once: true });
+})();

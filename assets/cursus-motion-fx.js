@@ -479,19 +479,26 @@
      ========================================================================= */
   function spring(opts) {
     var from = opts.from || 0, to = opts.to || 0, v = opts.velocity || 0;
-    var k = opts.stiffness || 220, d = opts.damping || 26;
+    /* Default is critically damped (d = 2*sqrt(k)); callers that pass their own
+       damping keep it. Integrated in fixed 1/120 s steps so the motion is the
+       same on 60 Hz and 120 Hz (ProMotion) displays. */
+    var k = opts.stiffness || 220, d = opts.damping || 2 * Math.sqrt(k);
     var onUpdate = opts.onUpdate || function () {};
     var onDone = opts.onDone || function () {};
     if (reducedMotion()) { onUpdate(to); onDone(); return { cancel: function () {} }; }
 
-    var x = from, raf = 0, last = performance.now(), alive = true;
+    var STEP = 1 / 120;
+    var x = from, raf = 0, last = performance.now(), acc = 0, alive = true;
     function tick(now) {
       if (!alive || document.hidden) { alive = false; onUpdate(to); onDone(); return; }
-      var dt = Math.min(0.032, Math.max(0.001, (now - last) / 1000));
+      acc += Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
-      var f = -k * (x - to) - d * v;
-      v += f * dt;
-      x += v * dt;
+      while (acc >= STEP) {
+        var f = -k * (x - to) - d * v;
+        v += f * STEP;
+        x += v * STEP;
+        acc -= STEP;
+      }
       if (Math.abs(x - to) < 0.5 && Math.abs(v) < 2) {
         onUpdate(to); alive = false; onDone(); return;
       }

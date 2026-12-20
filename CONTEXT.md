@@ -15,6 +15,7 @@ assets/transitions.js              #cx-veil shell/room fade transitions, iframe 
 assets/cursus-appearance.js        Pre-1955 palettes, typography, Liquid Glass housing, pointer illumination (--lg-x/--lg-y), full-bleed art slideshow
 assets/cursus-progress-ui.js       Big-tile section cards (.cx-nat-sec), horizontal sub-tile rails (.cx-rail/.cx-tile), open reading stage (.cx-stage), Undo toast
 assets/cursus-motion-fx.js         Hardware-calibrated motion engine: GPU clip-path stage fold, touch swipe Prev/Next & pull-to-close, scroll rubric/parallax, folio fan-in
+assets/cursus-system.js            Presentation-only refinement layer for every page (Latin glyphs, full-width facing reading stage, serif reading prose, label style, rail-arrow gutter); see DESIGN.md §6
 assets/cursus-constellation.js     Lazy-loaded 60-120fps 3D Treatise Constellation & Citation Point-Cloud modal reading live DOM progress
 assets/fab-nav.js                  Bottom-right floating navigation dock and section switcher
 assets/hairline-cursus.js          Ecclesiastical hairline rules and typographic framing for Logica & Natural Philosophy
