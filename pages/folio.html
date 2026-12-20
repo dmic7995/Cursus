@@ -3580,6 +3580,7 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       const rightTracts = tracts.filter(t => t.treatise === "C" || (t.id || "").startsWith("C"));
       this._drawerMeta = new Map();
       this._cabinetCrest = iso(W / 2, D + 2, H + 10);
+      this._cabinetRightTop = iso(W + 22, D, H + 2);
 
       const drawerSpecs = [];
       const collectBank = (list, bank, x0, x1) => {
@@ -3663,8 +3664,8 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       const addSameBank = (pts, side) => {
         if (!pts.length) return;
         const outerX = side === "L"
-          ? Math.min(...pts.map(p => p[0])) - 28
-          : Math.max(...pts.map(p => p[0])) + 28;
+          ? Math.min(...pts.map(p => p[0])) - 68
+          : Math.max(...pts.map(p => p[0])) + 68;
         for (let i = 1; i < pts.length; i++) {
           const prev = pts[i - 1], curr = pts[i];
           const cy = (prev[1] + curr[1]) / 2;
@@ -3681,7 +3682,10 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
           const crest = this._cabinetCrest;
           segments.push(`Q ${((lastL[0] + crest[0]) / 2).toFixed(1)} ${(Math.min(lastL[1], crest[1]) - 14).toFixed(1)} ${crest[0].toFixed(1)} ${crest[1].toFixed(1)}`);
           const firstR = rightPts[0];
-          segments.push(`Q ${((crest[0] + firstR[0]) / 2).toFixed(1)} ${(Math.min(crest[1], firstR[1]) - 14).toFixed(1)} ${firstR[0].toFixed(1)} ${firstR[1].toFixed(1)}`);
+          const rTop = this._cabinetRightTop || [Math.max(crest[0], firstR[0]) + 42, crest[1]];
+          const outerRX = Math.max(rTop[0], firstR[0]) + 48;
+          segments.push(`Q ${((crest[0] + rTop[0]) / 2).toFixed(1)} ${(Math.min(crest[1], rTop[1]) - 10).toFixed(1)} ${rTop[0].toFixed(1)} ${rTop[1].toFixed(1)}`);
+          segments.push(`Q ${outerRX.toFixed(1)} ${((rTop[1] + firstR[1]) / 2).toFixed(1)} ${firstR[0].toFixed(1)} ${firstR[1].toFixed(1)}`);
         }
       }
       if (rightPts.length) {
