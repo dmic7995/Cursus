@@ -66,6 +66,21 @@
   --book-r: 14px;
   --card-r: 12px;
   --hdr-h: 3.4rem;
+  --hair: 1px;
+  --shadow-blur: 24px;
+  --fit-w: 78rem;
+  --fit-h: 42rem;
+  --scene-h: calc(100dvh - var(--hdr-h));
+  --spread-w: 78rem;
+  --page-w: 38.5rem;
+  --page-h: 36rem;
+  --tray-h: 112px;
+  --book-font: 17px;
+  --type-scale: 1.0625;
+  --shelf-cols: 12;
+  --shelf-rows: 3;
+  --desk-cols: 4;
+  --card-w: 17.5rem;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -75,19 +90,20 @@ html {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--serif);
+  font-size: clamp(16px, calc(13.5px + 0.36vw), 21.5px);
   -webkit-font-smoothing: antialiased;
 }
 
 body {
   margin: 0;
-  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--serif);
-  font-size: 1.05rem;
+  font-size: 1rem;
   line-height: 1.62;
   overflow-x: hidden;
-  padding-bottom: 5.5rem;
+  padding-bottom: 0;
 }
 
 button, input, select { font: inherit; color: inherit; }
@@ -322,13 +338,23 @@ button { cursor: pointer; touch-action: manipulation; }
 }
 .scene {
   position: relative;
-  min-height: calc(100vh - var(--hdr-h));
-  padding: clamp(1rem, 2.4vw, 2rem) clamp(0.85rem, 3vw, 2.8rem) calc(6.5rem + env(safe-area-inset-bottom, 0px));
+  height: var(--scene-h, calc(100dvh - var(--hdr-h)));
+  min-height: var(--scene-h, calc(100dvh - var(--hdr-h)));
+  padding: clamp(0.7rem, 1.6vh, 1.35rem) clamp(0.85rem, 3vw, 2.8rem) calc(5.2rem + env(safe-area-inset-bottom, 0px));
   scroll-margin-top: var(--hdr-h);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  justify-items: center;
+  overflow: hidden;
+}
+.scene-bibliotheca {
+  grid-template-rows: auto 1fr;
 }
 .scene-head {
-  max-width: 78rem;
-  margin: 0 auto 1.15rem;
+  max-width: var(--fit-w, 78rem);
+  width: 100%;
+  margin: 0 auto 0.65rem;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -362,14 +388,37 @@ button { cursor: pointer; touch-action: manipulation; }
 }
 
 .bookcase-frame {
-  max-width: 78rem;
+  max-width: var(--fit-w, 78rem);
+  width: 100%;
+  height: 100%;
+  max-height: var(--fit-h, 44rem);
   margin: 0 auto;
   border-radius: var(--book-r);
   border: 2px solid color-mix(in srgb, var(--ink) 24%, var(--gilt));
   background: color-mix(in srgb, var(--tint) 70%, var(--bg));
-  box-shadow: var(--shadow-soft);
+  box-shadow: 0 2px var(--shadow-blur, 24px) color-mix(in srgb, var(--ink) 12%, transparent);
   overflow: hidden;
   position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.bookcase-frame.is-ultrawide-case .bookcase-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 1.4rem;
+  align-items: start;
+}
+.bookcase-frame.is-ultrawide-case .bookcase-body::after {
+  content: "";
+  position: absolute;
+  top: 1.35rem;
+  bottom: 1.2rem;
+  left: 50%;
+  width: 12px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 24%, var(--gilt)), color-mix(in srgb, var(--gilt) 40%, var(--panel)) 50%, color-mix(in srgb, var(--ink) 28%, var(--gilt)));
+  pointer-events: none;
+  z-index: 2;
 }
 
 /* Oak cornice & uprights */
@@ -386,9 +435,16 @@ button { cursor: pointer; touch-action: manipulation; }
 }
 
 .bookcase-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  mask-image: linear-gradient(to bottom, black calc(100% - 2rem), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 2rem), transparent 100%);
   display: flex;
   flex-direction: column;
-  padding: 0 0.85rem 1.1rem;
+  padding: 0 0.85rem 1.8rem;
   border-left: 10px solid color-mix(in srgb, var(--ink) 26%, var(--gilt));
   border-right: 10px solid color-mix(in srgb, var(--ink) 26%, var(--gilt));
   background:
@@ -467,7 +523,7 @@ button { cursor: pointer; touch-action: manipulation; }
   display: flex;
   align-items: flex-end;
   gap: 0.42rem;
-  min-height: 13.4rem;
+  min-height: calc(11rem * var(--type-scale, 1) * 1.18);
   padding: 0.7rem 0.4rem 0;
   overflow-x: auto;
   overflow-y: visible;
@@ -718,45 +774,62 @@ button { cursor: pointer; touch-action: manipulation; }
 }
 
 .lectern-wrap {
-  max-width: 78rem;
+  max-width: var(--fit-w, 78rem);
+  width: 100%;
   margin: 0 auto;
   position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
 .book-spread {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  min-height: 36rem;
+  grid-template-columns: 1fr var(--spine-w, 16px) 1fr;
+  width: var(--spread-w, 78rem);
+  height: var(--page-h, 36rem);
+  font-size: var(--book-font, 17px);
   border-radius: var(--book-r);
-  border: 1px solid color-mix(in srgb, var(--line) 95%, transparent);
+  border: var(--hair, 1px) solid color-mix(in srgb, var(--line) 95%, transparent);
   background: var(--lg-surface-read, color-mix(in srgb, var(--panel) 94%, transparent));
-  box-shadow: var(--shadow-soft);
+  box-shadow: 0 2px var(--shadow-blur, 24px) color-mix(in srgb, var(--ink) 12%, transparent);
   overflow: visible;
-  perspective: 1600px;
+  perspective: calc(var(--page-w, 38rem) * 4);
   touch-action: pan-y;
 }
+.book-spread.is-single-page {
+  grid-template-columns: 1fr;
+  box-shadow: 6px 0 0 -1px var(--tint), 7px 0 0 0 var(--line), 0 2px var(--shadow-blur, 24px) color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.book-spread.is-single-page::after { display: none; }
+.book-spread.is-single-page .page-leaf.is-hidden-leaf { display: none; }
+.book-spread.is-single-page .page-leaf { border-right: 0; border-radius: var(--book-r); padding: 7% 7% 9% 8%; }
+.book-spread.is-single-page .page-turn-leaf { width: 100%; height: 100%; left: 0; right: 0; top: 0; bottom: 0; }
 
 /* Center gutter shadow */
 .book-spread::after {
   content: "";
   position: absolute;
   top: 0; bottom: 0; left: 50%;
-  width: 28px;
+  width: var(--spine-w, 16px);
   transform: translateX(-50%);
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ink) 11%, transparent) 50%, transparent);
   pointer-events: none;
   z-index: 3;
 }
+.book-spread:not(.is-single-page) .page-verso { grid-column: 1; }
+.book-spread:not(.is-single-page) .page-recto { grid-column: 3; }
 
 .page-leaf {
   position: relative;
-  padding: clamp(1.35rem, 2.6vw, 2.2rem) clamp(1.25rem, 2.8vw, 2.4rem);
+  padding: 7% 7% 9% 9%;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  max-height: 44rem;
+  height: 100%;
   overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
   transform-style: preserve-3d;
   transition: transform 240ms var(--ease-drawer), box-shadow 240ms ease;
@@ -796,8 +869,8 @@ button { cursor: pointer; touch-action: manipulation; }
   .page-turn-leaf.is-next { top: 50%; right: auto; left: 0; }
   .page-turn-leaf.is-prev { top: 0; left: 0; }
 }
-.page-verso { border-right: 1px solid color-mix(in srgb, var(--line) 75%, transparent); border-radius: var(--book-r) 0 0 var(--book-r); transform-origin: right center; }
-.page-recto { border-radius: 0 var(--book-r) var(--book-r) 0; overflow: hidden; transform-origin: left center; }
+.page-verso { border-right: var(--hair, 1px) solid color-mix(in srgb, var(--line) 75%, transparent); border-radius: var(--book-r) 0 0 var(--book-r); transform-origin: right center; }
+.page-recto { border-radius: 0 var(--book-r) var(--book-r) 0; overflow: hidden; transform-origin: left center; padding: 7% 9% 9% 7%; }
 .page-recto-scroll {
   position: relative;
   z-index: 2;
@@ -805,7 +878,12 @@ button { cursor: pointer; touch-action: manipulation; }
   flex-direction: column;
   height: 100%;
   overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
+}
+.cabinet-svg path, .cabinet-svg polygon, .cabinet-svg circle,
+.contour-ground path, .analogia-mark path, .analogia-mark circle {
+  vector-effect: non-scaling-stroke;
 }
 
 /* Structure-contour map SVG background on Recto */
@@ -828,13 +906,13 @@ button { cursor: pointer; touch-action: manipulation; }
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.5rem;
-  padding-bottom: 0.5rem;
-  margin-bottom: 0.85rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  gap: 0.5em;
+  padding-bottom: 0.45em;
+  margin-bottom: 0.8em;
+  border-bottom: var(--hair, 1px) solid color-mix(in srgb, var(--line) 70%, transparent);
   font-family: var(--serif);
   font-variant-caps: small-caps;
-  font-size: 0.86rem;
+  font-size: 0.82em;
   letter-spacing: 0.04em;
   color: var(--mute);
 }
@@ -848,42 +926,42 @@ button { cursor: pointer; touch-action: manipulation; }
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
-  padding: 0.14rem 0.62rem;
+  padding: 0.14em 0.62em;
   border-radius: 999px;
   font-family: var(--serif);
   font-variant-caps: small-caps;
-  font-size: 0.82rem;
+  font-size: 0.78em;
   letter-spacing: 0.04em;
-  margin-bottom: 0.5rem;
-  border: 1px solid var(--line);
+  margin-bottom: 0.48em;
+  border: var(--hair, 1px) solid var(--line);
 }
 .treatise-pill.is-L { background: var(--water-bg); color: var(--water); border-color: color-mix(in srgb, var(--water) 35%, transparent); }
 .treatise-pill.is-C { background: var(--gilt-bg); color: var(--ink); border-color: color-mix(in srgb, var(--gilt) 45%, transparent); }
 
 .slip-title {
-  margin: 0 0 0.22rem;
+  margin: 0 0 0.22em;
   font-family: var(--serif);
   font-variant-caps: small-caps;
-  font-size: clamp(1.25rem, 1.9vw, 1.55rem);
-  line-height: 1.25;
+  font-size: 1.38em;
+  line-height: 1.22;
   color: var(--ink);
   font-weight: 600;
 }
 .slip-ref {
-  margin: 0 0 0.9rem;
-  font-size: 0.88rem;
+  margin: 0 0 0.85em;
+  font-size: 0.84em;
   color: var(--rubric);
 }
 
 .slip-summary {
-  margin: 0 0 0.95rem;
-  font-size: 1.05rem;
-  line-height: 1.65;
+  margin: 0 0 0.9em;
+  font-size: 1em;
+  line-height: 1.6;
   color: var(--ink);
 }
 .slip-summary::first-letter {
   float: left;
-  font-size: 3.1rem;
+  font-size: 2.95em;
   line-height: 0.82;
   padding-right: 0.14em;
   padding-top: 0.06em;
@@ -892,21 +970,24 @@ button { cursor: pointer; touch-action: manipulation; }
 }
 
 .latin-quote {
-  margin: 0.4rem 0 0.65rem;
-  padding-left: 0.85rem;
+  margin: 0.4em 0 0.65em;
+  padding-left: 0.85em;
   border-left: 2px solid color-mix(in srgb, var(--line) 90%, transparent);
   font-style: italic;
-  font-size: 0.95rem;
+  font-size: 0.92em;
+  line-height: 1.58;
   color: var(--mute);
 }
 .latin-trans {
-  margin: 0 0 0.7rem;
-  font-size: 0.94rem;
+  margin: 0 0 0.7em;
+  font-size: 0.92em;
+  line-height: 1.6;
   color: var(--ink);
 }
 .slip-ex {
-  margin: 0 0 0.8rem;
-  font-size: 0.93rem;
+  margin: 0 0 0.8em;
+  font-size: 0.9em;
+  line-height: 1.6;
   color: var(--mute);
 }
 
@@ -1137,8 +1218,9 @@ button { cursor: pointer; touch-action: manipulation; }
   z-index: 6;
 }
 .thumb-tab {
-  flex: 1 1 0;
-  min-height: 16px;
+  flex: 0 0 auto;
+  height: var(--thumb-tab-h, 28px);
+  min-height: 22px;
   max-height: 44px;
   width: 1.65rem;
   border-radius: 0 6px 6px 0;
@@ -1178,8 +1260,10 @@ button { cursor: pointer; touch-action: manipulation; }
 
 /* Tray Strip (2-line titles, ~30% closure peek, prerequisite arcs, thread) */
 .tray-wrap {
-  max-width: 78rem;
-  margin: 1.15rem auto 0;
+  max-width: var(--fit-w, 78rem);
+  width: 100%;
+  min-height: var(--tray-h, 96px);
+  margin: 0.65rem auto 0;
   position: relative;
 }
 .tray-head {
@@ -1204,7 +1288,7 @@ button { cursor: pointer; touch-action: manipulation; }
   scrollbar-width: thin;
 }
 .tray-slip {
-  flex: 0 0 12.2rem;
+  flex: 0 0 clamp(9rem, 12vw, 15rem);
   scroll-snap-align: start;
   display: flex;
   flex-direction: column;
@@ -1311,19 +1395,28 @@ button { cursor: pointer; touch-action: manipulation; }
 }
 
 .desk-palette {
-  max-width: 78rem;
-  margin: 0 auto 1rem;
+  max-width: var(--fit-w, 78rem);
+  width: 100%;
+  margin: 0 auto 0.65rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.45rem;
 }
-
+.scene-compositio {
+  grid-template-rows: auto auto 1fr auto;
+}
 .desk-stage {
-  max-width: 78rem;
+  max-width: var(--fit-w, 78rem);
+  width: 100%;
+  height: 100%;
+  max-height: calc(var(--fit-h, 42rem) - var(--tray-h, 112px) - 3.2rem);
   margin: 0 auto;
   position: relative;
-  min-height: 28rem;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 .desk-threads-svg {
   position: absolute;
@@ -1338,7 +1431,7 @@ button { cursor: pointer; touch-action: manipulation; }
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--card-w, 17.5rem), 1fr));
   gap: 0.9rem;
 }
 .desk-grid.is-split {
@@ -1347,17 +1440,19 @@ button { cursor: pointer; touch-action: manipulation; }
   align-items: start;
 }
 .desk-col {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--card-w, 17.5rem), 1fr));
   gap: 0.9rem;
+  align-content: start;
 }
 .desk-col-head {
+  grid-column: 1 / -1;
   font-family: var(--serif);
   font-style: italic;
   font-size: 0.95rem;
   color: var(--mute);
   padding-bottom: 0.35rem;
-  border-bottom: 1px solid var(--line);
+  border-bottom: var(--hair, 1px) solid var(--line);
 }
 .desk-palette .glass-btn.is-active {
   border-color: var(--rubric);
@@ -1403,23 +1498,23 @@ button { cursor: pointer; touch-action: manipulation; }
 .rota-wrap {
   position: relative;
   width: 100%;
-  min-height: 30rem;
+  height: 100%;
+  min-height: 18rem;
   border-radius: var(--book-r);
-  border: 1px solid var(--line);
+  border: var(--hair, 1px) solid var(--line);
   background: var(--panel);
-  box-shadow: var(--shadow-soft);
+  box-shadow: 0 2px var(--shadow-blur, 24px) color-mix(in srgb, var(--ink) 12%, transparent);
   overflow: hidden;
 }
 .rota-wrap[hidden] { display: none; }
-.rota-svg { width: 100%; height: 30rem; display: block; }
+.rota-svg { width: 100%; height: 100%; display: block; }
 
 /* ─── Floating Bottom Glass Dock ─── */
-html.in-cursus .scene { padding-bottom: calc(10.5rem + env(safe-area-inset-bottom, 0px)); }
-html.in-cursus .tray-wrap { margin-bottom: 4.75rem; }
+html.in-cursus .scene { padding-bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px)); }
+html.in-cursus .tray-wrap { margin-bottom: 0; }
 @media (max-width: 820px) {
   html.in-cursus .glass-dock { bottom: calc(env(safe-area-inset-bottom, 0px) + 5.9rem); }
-  html.in-cursus .scene { padding-bottom: calc(12rem + env(safe-area-inset-bottom, 0px)); }
-  html.in-cursus .tray-wrap { margin-bottom: 0; }
+  html.in-cursus .scene { padding-bottom: calc(11.5rem + env(safe-area-inset-bottom, 0px)); }
 }
 .glass-dock {
   position: fixed;
@@ -2189,6 +2284,151 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
     return `<svg class="contour-ground" viewBox="0 0 400 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${curves.join("")}</svg>`;
   }
 
+  const Fit = {
+    state: {},
+    _twoPage: null,
+    _lastVars: {},
+    _raf: 0,
+    _settleTimer: 0,
+    _listeners: [],
+
+    onSettle(fn) {
+      if (typeof fn === "function") this._listeners.push(fn);
+    },
+
+    measure() {
+      const vv = window.visualViewport;
+      const vw = Math.round(vv ? vv.width : window.innerWidth);
+      const vh = Math.round(vv ? vv.height : window.innerHeight);
+      const hdrEl = document.querySelector(".running-head");
+      const dockEl = document.querySelector(".glass-dock");
+      const railEl = document.querySelector(".scene-rail");
+      const inCursus = document.documentElement.classList.contains("in-cursus");
+
+      const hdr = hdrEl ? Math.round(hdrEl.getBoundingClientRect().height) : 54;
+      let dock = 64;
+      if (dockEl) {
+        const dr = dockEl.getBoundingClientRect();
+        dock = Math.round(dr.height + Math.max(10, vh - dr.bottom));
+      }
+      const shell = inCursus ? Math.max(dock, vw <= 820 ? 128 : 68) : dock;
+      const rail = (railEl && railEl.offsetWidth > 0) ? Math.round(railEl.getBoundingClientRect().width + 18) : 0;
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+
+      const clamp = (lo, v, hi) => Math.max(lo, Math.min(hi, v));
+      const gutter = Math.round(clamp(16, 0.032 * vw, 72));
+      const vGutter = Math.round(clamp(8, 0.014 * vh, 24));
+      const fitW = Math.max(280, vw - 2 * gutter - rail);
+      const fitH = Math.max(360, vh - hdr - shell - 2 * vGutter);
+      const sceneH = Math.max(460, vh - hdr);
+      const trayH = Math.round(clamp(96, 0.13 * vh, 168));
+      const spine = Math.round(clamp(10, 0.01 * vw, 22));
+
+      const aspect = fitW / Math.max(1, fitH);
+      if (this._twoPage === null) {
+        this._twoPage = (fitW >= 900 && aspect >= 1.05);
+      } else if (this._twoPage) {
+        if (fitW < 860 || aspect < 1.0) this._twoPage = false;
+      } else {
+        if (fitW >= 920 && aspect > 1.1) this._twoPage = true;
+      }
+      const twoPage = this._twoPage;
+
+      const availBookH = Math.max(240, fitH - trayH - 16);
+      const rawPageW = twoPage
+        ? Math.min((fitW - spine) / 2, availBookH / 1.414)
+        : Math.min(fitW, availBookH / 1.414);
+      const bookFontRaw = clamp(15, rawPageW / 34, 23);
+      const maxPageW = (74 * 0.45 * bookFontRaw) / 0.84;
+      const pageW = Math.round(Math.max(240, Math.min(rawPageW, maxPageW)));
+      const pageH = Math.round(pageW * 1.414);
+      const spreadW = twoPage ? (2 * pageW + spine) : pageW;
+      const bookFont = Number(clamp(15, pageW / 34, 23).toFixed(2));
+      const typeScale = Number((bookFont / 16).toFixed(3));
+
+      const spineH = 11 * 16 * typeScale;
+      const shelfH = Math.round(spineH * 1.18 + 38);
+      const shelfRows = Math.max(2, Math.floor(fitH / shelfH));
+      const shelfCols = Math.max(3, Math.floor((fitW - 48) / (30 * typeScale + 7)));
+      const ultraWideCase = (fitW / Math.max(1, fitH)) > 2;
+
+      const deskCols = clamp(1, Math.round(fitW / 300), 6);
+      const cardW = Math.round(clamp(15 * 16, fitW / deskCols - 16, 22 * 16));
+      const hair = Number(Math.max(0.33, 1 / dpr).toFixed(2));
+      const shadowBlur = Math.round(clamp(12, 0.02 * pageW, 40));
+
+      const nextVars = {
+        "--fit-w": `${fitW}px`,
+        "--fit-h": `${fitH}px`,
+        "--scene-h": `${sceneH}px`,
+        "--tray-h": `${trayH}px`,
+        "--spine-w": `${spine}px`,
+        "--spread-w": `${spreadW}px`,
+        "--page-w": `${pageW}px`,
+        "--page-h": `${pageH}px`,
+        "--book-font": `${bookFont}px`,
+        "--type-scale": `${typeScale}`,
+        "--hair": `${hair}px`,
+        "--shadow-blur": `${shadowBlur}px`,
+        "--shelf-cols": `${shelfCols}`,
+        "--shelf-rows": `${shelfRows}`,
+        "--desk-cols": `${deskCols}`,
+        "--card-w": `${cardW}px`
+      };
+
+      const rootStyle = document.documentElement.style;
+      Object.entries(nextVars).forEach(([k, v]) => {
+        const prevNum = parseFloat(this._lastVars[k]);
+        const nextNum = parseFloat(v);
+        if (this._lastVars[k] === undefined || Math.abs(nextNum - prevNum) >= 1 || k === "--hair" || k === "--type-scale") {
+          rootStyle.setProperty(k, v);
+          this._lastVars[k] = v;
+        }
+      });
+
+      const caseFrame = document.querySelector(".bookcase-frame");
+      if (caseFrame) caseFrame.classList.toggle("is-ultrawide-case", ultraWideCase);
+      const spreadEl = document.getElementById("bookSpread");
+      if (spreadEl) spreadEl.classList.toggle("is-single-page", !twoPage);
+
+      this.state = {
+        vw, vh, hdr, dock, shell, rail, dpr,
+        fitW, fitH, sceneH, trayH, spine, twoPage,
+        pageW, spreadW, pageH, bookFont, typeScale,
+        shelfRows, shelfCols, ultraWideCase, deskCols, cardW, hair, shadowBlur
+      };
+    },
+
+    schedule() {
+      if (!this._raf) {
+        this._raf = requestAnimationFrame(() => {
+          this._raf = 0;
+          const prevTwo = this._twoPage;
+          this.measure();
+          if (prevTwo !== null && prevTwo !== this._twoPage && window.FoliaLectio) {
+            window.FoliaLectio.render();
+          }
+        });
+      }
+      clearTimeout(this._settleTimer);
+      this._settleTimer = setTimeout(() => {
+        this.measure();
+        this._listeners.forEach(fn => { try { fn(this.state); } catch (e) {} });
+      }, 120);
+    },
+
+    init() {
+      this.measure();
+      window.addEventListener("resize", () => this.schedule(), { passive: true });
+      window.addEventListener("orientationchange", () => setTimeout(() => this.schedule(), 60), { passive: true });
+      if ("ResizeObserver" in window) {
+        this._ro = new ResizeObserver(() => this.schedule());
+        this._ro.observe(document.documentElement);
+      }
+    }
+  };
+  window.FoliaFit = Fit;
+
   const App = {
     SVG_ICONS,
     esc,
@@ -2207,6 +2447,7 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
     _lazyLibLoaded: false,
     state: {
       scene: "lectio", // bibliotheca | lectio | compositio
+      singleSide: "verso",
       activeFolioId: "folio-1",
       folios: [],
       proposed: [],
@@ -2238,6 +2479,7 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
     },
 
     async init() {
+      if (window.FoliaFit) window.FoliaFit.init();
       try {
         const savedLens = sessionStorage.getItem(STORAGE_LENS);
         if (savedLens === "physics" || savedLens === "games" || savedLens === "petroleum") {
@@ -4043,6 +4285,14 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       if (spread && plainWrap) {
         spread.hidden = App.state.readMode;
         plainWrap.hidden = !App.state.readMode;
+        const twoPage = !(window.FoliaFit && window.FoliaFit.state && window.FoliaFit.state.twoPage === false);
+        spread.classList.toggle("is-single-page", !twoPage);
+        const vEl = document.getElementById("pageVerso");
+        const rEl = document.getElementById("pageRecto");
+        if (vEl && rEl) {
+          vEl.classList.toggle("is-hidden-leaf", !twoPage && App.state.singleSide === "recto");
+          rEl.classList.toggle("is-hidden-leaf", !twoPage && App.state.singleSide !== "recto");
+        }
       }
 
       if (App.state.readMode) {
@@ -4317,6 +4567,9 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
     renderThumbIndex(folio, el) {
       const App = window.FoliaApp;
       if (!el) return;
+      const ph = (window.FoliaFit && window.FoliaFit.state && window.FoliaFit.state.pageH) || 576;
+      const tabH = Math.max(22, Math.min(44, (ph - 2 * ph * 0.07) / Math.max(folio.slips.length + 1, 6)));
+      el.style.setProperty("--thumb-tab-h", `${tabH.toFixed(1)}px`);
       el.innerHTML = `<button type="button" class="thumb-tab ${App.state.openIndex === 0 ? "is-active" : ""}" data-open-idx="0" title="Title opening">T</button>` +
         folio.slips.map((fid, idx) => {
           const isL = fid.startsWith("L:");
@@ -4450,6 +4703,20 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       const App = window.FoliaApp;
       const f = App.getActiveFolio();
       if (!f) return;
+      const twoPage = !(window.FoliaFit && window.FoliaFit.state && window.FoliaFit.state.twoPage === false);
+      if (!twoPage && !App.state.readMode) {
+        if (delta > 0 && App.state.singleSide === "verso") {
+          App.state.singleSide = "recto";
+          this.render();
+          return;
+        }
+        if (delta < 0 && App.state.singleSide === "recto") {
+          App.state.singleSide = "verso";
+          this.render();
+          return;
+        }
+        App.state.singleSide = delta > 0 ? "verso" : "recto";
+      }
       if (App.state.readMode) {
         const next = Math.max(0, Math.min(f.slips.length, App.state.openIndex + delta));
         if (next !== App.state.openIndex) {
@@ -4632,6 +4899,7 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
         return "var(--mute)";
       };
 
+      const hair = (window.FoliaFit && window.FoliaFit.state && window.FoliaFit.state.hair) || 1;
       const paths = [];
       const seenPairs = new Set();
       const sources = selId ? [selId] : Array.from(pos.keys());
@@ -4651,8 +4919,8 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
           const col = colorFor(x.link.type);
           const label = x.link.token || x.link.type;
           const op = selId ? "0.78" : "0.36";
-          const sw = selId ? "2.1" : "1.5";
-          paths.push(`<path d="M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-dasharray="${x.link.type === "prereq" ? "5 3" : "none"}" opacity="${op}"><title>${App.esc(label)}</title></path>`);
+          const sw = (selId ? 2.1 : 1.5) * Math.max(0.5, hair);
+          paths.push(`<path d="M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${sw.toFixed(2)}" stroke-dasharray="${x.link.type === "prereq" ? "5 3" : "none"}" opacity="${op}"><title>${App.esc(label)}</title></path>`);
           if (selId) {
             paths.push(`<circle cx="${((p0.x + 2 * mx + p1.x) / 4).toFixed(1)}" cy="${((p0.y + 2 * my + p1.y) / 4).toFixed(1)}" r="3.5" fill="${col}" stroke="var(--panel)" stroke-width="1"><title>${App.esc(label)}</title></circle>`);
           }
@@ -4666,7 +4934,13 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       const App = window.FoliaApp;
       const svg = document.getElementById("rotaSvg");
       if (!svg) return;
-      const cx = 420, cy = 240;
+      const fs = (window.FoliaFit && window.FoliaFit.state) || {};
+      const rOuter = Math.max(130, Math.min(240, Math.round(Math.min(fs.fitW || 840, (fs.fitH || 600) - (fs.trayH || 112)) * 0.42)));
+      const rHub = Math.max(26, Math.round(rOuter * 0.18));
+      const vw = Math.max(680, Math.round(rOuter * 4.2));
+      const vh = Math.max(400, Math.round(rOuter * 2.6));
+      svg.setAttribute("viewBox", `0 0 ${vw} ${vh}`);
+      const cx = vw / 2, cy = vh / 2;
       const centerE = App.entryMap.get(centerId || folio.slips[0]);
       if (!centerE) return;
 
@@ -4680,18 +4954,18 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
 
       const parts = [];
       // Subtle quadrant rings & labels
-      parts.push(`<circle cx="${cx}" cy="${cy}" r="180" fill="none" stroke="var(--line)" stroke-dasharray="4 4"/>`);
-      parts.push(`<circle cx="${cx}" cy="${cy}" r="105" fill="none" stroke="var(--line)" opacity="0.5"/>`);
-      parts.push(`<text x="${cx + 150}" y="${cy - 165}" font-family="var(--serif)" font-size="12" fill="var(--gilt)" font-style="italic">Analogia (petroleum · library · EOR)</text>`);
-      parts.push(`<text x="${cx - 260}" y="${cy - 165}" font-family="var(--serif)" font-size="12" fill="var(--water)" font-style="italic">Premisses &amp; Prerequisites</text>`);
-      parts.push(`<text x="${cx - 260}" y="${cy + 185}" font-family="var(--serif)" font-size="12" fill="var(--rubric)" font-style="italic">Hugon Cross-References</text>`);
-      parts.push(`<text x="${cx + 140}" y="${cy + 185}" font-family="var(--serif)" font-size="12" fill="var(--mute)" font-style="italic">Authorities &amp; Mentions</text>`);
+      parts.push(`<circle cx="${cx}" cy="${cy}" r="${rOuter}" fill="none" stroke="var(--line)" stroke-dasharray="4 4"/>`);
+      parts.push(`<circle cx="${cx}" cy="${cy}" r="${Math.round(rOuter * 0.58)}" fill="none" stroke="var(--line)" opacity="0.5"/>`);
+      parts.push(`<text x="${cx + rOuter * 0.82}" y="${cy - rOuter * 0.9}" font-family="var(--serif)" font-size="12" fill="var(--gilt)" font-style="italic">Analogia (petroleum · library · EOR)</text>`);
+      parts.push(`<text x="${cx - rOuter * 1.42}" y="${cy - rOuter * 0.9}" font-family="var(--serif)" font-size="12" fill="var(--water)" font-style="italic">Premisses &amp; Prerequisites</text>`);
+      parts.push(`<text x="${cx - rOuter * 1.42}" y="${cy + rOuter * 1.02}" font-family="var(--serif)" font-size="12" fill="var(--rubric)" font-style="italic">Hugon Cross-References</text>`);
+      parts.push(`<text x="${cx + rOuter * 0.78}" y="${cy + rOuter * 1.02}" font-family="var(--serif)" font-size="12" fill="var(--mute)" font-style="italic">Authorities &amp; Mentions</text>`);
 
       const placeQuadrant = (items, a0, a1, color, isAnalogy) => {
         items.forEach((it, idx) => {
           const t = items.length === 1 ? 0.5 : idx / (items.length - 1);
           const ang = a0 + (a1 - a0) * t;
-          const r = 165;
+          const r = rOuter * 0.92;
           const x = cx + Math.cos(ang) * r;
           const y = cy + Math.sin(ang) * r;
           const mx = (cx + x) / 2, my = (cy + y) / 2;
@@ -4715,7 +4989,9 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       placeQuadrant(quad.auth, Math.PI * 0.06, Math.PI * 0.42, "var(--mute)", false);
 
       // Center anchor hub
-      parts.push(`<rect x="${cx - 82}" y="${cy - 24}" width="164" height="48" rx="12" fill="var(--rubric-bg)" stroke="var(--rubric)" stroke-width="1.8"/>`);
+      const hubW = Math.max(140, Math.round(rHub * 4.4));
+      const hubH = Math.max(44, Math.round(rHub * 1.35));
+      parts.push(`<rect x="${cx - hubW / 2}" y="${cy - hubH / 2}" width="${hubW}" height="${hubH}" rx="12" fill="var(--rubric-bg)" stroke="var(--rubric)" stroke-width="1.8"/>`);
       parts.push(`<text x="${cx}" y="${cy - 4}" text-anchor="middle" font-family="var(--serif)" font-size="12" font-weight="600" fill="var(--rubric)">${App.esc(centerE.title.slice(0, 24))}</text>`);
       parts.push(`<text x="${cx}" y="${cy + 13}" text-anchor="middle" font-family="var(--serif)" font-size="9.5" fill="var(--ink)">${App.esc(centerE.signum.slice(0, 28))}</text>`);
 
@@ -4751,11 +5027,15 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       }
       if (!this._resizeBound) {
         this._resizeBound = true;
-        window.addEventListener("resize", () => {
-          if (App.state.deskLayout !== "rota") {
-            requestAnimationFrame(() => this.renderThreads(App.getActiveFolio(), App.state.selectedCardId));
-          }
-        });
+        if (window.FoliaFit) {
+          window.FoliaFit.onSettle(() => {
+            if (App.state.deskLayout === "rota") {
+              this.renderRota(App.getActiveFolio(), App.state.selectedCardId || App.getActiveFolio().anchorId);
+            } else {
+              this.renderThreads(App.getActiveFolio(), App.state.selectedCardId);
+            }
+          });
+        }
       }
       if (gridBtn && !gridBtn._bound) {
         gridBtn._bound = true;
