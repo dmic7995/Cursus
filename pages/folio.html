@@ -96,14 +96,22 @@ html {
 
 body {
   margin: 0;
+  height: 100dvh;
   min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--serif);
   font-size: 1rem;
   line-height: 1.62;
-  overflow-x: hidden;
+  overflow: hidden;
   padding-bottom: 0;
+}
+body[data-arr="phone"] {
+  height: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 button, input, select { font: inherit; color: inherit; }
@@ -246,14 +254,24 @@ button { cursor: pointer; touch-action: manipulation; }
   .summary-chip { max-width: 52vw; }
 }
 
-/* First-visit quiet hint (Banner blindness law) */
+/* First-visit quiet hint (floating bottom pill above dock, zero layout height) */
 .quiet-hint {
-  margin: 0.45rem auto 0;
-  max-width: 72rem;
-  padding: 0 1.4rem;
+  position: fixed;
+  bottom: calc(var(--bottom-clear, 76px) + 0.45rem);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 65;
+  max-width: min(32rem, calc(100vw - 2rem));
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: var(--hair, 1px) solid var(--line);
+  background: var(--lg-surface-float, color-mix(in srgb, var(--panel) 92%, transparent));
+  backdrop-filter: blur(var(--lg-blur, 14px));
+  -webkit-backdrop-filter: blur(var(--lg-blur, 14px));
+  box-shadow: var(--shadow-lift);
   font-family: var(--serif);
   font-style: italic;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   color: var(--mute);
   display: flex;
   align-items: center;
@@ -266,19 +284,20 @@ button { cursor: pointer; touch-action: manipulation; }
   font-size: 0.82rem; text-decoration: underline; padding: 0.2rem 0.4rem;
 }
 
-/* ─── Right-edge Scene Rail (Connectedness law) ─── */
+/* ─── Right-edge Scene Rail (Phone stations only) ─── */
 .scene-rail {
   position: fixed;
   right: 0.85rem;
   top: 50%;
   transform: translateY(-50%);
   z-index: 55;
-  display: flex;
+  display: none;
   flex-direction: column;
   align-items: center;
   gap: 1.5rem;
   padding: 0.6rem 0.35rem;
 }
+body[data-arr="phone"] .scene-rail { display: flex; }
 .scene-rail::before {
   content: "";
   position: absolute;
@@ -334,13 +353,14 @@ button { cursor: pointer; touch-action: manipulation; }
 /* ─── Carrel Workspace Shell (Shelf | Lectern | Desk) ─── */
 .carrel-shell {
   position: relative;
+  flex: 1 1 0;
   display: flex;
   flex-direction: row;
   align-items: stretch;
   width: 100%;
-  height: var(--scene-h, calc(100dvh - var(--hdr-h)));
+  min-height: 0;
   overflow: hidden;
-  padding: var(--v-gutter, 12px) var(--h-gutter, 16px) var(--shell-bottom, 68px);
+  padding: var(--v-gutter, 12px) var(--h-gutter, 16px) var(--bottom-clear, 80px);
   gap: 0;
 }
 .carrel-shell[data-arrangement="portrait"] {
@@ -398,16 +418,17 @@ button { cursor: pointer; touch-action: manipulation; }
 .rail-spine {
   position: relative;
   width: 100%;
-  min-height: 3.6rem;
-  padding: 0.35rem 0.25rem;
+  min-height: 3.4rem;
+  padding: 0.35rem 0.2rem;
   border-radius: 5px;
   border: var(--hair, 1px) solid color-mix(in srgb, var(--ink) 28%, transparent);
   background: linear-gradient(135deg, color-mix(in srgb, var(--water) 52%, var(--ink)), color-mix(in srgb, var(--water) 36%, var(--ink)));
   color: var(--panel);
   font-family: var(--serif);
   font-variant-caps: small-caps;
-  font-size: 0.76rem;
+  font-size: 0.68rem;
   line-height: 1.15;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -483,7 +504,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .carrel-shell[data-arrangement="phone"] .scene {
   height: var(--scene-h, calc(100dvh - var(--hdr-h)));
   min-height: var(--scene-h, calc(100dvh - var(--hdr-h)));
-  padding: 0.85rem 0.85rem 5.5rem;
+  padding: 0.85rem 0.85rem var(--bottom-clear, 5.5rem);
   scroll-snap-align: start;
 }
 .carrel-shell[data-arrangement="phone"] .scene-bibliotheca {
@@ -514,6 +535,11 @@ button { cursor: pointer; touch-action: manipulation; }
 .carrel-shell[data-arrangement="phone"] .scene-lectio {
   flex: none;
   width: 100%;
+  justify-content: flex-start;
+}
+.carrel-shell[data-arrangement="phone"] .lectern-wrap {
+  height: auto;
+  flex: 0 0 auto;
 }
 
 /* Carrel Divider */
@@ -1026,8 +1052,9 @@ button { cursor: pointer; touch-action: manipulation; }
 }
 
 .lectern-wrap {
-  max-width: var(--fit-w, 78rem);
+  max-width: var(--lectern-w, 100%);
   width: 100%;
+  height: 100%;
   margin: 0 auto;
   position: relative;
   display: flex;
@@ -1514,8 +1541,8 @@ button { cursor: pointer; touch-action: manipulation; }
 .tray-wrap {
   max-width: var(--fit-w, 78rem);
   width: 100%;
-  min-height: var(--tray-h, 96px);
-  margin: 0.65rem auto 0;
+  flex: 0 0 auto;
+  margin: 0.35rem auto 0;
   position: relative;
 }
 .tray-head {
@@ -1661,8 +1688,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .desk-stage {
   max-width: var(--fit-w, 78rem);
   width: 100%;
-  height: 100%;
-  max-height: calc(var(--fit-h, 42rem) - var(--tray-h, 112px) - 3.2rem);
+  flex: 1 1 0;
   margin: 0 auto;
   position: relative;
   min-height: 0;
@@ -2291,9 +2317,11 @@ html.in-cursus .tray-wrap { margin-bottom: 0; }
     <h3 class="sheet-title">Keyboard &amp; Navigation</h3>
     <button type="button" class="glass-btn" data-close-sheet>Close</button>
   </div>
-  <p style="margin:0 0 0.5rem;font-size:0.9rem"><strong>B / L / D</strong> — Jump to Library, Lectern, or Desk</p>
+  <p style="margin:0 0 0.5rem;font-size:0.9rem"><strong>1 / 2 / 3</strong> — Reading (62%), Composing (38%), or Book only</p>
+  <p style="margin:0 0 0.5rem;font-size:0.9rem"><strong>B / L / D</strong> — Toggle Library shelf, Reading, or Desk</p>
+  <p style="margin:0 0 0.5rem;font-size:0.9rem"><strong>← / →</strong> — Turn pages on the lectern</p>
   <p style="margin:0 0 0.5rem;font-size:0.9rem"><strong>Arrow keys (Library)</strong> — Move across spines; <strong>Enter</strong> opens, <strong>F2</strong> renames, <strong>Delete</strong> removes with Undo</p>
-  <p style="margin:0;font-size:0.9rem"><strong>Escape</strong> — Close open sheet or popover</p>
+  <p style="margin:0;font-size:0.9rem"><strong>Escape</strong> — Close shelf or open sheet</p>
 </div>
 
 <div class="glass-sheet" id="mobMoreSheet" role="dialog" aria-label="More options">
@@ -2570,9 +2598,23 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       let dock = 64;
       if (dockEl) {
         const dr = dockEl.getBoundingClientRect();
-        dock = Math.round(dr.height + Math.max(10, vh - dr.bottom));
+        dock = Math.round(vh - dr.top);
       }
-      const shellClear = inCursus ? Math.max(dock, vw <= 820 ? 128 : 68) : dock;
+      let shellPillMax = inCursus ? (vw <= 820 ? 76 : 64) : 0;
+      if (inCursus && window.parent && window.parent !== window) {
+        try {
+          const pDoc = window.parent.document;
+          const pH = window.parent.innerHeight || vh;
+          pDoc.querySelectorAll(".cursus-fab, .cursus-art-pill, .cursus-sync-pill, [id*='fab'], [id*='pill'], [class*='art-pill'], [class*='sync']").forEach(el => {
+            const r = el.getBoundingClientRect();
+            if (r.height > 0 && r.bottom > pH - 160) {
+              shellPillMax = Math.max(shellPillMax, Math.round(pH - r.top));
+            }
+          });
+        } catch (e) {}
+      }
+      const bottomClear = Math.max(dock, shellPillMax) + 8;
+      const shellClear = bottomClear;
       const dpr = Math.max(1, window.devicePixelRatio || 1);
       const rootFont = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 
@@ -2580,7 +2622,7 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       const hGutter = Math.round(clamp(12, 0.016 * vw, 40));
       const vGutter = Math.round(clamp(8, 0.012 * vh, 24));
       const W = vw;
-      const H = Math.max(360, vh - hdr - shellClear - 2 * vGutter);
+      const H = Math.max(320, vh - hdr - bottomClear - 2 * vGutter);
       const sceneH = Math.max(460, vh - hdr);
       const ratio = W / Math.max(1, H);
 
@@ -2621,8 +2663,8 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       } else {
         lecternW = Math.max(260, W - 2 * hGutter);
         deskW = lecternW;
-        lecternH = Math.max(320, H - 96);
-        deskH = Math.max(320, H - 96);
+        lecternH = Math.max(280, H - 140);
+        deskH = Math.max(280, H - 140);
       }
 
       const trayH = Math.round(clamp(96, 0.13 * H, 160));
@@ -2635,7 +2677,7 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       } else if (this._twoPage) {
         if (twoPageMaxW < 455 || arr === "phone") this._twoPage = false;
       } else {
-        if (twoPageMaxW >= 482 * 1.06 && arr !== "phone") this._twoPage = true;
+        if (twoPageMaxW >= 455 * 1.06 && arr !== "phone") this._twoPage = true;
       }
       const twoPage = this._twoPage;
 
@@ -2664,7 +2706,8 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       const nextVars = {
         "--h-gutter": `${hGutter}px`,
         "--v-gutter": `${vGutter}px`,
-        "--shell-bottom": `${shellClear + vGutter}px`,
+        "--bottom-clear": `${bottomClear}px`,
+        "--shell-bottom": `${bottomClear}px`,
         "--fit-w": `${deskW}px`,
         "--fit-h": `${deskH}px`,
         "--lectern-w": `${lecternW}px`,
@@ -2695,12 +2738,21 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
         }
       });
 
+      if (document.body) document.body.dataset.arr = arr;
       const shellEl = document.getElementById("carrelShell");
+      const shelfOpenNow = !!layout.shelfOpen && arr !== "ultrawide" && arr !== "phone";
       if (shellEl) {
         shellEl.dataset.arrangement = arr;
         shellEl.dataset.focus = focusStop;
         shellEl.classList.toggle("is-desk-folded", deskFolded);
-        shellEl.classList.toggle("is-shelf-open", !!layout.shelfOpen && arr !== "ultrawide" && arr !== "phone");
+        shellEl.classList.toggle("is-shelf-open", shelfOpenNow);
+      }
+      const bibEl = document.getElementById("sceneBibliotheca");
+      if (bibEl) {
+        const isInert = (arr !== "ultrawide" && arr !== "phone" && !shelfOpenNow);
+        bibEl.inert = isInert;
+        if (isInert) bibEl.setAttribute("aria-hidden", "true");
+        else bibEl.removeAttribute("aria-hidden");
       }
       const divEl = document.getElementById("carrelDivider");
       if (divEl) {
@@ -2842,10 +2894,29 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
     toggleShelf(force) {
       const cur = !!this.getLayout().shelfOpen;
       const next = (typeof force === "boolean") ? force : !cur;
+      if (next && !cur) this._lastFocus = document.activeElement;
       this.saveLayout({ shelfOpen: next });
       Fit.measure();
-      if (window.FoliaApp) {
-        window.FoliaApp.updateSceneIndicators(next ? "bibliotheca" : (this.getLayout().focusStop === "composing" ? "compositio" : "lectio"));
+      this.syncIndicators();
+      const bibEl = document.getElementById("sceneBibliotheca");
+      if (next && bibEl) {
+        const firstFocus = bibEl.querySelector(".spine-btn, button, [tabindex]");
+        if (firstFocus) setTimeout(() => firstFocus.focus({ preventScroll: true }), 40);
+      } else if (!next) {
+        const target = (this._lastFocus && this._lastFocus.isConnected) ? this._lastFocus : document.querySelector("#shelfRail .rail-spine");
+        if (target) target.focus({ preventScroll: true });
+      }
+    },
+
+    syncIndicators() {
+      if (!window.FoliaApp) return;
+      const l = this.getLayout();
+      if (l.shelfOpen && Fit.state.arr !== "ultrawide" && Fit.state.arr !== "phone") {
+        window.FoliaApp.updateSceneIndicators("bibliotheca");
+      } else if (l.focusStop === "composing") {
+        window.FoliaApp.updateSceneIndicators("compositio");
+      } else {
+        window.FoliaApp.updateSceneIndicators("lectio");
       }
     },
 
@@ -3020,6 +3091,7 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       this.bindDivider();
       this.renderRail();
       this.renderFoldedDesk();
+      this.syncIndicators();
       // Coarse-pointer left-edge swipe to open/close shelf
       let edgeStart = null;
       document.addEventListener("pointerdown", ev => {
@@ -3108,20 +3180,23 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
 
       // Hash routing (#bibliotheca, #lectio, #compositio, #sceneBibliotheca, #sceneLectio, #sceneCompositio)
       const h = (location.hash || "").replace("#", "").toLowerCase();
-      if (h === "bibliotheca" || h === "scenebibliotheca") {
+      if (Fit.state.arr === "phone") {
+        const targetId = (h === "bibliotheca" || h === "scenebibliotheca") ? "sceneBibliotheca"
+          : ((h === "compositio" || h === "scenecompositio") ? "sceneCompositio" : "sceneLectio");
+        const el = document.getElementById(targetId);
+        if (el) el.scrollIntoView({ behavior: "auto", block: "start" });
+        this.updateSceneIndicators(targetId.replace("scene", "").toLowerCase());
+      } else if (h === "bibliotheca" || h === "scenebibliotheca") {
         this.goToScene("bibliotheca", false);
       } else if (h === "compositio" || h === "scenecompositio") {
         this.goToScene("compositio", false);
       } else {
-        this.goToScene("lectio", false);
+        if (window.FoliaCarrel) window.FoliaCarrel.syncIndicators();
       }
 
-      // First-visit quiet hint
+      // First-visit quiet hint moved into helpSheet (?) so it never obscures panes
       try {
-        if (!localStorage.getItem(STORAGE_HINT) && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-          const hint = document.getElementById("quietHint");
-          if (hint) hint.hidden = false;
-        }
+        if (!localStorage.getItem(STORAGE_HINT)) localStorage.setItem(STORAGE_HINT, "1");
       } catch (e) {}
     },
 
@@ -3989,9 +4064,10 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
         if (e.key === "?") { this.openSheet("helpSheet"); return; }
       });
 
-      // Track active scene on scroll
+      // Track active scene on scroll (phone stacked stations only)
       if ("IntersectionObserver" in window) {
         const io = new IntersectionObserver(entries => {
+          if (Fit.state.arr !== "phone") return;
           entries.forEach(en => {
             if (en.isIntersecting && en.intersectionRatio >= 0.35) {
               const id = en.target.id.replace("scene", "").toLowerCase();
