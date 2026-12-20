@@ -1,0 +1,4019 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<script>(function(){function applyT(t){document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");}window.addEventListener("message",function(ev){var m=ev.data;if(m&&m.__cursus===1&&m.op==="theme"){applyT(m.theme);if(window.__CURSUS_APPEARANCE)window.__CURSUS_APPEARANCE.apply(window.__CURSUS_APPEARANCE.get());}});try{if(window.parent&&window.parent!==window){document.documentElement.classList.add("in-cursus");window.parent.postMessage({__cursus:1,op:"alive",id:"folio"},"*");}}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Folia — Hugon’s Cursus Philosophicus</title>
+<script>(function(){try{var t=localStorage.getItem("cursus-theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IBM+Plex+Sans:wght@400;500;600&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<style>
+/* Rubricated liturgical printing theme (pre-1955 Mensura / Breve Matutinum style) with Light & Dark modes + smooth transitions */
+:root{
+  --bg:#f7f0de; --panel:#fbf7ed; --tint:#f0e6cf; --ink:#22190f; --mute:#6b5d4e; --line:#d9cbae;
+  --rubric:#a11a1e; --rubric-hover:#831417; --rubric-soft:#cb847d; --rubric-bg:#f4e5e0;
+  --gilt:#866a2a; --gilt-bg:#f0e6cf;
+  --oil:#866a2a; --oil-bg:#f0e4c8; --water:#1e5c6b; --water-bg:#dce9ec; --master:#6a2c70; --track:#e6dbc3;
+  --fraktur:"UnifrakturMaguntia","EB Garamond","Iowan Old Style",Georgia,serif;
+  --serif:"EB Garamond","Iowan Old Style",Georgia,serif;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --ease:cubic-bezier(0.23,1,0.32,1);
+  --ease-drawer:cubic-bezier(0.32,0.72,0,1);
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#15110d; --panel:#1e1812; --tint:#272017; --ink:#efe6d5; --mute:#afa08b; --line:#3e3226;
+  --rubric:#e05a5d; --rubric-hover:#f07174; --rubric-soft:#7d3436; --rubric-bg:#341a1a;
+  --gilt:#d4ae5a; --gilt-bg:#2c2315;
+  --oil:#d8ae58; --oil-bg:#342814; --water:#69b6c2; --water-bg:#152e34; --master:#c49be6; --track:#2d241b;
+  color-scheme:dark;
+}
+
+
+:root,:root[data-theme="light"]{
+  --lg-surface:color-mix(in srgb,var(--panel) 54%,transparent);
+  --lg-surface-read:color-mix(in srgb,var(--panel) 94%,transparent);
+  --lg-surface-float:color-mix(in srgb,var(--panel) 84%,transparent);
+  --lg-rim-top:color-mix(in srgb,var(--panel) 82%,transparent);
+  --lg-rim-inner:color-mix(in srgb,var(--ink) 8%,transparent);
+  --lg-shadow:0 12px 32px color-mix(in srgb,var(--ink) 11%,transparent);
+  --lg-shadow-hover:0 18px 42px color-mix(in srgb,var(--ink) 16%,transparent);
+  --lg-blur:14px;
+}
+:root[data-theme="dark"]{
+  --lg-surface:color-mix(in srgb,var(--panel) 62%,transparent);
+  --lg-surface-read:color-mix(in srgb,var(--panel) 94%,transparent);
+  --lg-surface-float:color-mix(in srgb,var(--panel) 86%,transparent);
+  --lg-rim-top:color-mix(in srgb,var(--ink) 16%,transparent);
+  --lg-rim-inner:color-mix(in srgb,var(--ink) 10%,transparent);
+  --lg-shadow:0 14px 36px color-mix(in srgb,var(--bg) 55%,transparent);
+  --lg-shadow-hover:0 20px 46px color-mix(in srgb,var(--bg) 68%,transparent);
+  --lg-blur:14px;
+}
+
+/* Folia v7 — Liturgical Press, Modern Instrument + Petroleum Analogia + Bibliotheca
+   Zero hex colours outside @media print; canonical DESIGN.md & cursus-appearance.js tokens only. */
+
+:root {
+  --stage-ease-open: cubic-bezier(0.22, 1, 0.36, 1);
+  --stage-ease-close: cubic-bezier(0.4, 0, 1, 1);
+  --shadow-contact: 0 1px 2px color-mix(in srgb, var(--ink) 14%, transparent);
+  --shadow-soft: var(--shadow-contact), var(--lg-shadow, 0 12px 32px color-mix(in srgb, var(--ink) 11%, transparent));
+  --shadow-lift: 0 2px 6px color-mix(in srgb, var(--ink) 16%, transparent), var(--lg-shadow-hover, 0 18px 42px color-mix(in srgb, var(--ink) 16%, transparent));
+  --rail-w: 16rem;
+  --book-r: 14px;
+  --card-r: 12px;
+  --hdr-h: 3.4rem;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--serif);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  line-height: 1.62;
+  overflow-x: hidden;
+  padding-bottom: 5.5rem;
+}
+
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+
+/* Small-caps serif label discipline (zero tracked uppercase sans) */
+.sc-label {
+  font-family: var(--serif);
+  font-variant-caps: small-caps;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+  text-transform: none;
+}
+
+/* ─── Running Head (Glass Bar) ─── */
+.running-head {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: var(--hdr-h);
+  padding: 0.45rem clamp(0.85rem, 2.5vw, 1.8rem);
+  background: var(--lg-surface-float, color-mix(in srgb, var(--panel) 84%, transparent));
+  backdrop-filter: blur(var(--lg-blur, 14px)) saturate(1.18);
+  -webkit-backdrop-filter: blur(var(--lg-blur, 14px)) saturate(1.18);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  box-shadow: var(--shadow-contact);
+  transition: background-color 220ms ease, box-shadow 220ms ease;
+}
+
+.rh-left { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.wordmark {
+  margin: 0;
+  font-family: var(--fraktur, var(--serif));
+  font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+  font-weight: 400;
+  line-height: 1;
+  color: var(--rubric);
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.summary-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 34vw;
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  background: var(--lg-surface, color-mix(in srgb, var(--panel) 60%, transparent));
+  font-family: var(--serif);
+  font-size: 0.88rem;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+.summary-chip:hover { border-color: var(--rubric-soft); background: var(--rubric-bg); }
+.summary-chip .chip-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--rubric); flex-shrink: 0;
+}
+
+.rh-right { display: flex; align-items: center; gap: 0.45rem; flex-shrink: 0; }
+
+.glass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  padding: 0.32rem 0.76rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
+  background: var(--lg-surface, color-mix(in srgb, var(--panel) 65%, transparent));
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 0.88rem;
+  line-height: 1.1;
+  box-shadow: var(--shadow-contact);
+  transition: background-color 180ms ease, border-color 180ms ease, transform 140ms var(--stage-ease-open);
+}
+.glass-btn:hover { background: var(--tint); border-color: color-mix(in srgb, var(--ink) 28%, transparent); }
+.glass-btn:active { transform: scale(0.97); }
+.glass-btn:focus-visible, .primary-btn:focus-visible, .seg-btn:focus-visible, .spine-btn:focus-visible {
+  outline: 2px solid var(--rubric);
+  outline-offset: 2px;
+}
+
+/* Primary action: max ONE filled --rubric control per scene */
+.primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  min-height: 36px;
+  padding: 0.36rem 0.92rem;
+  border-radius: 999px;
+  border: 1px solid var(--rubric);
+  background: var(--rubric);
+  color: var(--panel);
+  font-family: var(--serif);
+  font-size: 0.9rem;
+  font-weight: 500;
+  box-shadow: var(--shadow-contact);
+  transition: background-color 180ms ease, transform 160ms var(--stage-ease-open);
+}
+.primary-btn:hover { background: var(--rubric-hover); }
+.primary-btn:active { transform: scale(0.97); }
+
+/* Lux / Nox icon morph button */
+.theme-morph-btn {
+  width: 36px; height: 36px; padding: 0;
+  border-radius: 999px;
+}
+.theme-morph-svg { width: 18px; height: 18px; overflow: visible; }
+.theme-morph-svg .sun-rays {
+  transform-origin: 12px 12px;
+  transition: transform 260ms var(--stage-ease-open), opacity 220ms ease;
+}
+.theme-morph-svg .moon-cut {
+  transform-origin: 16px 8px;
+  transition: transform 260ms var(--stage-ease-open), opacity 220ms ease;
+}
+[data-theme="light"] .theme-morph-svg .sun-rays { transform: scale(1) rotate(0deg); opacity: 1; }
+[data-theme="light"] .theme-morph-svg .moon-cut { transform: translate(8px, -8px) scale(0.2); opacity: 0; }
+[data-theme="dark"] .theme-morph-svg .sun-rays { transform: scale(0.15) rotate(45deg); opacity: 0; }
+[data-theme="dark"] .theme-morph-svg .moon-cut { transform: translate(0, 0) scale(1); opacity: 1; }
+
+.mob-more-btn { display: none; }
+
+@media (max-width: 819px) {
+  .rh-desktop-only { display: none !important; }
+  .mob-more-btn { display: inline-flex; min-width: 44px; min-height: 44px; }
+  .summary-chip { max-width: 52vw; }
+}
+
+/* First-visit quiet hint (Banner blindness law) */
+.quiet-hint {
+  margin: 0.45rem auto 0;
+  max-width: 72rem;
+  padding: 0 1.4rem;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.86rem;
+  color: var(--mute);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.quiet-hint[hidden] { display: none; }
+.quiet-hint-dismiss {
+  border: 0; background: transparent; color: var(--mute);
+  font-size: 0.82rem; text-decoration: underline; padding: 0.2rem 0.4rem;
+}
+
+/* ─── Right-edge Scene Rail (Connectedness law) ─── */
+.scene-rail {
+  position: fixed;
+  right: 0.85rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.6rem 0.35rem;
+}
+.scene-rail::before {
+  content: "";
+  position: absolute;
+  top: 1.1rem;
+  bottom: 1.1rem;
+  left: 50%;
+  width: 1.5px;
+  transform: translateX(-50%);
+  background: color-mix(in srgb, var(--gilt) 55%, var(--line));
+  pointer-events: none;
+}
+.rail-node {
+  position: relative;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gilt);
+  background: var(--panel);
+  padding: 0;
+  transition: transform 200ms var(--stage-ease-open), background-color 200ms ease, border-color 200ms ease;
+}
+.rail-node:hover { transform: scale(1.25); }
+.rail-node.is-active {
+  background: var(--rubric);
+  border-color: var(--rubric);
+  box-shadow: 0 0 0 4px var(--rubric-bg);
+}
+.rail-node-lbl {
+  position: absolute;
+  right: 1.4rem;
+  top: 50%;
+  transform: translateY(-50%) translateX(4px);
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-contact);
+  font-family: var(--serif);
+  font-variant-caps: small-caps;
+  font-size: 0.78rem;
+  color: var(--ink);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease, transform 180ms var(--stage-ease-open);
+}
+.rail-node:hover .rail-node-lbl, .rail-node:focus-visible .rail-node-lbl {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+@media (max-width: 819px) { .scene-rail { display: none; } }
+
+/* ─── Stacked Scenes ─── */
+.scenes-stack {
+  display: flex;
+  flex-direction: column;
+}
+.scene {
+  position: relative;
+  min-height: calc(100vh - var(--hdr-h));
+  padding: clamp(1rem, 2.4vw, 2rem) clamp(0.85rem, 3vw, 2.8rem) calc(6.5rem + env(safe-area-inset-bottom, 0px));
+  scroll-margin-top: var(--hdr-h);
+}
+.scene-head {
+  max-width: 78rem;
+  margin: 0 auto 1.15rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.scene-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-variant-caps: small-caps;
+  font-size: clamp(1.18rem, 1.8vw, 1.45rem);
+  letter-spacing: 0.05em;
+  color: var(--rubric);
+  font-weight: 600;
+}
+.scene-sub {
+  margin: 0.15rem 0 0;
+  font-style: italic;
+  font-size: 0.92rem;
+  color: var(--mute);
+}
+.scene-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+
+/* ─── Scene 0: BIBLIOTHECA (Oak Bookcase) ─── */
+.scene-bibliotheca {
+  background:
+    radial-gradient(circle at 18% 12%, color-mix(in srgb, var(--gilt) 7%, transparent), transparent 46%),
+    radial-gradient(circle at 82% 76%, color-mix(in srgb, var(--ink) 5%, transparent), transparent 52%),
+    repeating-linear-gradient(125deg, color-mix(in srgb, var(--ink) 1.6%, transparent) 0 1px, transparent 1px 4px),
+    var(--bg);
+}
+
+.bookcase-frame {
+  max-width: 78rem;
+  margin: 0 auto;
+  border-radius: var(--book-r);
+  border: 2px solid color-mix(in srgb, var(--ink) 24%, var(--gilt));
+  background: color-mix(in srgb, var(--tint) 70%, var(--bg));
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
+  position: relative;
+}
+
+/* Oak cornice & uprights */
+.bookcase-cornice {
+  height: 1.35rem;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--ink) 22%, var(--gilt)),
+    color-mix(in srgb, var(--ink) 32%, var(--gilt)) 62%,
+    color-mix(in srgb, var(--ink) 45%, var(--gilt))
+  );
+  border-bottom: 2px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  box-shadow: 0 5px 12px color-mix(in srgb, var(--ink) 20%, transparent);
+}
+
+.bookcase-body {
+  display: flex;
+  flex-direction: column;
+  padding: 0 0.85rem 1.1rem;
+  border-left: 10px solid color-mix(in srgb, var(--ink) 26%, var(--gilt));
+  border-right: 10px solid color-mix(in srgb, var(--ink) 26%, var(--gilt));
+  background:
+    linear-gradient(to right, color-mix(in srgb, var(--ink) 9%, transparent), transparent 22px, transparent calc(100% - 22px), color-mix(in srgb, var(--ink) 9%, transparent)),
+    color-mix(in srgb, var(--bg) 82%, var(--tint));
+}
+
+.shelf-section {
+  padding-top: 0.95rem;
+}
+
+.shelf-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+
+/* Brass label plate */
+.brass-plate {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.24rem 0.78rem;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--gilt) 75%, var(--ink));
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--gilt-bg) 92%, var(--panel)),
+    color-mix(in srgb, var(--gilt) 22%, var(--panel))
+  );
+  box-shadow: var(--shadow-contact), inset 0 1px 0 color-mix(in srgb, var(--panel) 65%, transparent);
+  font-family: var(--serif);
+  font-variant-caps: small-caps;
+  font-size: 0.88rem;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+}
+.brass-plate .rivet {
+  width: 4px; height: 4px; border-radius: 50%;
+  background: color-mix(in srgb, var(--gilt) 80%, var(--ink));
+}
+.plate-count {
+  font-variant-numeric: oldstyle-nums;
+  font-size: 0.82rem;
+  color: var(--mute);
+  display: inline-block;
+  transition: transform 220ms var(--stage-ease-open);
+}
+.plate-count.is-pop { transform: translateY(-2px) scale(1.12); color: var(--rubric); }
+
+.shelf-collapse-btn {
+  border: 0; background: transparent; color: var(--mute);
+  font-family: var(--serif); font-size: 0.82rem; font-style: italic;
+  padding: 0.2rem 0.5rem;
+}
+
+/* Oak shelf board with front lip & soft shadow */
+.shelf-board {
+  position: relative;
+  height: 0.82rem;
+  margin: 0 -0.85rem;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--ink) 18%, var(--gilt)),
+    color-mix(in srgb, var(--ink) 32%, var(--gilt)) 65%,
+    color-mix(in srgb, var(--ink) 42%, var(--gilt))
+  );
+  border-top: 1px solid color-mix(in srgb, var(--panel) 32%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 38%, transparent);
+  box-shadow: 0 7px 14px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.shelf-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.42rem;
+  min-height: 13.4rem;
+  padding: 0.7rem 0.4rem 0;
+  overflow-x: auto;
+  overflow-y: visible;
+  perspective: 900px;
+  scrollbar-width: thin;
+}
+.shelf-row[hidden] { display: none; }
+
+@media (max-width: 819px) {
+  .shelf-row {
+    scroll-snap-type: x mandatory;
+    padding-right: 32%; /* Closure law: ~30% next spine peek */
+  }
+  .spine-wrap { scroll-snap-align: start; }
+}
+
+/* Encoded book spine */
+.spine-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-end;
+  transform-style: preserve-3d;
+}
+.spine-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 0.22rem;
+  border-radius: 3px 4px 2px 2px;
+  border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  box-shadow:
+    inset 3px 0 6px color-mix(in srgb, var(--panel) 20%, transparent),
+    inset -3px 0 6px color-mix(in srgb, var(--ink) 28%, transparent),
+    var(--shadow-soft);
+  color: var(--panel);
+  transform-origin: left center;
+  transition: transform 280ms var(--stage-ease-open), box-shadow 260ms ease;
+  overflow: hidden;
+}
+.spine-btn.leather-logica {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--water) 62%, var(--ink)), color-mix(in srgb, var(--water) 48%, var(--ink)) 55%, color-mix(in srgb, var(--water) 38%, var(--ink)));
+}
+.spine-btn.leather-cosmo {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--gilt) 56%, var(--ink)), color-mix(in srgb, var(--gilt) 44%, var(--ink)) 55%, color-mix(in srgb, var(--gilt) 34%, var(--ink)));
+}
+.spine-btn.leather-mixed {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--rubric) 76%, var(--ink)), color-mix(in srgb, var(--rubric) 62%, var(--ink)) 55%, color-mix(in srgb, var(--rubric) 48%, var(--ink)));
+}
+.spine-btn:hover, .spine-btn:focus-visible {
+  transform: perspective(700px) rotateY(-14deg) translateZ(18px) translateY(-4px);
+  box-shadow: var(--shadow-lift);
+  z-index: 4;
+}
+.spine-btn.is-pulling {
+  transform: perspective(700px) rotateY(-24deg) translateZ(42px) translateY(-10px) scale(1.04);
+}
+.spine-btn.is-current {
+  outline: 2px solid var(--gilt);
+  outline-offset: 2px;
+}
+
+.spine-bands {
+  position: absolute;
+  inset: 0.4rem 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  pointer-events: none;
+  opacity: 0.42;
+}
+.spine-band {
+  height: 2px;
+  width: 100%;
+  background: linear-gradient(90deg, transparent, var(--gilt), transparent);
+}
+
+.spine-title {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-family: var(--serif);
+  font-variant-caps: small-caps;
+  font-size: 0.84rem;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  color: color-mix(in srgb, var(--panel) 94%, var(--gilt));
+  text-shadow: 0 1px 1px color-mix(in srgb, var(--ink) 55%, transparent);
+  max-height: 76%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  position: relative;
+  z-index: 1;
+}
+.spine-signum {
+  font-family: var(--serif);
+  font-size: 0.64rem;
+  font-variant-numeric: oldstyle-nums;
+  color: color-mix(in srgb, var(--panel) 84%, var(--gilt));
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Single 900ms gilt shimmer on adopt */
+@keyframes giltLand {
+  0% { transform: translateY(-120%); opacity: 0; }
+  20% { opacity: 0.85; }
+  80% { opacity: 0.85; }
+  100% { transform: translateY(120%); opacity: 0; }
+}
+.spine-btn.is-gilt-landing::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--gilt) 85%, var(--panel)), transparent);
+  animation: giltLand 900ms var(--stage-ease-open) 1 forwards;
+  pointer-events: none;
+}
+
+.spine-rename-input {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  margin-bottom: 0.35rem;
+  z-index: 20;
+  width: 14rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 8px;
+  border: 1.5px solid var(--rubric);
+  background: var(--panel);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 0.88rem;
+  box-shadow: var(--shadow-lift);
+}
+
+/* New folio dashed slot */
+.new-folio-slot {
+  width: 2.3rem;
+  height: 10.5rem;
+  border-radius: 4px;
+  border: 1.5px dashed color-mix(in srgb, var(--gilt) 75%, var(--line));
+  background: color-mix(in srgb, var(--panel) 45%, transparent);
+  color: var(--rubric);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  font-size: 1.35rem;
+  transition: width 260ms var(--stage-ease-open), background-color 180ms ease, border-color 180ms ease;
+}
+.new-folio-slot:hover { background: var(--rubric-bg); border-color: var(--rubric); }
+
+.new-folio-editor {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: 15rem;
+  padding: 0.65rem;
+  border-radius: 8px;
+  border: 1.5px solid var(--rubric);
+  background: var(--panel);
+  box-shadow: var(--shadow-lift);
+  align-self: flex-end;
+  margin-bottom: 0.2rem;
+}
+.new-folio-editor input {
+  width: 100%;
+  padding: 0.32rem 0.5rem;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 0.88rem;
+}
+
+/* Proposed flat stack on top shelf */
+.proposed-stack {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 0.38rem;
+  padding: 0.6rem 0.4rem 0.2rem;
+  min-height: 7rem;
+}
+.proposed-book {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: min(34rem, 100%);
+  padding: 0.52rem 0.85rem;
+  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, var(--ink) 24%, transparent);
+  background: var(--panel);
+  box-shadow: var(--shadow-soft);
+  transition: transform 240ms var(--stage-ease-open), box-shadow 220ms ease;
+}
+.proposed-stack:hover .proposed-book:nth-child(2) { transform: translateX(6px) rotate(1.2deg); }
+.proposed-stack:hover .proposed-book:nth-child(3) { transform: translateX(12px) rotate(2deg); }
+.proposed-stack:hover .proposed-book:nth-child(4) { transform: translateX(18px) rotate(2.6deg); }
+.proposed-reason-slip {
+  display: inline-block;
+  padding: 0.14rem 0.5rem;
+  border-radius: 3px;
+  background: var(--gilt-bg);
+  border-left: 2px solid var(--gilt);
+  font-style: italic;
+  font-size: 0.8rem;
+  color: var(--ink);
+}
+
+/* Browse shelves (By tract / By source / By status / By library doc) */
+.browse-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.5rem 0.2rem 0.75rem;
+}
+.browse-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.34rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 0.86rem;
+  color: var(--ink);
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+.browse-pill:hover { border-color: var(--rubric); background: var(--rubric-bg); }
+.browse-pill .pill-n {
+  font-variant-numeric: oldstyle-nums;
+  font-size: 0.78rem;
+  color: var(--mute);
+}
+
+/* ─── Scene 1: LECTIO (Facing-Page Open Book) ─── */
+.scene-lectio {
+  background: var(--bg);
+}
+
+.lectern-wrap {
+  max-width: 78rem;
+  margin: 0 auto;
+  position: relative;
+}
+
+.book-spread {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 36rem;
+  border-radius: var(--book-r);
+  border: 1px solid color-mix(in srgb, var(--line) 95%, transparent);
+  background: var(--lg-surface-read, color-mix(in srgb, var(--panel) 94%, transparent));
+  box-shadow: var(--shadow-soft);
+  overflow: visible;
+}
+
+/* Center gutter shadow */
+.book-spread::after {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; left: 50%;
+  width: 28px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ink) 11%, transparent) 50%, transparent);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.page-leaf {
+  position: relative;
+  padding: clamp(1.35rem, 2.6vw, 2.2rem) clamp(1.25rem, 2.8vw, 2.4rem);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: 44rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.page-verso { border-right: 1px solid color-mix(in srgb, var(--line) 75%, transparent); border-radius: var(--book-r) 0 0 var(--book-r); }
+.page-recto { border-radius: 0 var(--book-r) var(--book-r) 0; overflow: hidden; }
+.page-recto-scroll {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* Structure-contour map SVG background on Recto */
+.contour-ground {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.18;
+  color: var(--line);
+}
+[data-theme="dark"] .contour-ground { opacity: 0.22; }
+@media (prefers-reduced-transparency: reduce) {
+  .contour-ground { display: none; }
+}
+
+.leaf-running {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.85rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  font-family: var(--serif);
+  font-variant-caps: small-caps;
+  font-size: 0.86rem;
+  letter-spacing: 0.04em;
+  color: var(--mute);
+}
+.leaf-folio-num {
+  font-variant-numeric: oldstyle-nums;
+  color: var(--rubric);
+  font-weight: 600;
+}
+
+.treatise-pill {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 0.14rem 0.62rem;
+  border-radius: 999px;
+  font-family: var(--serif);
+  font-variant-caps: small-caps;
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.5rem;
+  border: 1px solid var(--line);
+}
+.treatise-pill.is-L { background: var(--water-bg); color: var(--water); border-color: color-mix(in srgb, var(--water) 35%, transparent); }
+.treatise-pill.is-C { background: var(--gilt-bg); color: var(--ink); border-color: color-mix(in srgb, var(--gilt) 45%, transparent); }
+
+.slip-title {
+  margin: 0 0 0.22rem;
+  font-family: var(--serif);
+  font-variant-caps: small-caps;
+  font-size: clamp(1.25rem, 1.9vw, 1.55rem);
+  line-height: 1.25;
+  color: var(--ink);
+  font-weight: 600;
+}
+.slip-ref {
+  margin: 0 0 0.9rem;
+  font-size: 0.88rem;
+  color: var(--rubric);
+}
+
+.slip-summary {
+  margin: 0 0 0.95rem;
+  font-size: 1.05rem;
+  line-height: 1.65;
+  color: var(--ink);
+}
+.slip-summary::first-letter {
+  float: left;
+  font-size: 3.1rem;
+  line-height: 0.82;
+  padding-right: 0.14em;
+  padding-top: 0.06em;
+  color: var(--rubric);
+  font-weight: 500;
+}
+
+.latin-quote {
+  margin: 0.4rem 0 0.65rem;
+  padding-left: 0.85rem;
+  border-left: 2px solid color-mix(in srgb, var(--line) 90%, transparent);
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--mute);
+}
+.latin-trans {
+  margin: 0 0 0.7rem;
+  font-size: 0.94rem;
+  color: var(--ink);
+}
+.slip-ex {
+  margin: 0 0 0.8rem;
+  font-size: 0.93rem;
+  color: var(--mute);
+}
+
+.leaf-foot {
+  margin-top: auto;
+  padding-top: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+  color: var(--mute);
+}
+.catchword { font-style: italic; color: var(--mute); margin-left: auto; }
+.continued-note {
+  display: none;
+  font-style: italic;
+  font-size: 0.8rem;
+  color: var(--rubric);
+}
+.page-leaf.is-overflowing .continued-note,
+.page-recto-scroll.is-overflowing .continued-note { display: inline; }
+
+/* Analogia Recto Elements */
+.analogia-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 0.65rem;
+}
+.analogia-mark {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: color-mix(in srgb, var(--ink) 70%, transparent);
+}
+.analogia-concept {
+  margin: 0;
+  font-family: var(--serif);
+  font-variant-caps: small-caps;
+  font-size: clamp(1.12rem, 1.55vw, 1.32rem);
+  line-height: 1.25;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.analogia-body {
+  transition: opacity 200ms ease;
+}
+.analogia-body.is-fading { opacity: 0; }
+
+.pet-quote {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  font-size: 1.02rem;
+  line-height: 1.62;
+  color: var(--ink);
+}
+.pet-source-line {
+  margin: -0.35rem 0 0.85rem;
+  font-size: 0.84rem;
+  font-style: italic;
+  color: var(--mute);
+}
+
+.bridge-box {
+  margin: 0.75rem 0;
+  padding: 0.65rem 0.85rem;
+  border-left: 2.5px solid var(--gilt);
+  background: color-mix(in srgb, var(--gilt-bg) 55%, transparent);
+  border-radius: 0 6px 6px 0;
+}
+.bridge-lbl {
+  margin: 0 0 0.25rem;
+  font-family: var(--serif);
+  font-variant-caps: small-caps;
+  font-size: 0.84rem;
+  color: var(--ink);
+}
+.bridge-text { margin: 0; font-size: 0.94rem; line-height: 1.55; color: var(--ink); }
+
+.limit-note {
+  margin: 0.7rem 0;
+  font-style: italic;
+  font-size: 0.92rem;
+  line-height: 1.54;
+  color: var(--mute);
+}
+.limit-cross { color: var(--rubric); font-style: normal; margin-right: 0.3rem; }
+
+.lib-section {
+  margin-top: 0.85rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+}
+.lib-heading {
+  margin: 0 0 0.5rem;
+  font-family: var(--serif);
+  font-variant-caps: small-caps;
+  font-size: 0.85rem;
+  color: var(--rubric);
+}
+.lib-passage {
+  margin: 0 0 0.75rem;
+  padding-left: 0.8rem;
+  border-left: 2px solid color-mix(in srgb, var(--rubric) 45%, transparent);
+}
+.lib-quote { margin: 0 0 0.25rem; font-size: 0.93rem; line-height: 1.55; color: var(--ink); }
+.lib-src { margin: 0 0 0.25rem; font-size: 0.8rem; color: var(--mute); font-variant-caps: small-caps; }
+.lib-how { margin: 0; font-style: italic; font-size: 0.88rem; color: var(--mute); line-height: 1.48; }
+
+/* Logica Lens Switcher */
+.lens-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.84rem;
+  color: var(--mute);
+}
+.lens-btn {
+  border: 0;
+  background: transparent;
+  padding: 0.14rem 0.38rem;
+  border-radius: 4px;
+  font-family: var(--serif);
+  font-size: 0.84rem;
+  color: var(--mute);
+}
+.lens-btn.is-active {
+  color: var(--rubric);
+  font-weight: 600;
+  background: var(--rubric-bg);
+}
+
+/* Catalogue-card skeleton loader */
+@keyframes skelSweep {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.skel-card { display: flex; flex-direction: column; gap: 0.65rem; padding: 0.5rem 0; }
+.skel-line {
+  height: 0.95rem;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--tint) 25%, var(--panel) 50%, var(--tint) 75%);
+  background-size: 200% 100%;
+  animation: skelSweep 1.4s ease-in-out infinite;
+}
+
+/* Title opening frontispiece (Blueprint grid under cabinet plate ONLY) */
+.cabinet-plate {
+  position: relative;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
+  padding: 0.85rem;
+  background-color: var(--tint);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--water) 9%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--water) 9%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.cabinet-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  transition: transform 240ms var(--stage-ease-open);
+}
+
+.title-epigraph {
+  margin: 1rem 0;
+  padding: 0.8rem 1rem;
+  border-left: 2.5px solid var(--gilt);
+  background: color-mix(in srgb, var(--gilt-bg) 52%, transparent);
+  border-radius: 0 8px 8px 0;
+  font-size: 0.94rem;
+}
+.title-epigraph p { margin: 0 0 0.5rem; }
+.title-epigraph p:last-child { margin-bottom: 0; }
+
+/* Dynamic slip-indexed fore-edge Thumb Index */
+.thumb-index {
+  position: absolute;
+  top: 1rem;
+  bottom: 1rem;
+  right: -1.65rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2px;
+  z-index: 6;
+}
+.thumb-tab {
+  flex: 1 1 0;
+  min-height: 16px;
+  max-height: 44px;
+  width: 1.65rem;
+  border-radius: 0 6px 6px 0;
+  border: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
+  border-left: 0;
+  background: var(--panel);
+  font-family: var(--serif);
+  font-variant-numeric: oldstyle-nums;
+  font-size: 0.72rem;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: width 160ms var(--stage-ease-open), background-color 160ms ease;
+}
+.thumb-tab.is-L { border-right: 3px solid var(--water); }
+.thumb-tab.is-C { border-right: 3px solid var(--gilt); }
+.thumb-tab.is-active {
+  width: 2.05rem;
+  background: var(--rubric);
+  color: var(--panel);
+  border-color: var(--rubric);
+}
+
+/* Phone single-page lectern + 6px closure edge */
+@media (max-width: 819px) {
+  .book-spread {
+    grid-template-columns: 1fr;
+    box-shadow: 6px 0 0 -1px var(--tint), 7px 0 0 0 var(--line), var(--shadow-soft);
+  }
+  .book-spread::after { display: none; }
+  .page-verso { border-right: 0; border-bottom: 1px solid var(--line); border-radius: var(--book-r) var(--book-r) 0 0; }
+  .page-recto { border-radius: 0 0 var(--book-r) var(--book-r); }
+  .thumb-index { display: none; }
+}
+
+/* Tray Strip (2-line titles, ~30% closure peek, prerequisite arcs, thread) */
+.tray-wrap {
+  max-width: 78rem;
+  margin: 1.15rem auto 0;
+  position: relative;
+}
+.tray-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.45rem;
+}
+.tray-arcs-svg {
+  width: 100%;
+  height: 26px;
+  display: block;
+  overflow: visible;
+}
+.tray-strip {
+  display: flex;
+  gap: 0.55rem;
+  overflow-x: auto;
+  padding: 0.25rem 30% 0.55rem 0.15rem; /* Closure law: ~30% peek */
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.tray-slip {
+  flex: 0 0 12.2rem;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.55rem 0.72rem;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--shadow-contact);
+  text-align: left;
+  transition: transform 200ms var(--stage-ease-open), border-color 180ms ease, box-shadow 180ms ease;
+}
+.tray-slip:hover { transform: translateY(-2px); box-shadow: var(--shadow-soft); }
+.tray-slip.is-active {
+  border-color: var(--rubric);
+  background: var(--rubric-bg);
+  box-shadow: 0 -4px 0 0 var(--rubric), var(--shadow-soft);
+}
+.tray-slip-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  font-variant-numeric: oldstyle-nums;
+  color: var(--mute);
+}
+.tray-slip-title {
+  font-family: var(--serif);
+  font-size: 0.82rem;
+  line-height: 1.3;
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Error shake (6px damped, 300ms) */
+@keyframes errorShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  45% { transform: translateX(6px); }
+  70% { transform: translateX(-3px); }
+  88% { transform: translateX(2px); }
+}
+.tray-slip.is-error-shake { animation: errorShake 300ms ease-out 1; border-color: var(--rubric); }
+
+/* Drawn rubric check (Collate & Bind) */
+@keyframes drawCheck {
+  from { stroke-dashoffset: 32; }
+  to { stroke-dashoffset: 0; }
+}
+.check-svg path {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 0;
+  animation: drawCheck 320ms var(--stage-ease-open) forwards;
+}
+
+/* Verify in print underline sweep */
+.verify-link {
+  position: relative;
+  color: var(--rubric);
+  text-decoration: none;
+  font-style: italic;
+}
+.verify-link::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 1px;
+  background: var(--rubric);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 220ms var(--stage-ease-open);
+}
+.verify-link:hover::after { transform: scaleX(1); }
+
+/* Plain Read view */
+.plain-read-wrap {
+  max-width: 44rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.plain-read-wrap[hidden] { display: none; }
+.plain-slip-card {
+  padding: 1.35rem 1.5rem;
+  border-radius: var(--card-r);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--shadow-contact);
+}
+.plain-analogia-rule {
+  border: 0;
+  border-top: 1px solid var(--line);
+  width: 4.5rem;
+  margin: 0.9rem 0 0.7rem;
+}
+
+/* ─── Scene 2: COMPOSITIO (The Desk + Rota) ─── */
+.scene-compositio {
+  background: color-mix(in srgb, var(--tint) 55%, var(--bg));
+  border-top: 1px solid var(--line);
+}
+
+.desk-palette {
+  max-width: 78rem;
+  margin: 0 auto 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.desk-stage {
+  max-width: 78rem;
+  margin: 0 auto;
+  position: relative;
+  min-height: 28rem;
+}
+
+.desk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
+  gap: 0.9rem;
+}
+@media (max-width: 819px) {
+  .desk-grid {
+    display: flex;
+    overflow-x: auto;
+    padding-right: 30%; /* Closure law: ~30% next card peek */
+    scroll-snap-type: x mandatory;
+  }
+  .desk-card { flex: 0 0 78vw; scroll-snap-align: start; }
+}
+
+.desk-card {
+  position: relative;
+  padding: 0.95rem 1.05rem;
+  border-radius: var(--card-r);
+  border: 1px solid var(--line);
+  background: var(--lg-surface-read, var(--panel));
+  box-shadow: var(--shadow-soft);
+  transition: opacity 220ms ease, transform 220ms var(--stage-ease-open), border-color 180ms ease;
+}
+.desk-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--rubric) 45%, var(--line)); }
+.desk-card.is-selected { border-color: var(--rubric); box-shadow: 0 0 0 2px var(--rubric-bg), var(--shadow-lift); }
+/* Figure-ground law: dim unrelated cards to 35% */
+.desk-stage.has-selection .desk-card:not(.is-selected):not(.is-related) { opacity: 0.35; }
+
+.desk-pet-line {
+  margin: 0.55rem 0 0;
+  padding-top: 0.45rem;
+  border-top: 1px dashed color-mix(in srgb, var(--line) 80%, transparent);
+  font-style: italic;
+  font-size: 0.86rem;
+  color: var(--mute);
+  cursor: pointer;
+}
+.desk-pet-line:hover { color: var(--ink); }
+
+/* Rota Radial Canvas */
+.rota-wrap {
+  position: relative;
+  width: 100%;
+  min-height: 30rem;
+  border-radius: var(--book-r);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
+}
+.rota-wrap[hidden] { display: none; }
+.rota-svg { width: 100%; height: 30rem; display: block; }
+
+/* ─── Floating Bottom Glass Dock ─── */
+@media (max-width: 820px) {
+  html.in-cursus .glass-dock { bottom: calc(env(safe-area-inset-bottom, 0px) + 5.9rem); }
+  html.in-cursus .scene { padding-bottom: calc(12rem + env(safe-area-inset-bottom, 0px)); }
+}
+.glass-dock {
+  position: fixed;
+  left: 50%;
+  bottom: max(0.85rem, env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 70;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
+  background: var(--lg-surface-float, color-mix(in srgb, var(--panel) 86%, transparent));
+  backdrop-filter: blur(var(--lg-blur, 14px)) saturate(1.2);
+  -webkit-backdrop-filter: blur(var(--lg-blur, 14px)) saturate(1.2);
+  box-shadow: var(--shadow-lift);
+}
+
+.dock-seg {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tint) 85%, transparent);
+}
+.dock-thumb {
+  position: absolute;
+  top: 2px; bottom: 2px; left: 2px;
+  width: calc((100% - 4px) / 3);
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: var(--shadow-contact);
+  transition: transform 280ms var(--stage-ease-open);
+}
+.dock-seg[data-idx="1"] .dock-thumb { transform: translateX(100%); }
+.dock-seg[data-idx="2"] .dock-thumb { transform: translateX(200%); }
+
+.seg-btn {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  background: transparent;
+  padding: 0.36rem 0.8rem;
+  font-family: var(--serif);
+  font-size: 0.88rem;
+  color: var(--mute);
+  white-space: nowrap;
+  transition: color 180ms ease;
+}
+.seg-btn.is-active { color: var(--rubric); font-weight: 600; }
+
+.dock-fol {
+  padding: 0 0.45rem;
+  font-family: var(--serif);
+  font-variant-numeric: oldstyle-nums;
+  font-size: 0.86rem;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.dock-nav-btn {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.dock-nav-btn:hover { background: var(--tint); border-color: var(--line); }
+
+/* ─── Scrim & Glass Popovers / Sheets (Figure-ground law) ─── */
+.scene-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: color-mix(in srgb, var(--ink) 38%, transparent);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+.scene-scrim.is-open { opacity: 1; pointer-events: auto; }
+
+.glass-sheet {
+  position: fixed;
+  z-index: 90;
+  top: 4.1rem;
+  right: clamp(0.75rem, 2.5vw, 1.8rem);
+  width: min(26rem, calc(100vw - 1.5rem));
+  max-height: calc(100vh - 6rem);
+  overflow-y: auto;
+  padding: 1.05rem 1.15rem;
+  border-radius: var(--book-r);
+  border: 1px solid color-mix(in srgb, var(--line) 95%, transparent);
+  background: var(--panel);
+  box-shadow: var(--shadow-lift);
+  transform-origin: top right;
+  opacity: 0;
+  transform: scale(0.94) translateY(-6px);
+  pointer-events: none;
+  transition: opacity 200ms ease, transform 240ms var(--stage-ease-open);
+}
+.glass-sheet.is-center {
+  left: 50%;
+  right: auto;
+  top: 4.5rem;
+  width: min(32rem, calc(100vw - 1.5rem));
+  transform-origin: top center;
+  transform: translateX(-50%) scale(0.95) translateY(-8px);
+}
+.glass-sheet.is-open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1) translateY(0);
+}
+.glass-sheet.is-center.is-open {
+  transform: translateX(-50%) scale(1) translateY(0);
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--line);
+}
+.sheet-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-variant-caps: small-caps;
+  font-size: 1.02rem;
+  color: var(--rubric);
+}
+
+.field-group { margin-bottom: 0.8rem; }
+.field-lbl {
+  display: block;
+  margin-bottom: 0.28rem;
+  font-family: var(--serif);
+  font-variant-caps: small-caps;
+  font-size: 0.84rem;
+  color: var(--mute);
+}
+.sheet-input, .sheet-select {
+  width: 100%;
+  padding: 0.44rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.92rem;
+}
+
+.kind-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.kind-pill {
+  padding: 0.34rem 0.76rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+.kind-pill.is-active {
+  border-color: var(--rubric);
+  background: var(--rubric-bg);
+  color: var(--rubric);
+  font-weight: 600;
+}
+
+.pal-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.45rem; margin-bottom: 0.75rem; }
+.pal-opt, .font-opt {
+  display: flex; align-items: center; gap: 0.45rem;
+  padding: 0.42rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 0.86rem;
+  text-align: left;
+}
+.pal-opt.is-active, .font-opt.is-active { border-color: var(--rubric); background: var(--rubric-bg); }
+.pal-swatch { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--line); flex-shrink: 0; }
+
+/* Loom checkbox with drawn stroke */
+.loom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.38rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  font-size: 0.9rem;
+}
+.loom-chk-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 0;
+  background: transparent;
+  padding: 0.15rem 0;
+  color: var(--ink);
+  text-align: left;
+}
+.loom-box {
+  width: 18px; height: 18px;
+  border-radius: 4px;
+  border: 1.5px solid var(--line);
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--bg);
+}
+.loom-chk-btn[aria-checked="true"] .loom-box {
+  border-color: var(--rubric);
+  background: var(--rubric-bg);
+}
+.loom-chk-btn[aria-checked="true"] .loom-box path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 0;
+  animation: drawCheck 240ms var(--stage-ease-open) forwards;
+}
+
+/* Search clear letter dissolve */
+@keyframes letterDissolve {
+  to { opacity: 0; transform: translateY(-4px); }
+}
+.dissolve-overlay {
+  position: absolute;
+  inset: 0;
+  padding: 0.44rem 0.65rem;
+  pointer-events: none;
+  display: flex;
+  overflow: hidden;
+  font-size: 0.92rem;
+}
+.dissolve-char {
+  display: inline-block;
+  animation: letterDissolve 180ms ease forwards;
+}
+
+/* Undo Toast (slides up from dock on spring) */
+.undo-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 4.8rem;
+  z-index: 95;
+  transform: translateX(-50%) translateY(20px);
+  opacity: 0;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--shadow-lift);
+  font-size: 0.9rem;
+  transition: transform 280ms var(--stage-ease-open), opacity 200ms ease;
+}
+.undo-toast.is-open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Reduced motion honours */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .tray-slip.is-error-shake { animation: none !important; }
+}
+
+@media print {
+  .running-head, .glass-dock, .scene-rail, .tray-wrap, .desk-palette, .glass-sheet, .scene-scrim, .undo-toast { display: none !important; }
+  body { background: #ffffff; color: #111111; padding: 0; }
+  .book-spread { box-shadow: none; border: 1px solid #cccccc; }
+}
+
+</style>
+</head>
+<body>
+
+<header class="running-head" id="runningHead">
+  <div class="rh-left">
+    <a href="#lectio" class="wordmark" data-scene="lectio">Folia</a>
+    <button type="button" class="summary-chip" id="summaryChip" title="Compose or switch folio">
+      <span class="chip-dot" aria-hidden="true"></span>
+      <span id="summaryChipText">Loading folio…</span>
+    </button>
+  </div>
+  <div class="rh-right">
+    <button type="button" class="glass-btn rh-desktop-only" id="btnLoom">Loom</button>
+    <button type="button" class="glass-btn rh-desktop-only" id="btnCompose">Compose</button>
+    <button type="button" class="glass-btn theme-morph-btn rh-desktop-only" data-toggle-theme aria-label="Toggle Lux and Nox">
+      <svg class="theme-morph-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none"/>
+        <circle class="moon-cut" cx="15" cy="9" r="4.4" fill="var(--panel)" stroke="none"/>
+        <g class="sun-rays">
+          <line x1="12" y1="2" x2="12" y2="4.5"/><line x1="12" y1="19.5" x2="12" y2="22"/>
+          <line x1="2" y1="12" x2="4.5" y2="12"/><line x1="19.5" y1="12" x2="22" y2="12"/>
+          <line x1="4.9" y1="4.9" x2="6.7" y2="6.7"/><line x1="17.3" y1="17.3" x2="19.1" y2="19.1"/>
+          <line x1="4.9" y1="19.1" x2="6.7" y2="17.3"/><line x1="17.3" y1="6.7" x2="19.1" y2="4.9"/>
+        </g>
+      </svg>
+    </button>
+    <button type="button" class="glass-btn rh-desktop-only" id="btnAppearance">Appearance</button>
+    <button type="button" class="glass-btn rh-desktop-only" id="btnKeyHelp" aria-label="Keyboard shortcuts">?</button>
+    <button type="button" class="glass-btn mob-more-btn" id="btnMobMore" aria-label="More options">⋯</button>
+  </div>
+</header>
+
+<div class="quiet-hint" id="quietHint" hidden>
+  <span>Keys B, L, D move between Library, Lectern and Desk; press ? for all shortcuts.</span>
+  <button type="button" class="quiet-hint-dismiss" id="quietHintDismiss">Dismiss</button>
+</div>
+
+<!-- Right-edge Brass Scene Rail (Connectedness law) -->
+<nav class="scene-rail" aria-label="Room scenes">
+  <button type="button" class="rail-node" data-scene="bibliotheca" aria-label="Library"><span class="rail-node-lbl">Bibliotheca</span></button>
+  <button type="button" class="rail-node is-active" data-scene="lectio" aria-label="Lectern"><span class="rail-node-lbl">Lectio</span></button>
+  <button type="button" class="rail-node" data-scene="compositio" aria-label="Desk"><span class="rail-node-lbl">Compositio</span></button>
+</nav>
+
+<main class="scenes-stack">
+  <!-- Scene 0: BIBLIOTHECA (Standalone Oak Bookcase) -->
+  <section class="scene scene-bibliotheca" id="sceneBibliotheca" aria-labelledby="bibTitle">
+    <div class="scene-head">
+      <div>
+        <h2 class="scene-title" id="bibTitle">Bibliotheca · The Bookcase</h2>
+        <p class="scene-sub">Spines encode treatise, slip count and tracts. Click to open, double-click or F2 to rename, Delete to remove.</p>
+      </div>
+      <div class="scene-actions">
+        <button type="button" class="glass-btn" id="btnBackupLibrary">Back up the library</button>
+        <label class="glass-btn" style="cursor:pointer">Restore<input type="file" id="restoreLibraryInput" accept="application/json" hidden></label>
+      </div>
+    </div>
+    <div class="bookcase-frame">
+      <div class="bookcase-cornice" aria-hidden="true"></div>
+      <div class="bookcase-body" id="bookcaseBody"></div>
+    </div>
+  </section>
+
+  <!-- Scene 1: LECTIO (Facing-Page Open Book) -->
+  <section class="scene scene-lectio" id="sceneLectio" aria-labelledby="lectioTitle">
+    <div class="scene-head">
+      <div>
+        <h2 class="scene-title" id="lectioTitle">Lectio · Facing Pages</h2>
+        <p class="scene-sub">Hugon on the verso, petroleum analogy and library passages on the recto.</p>
+      </div>
+      <div class="scene-actions">
+        <button type="button" class="glass-btn" id="btnReadToggle">Plain read</button>
+        <button type="button" class="glass-btn" id="btnCollateTray">Collate <span id="collateCheck" style="display:inline-flex;opacity:0;transition:opacity 300ms ease"></span></button>
+        <button type="button" class="primary-btn" onclick="window.FoliaApp.openSheet('composeSheet')">Gather folio</button>
+      </div>
+    </div>
+
+    <div class="lectern-wrap">
+      <div class="book-spread" id="bookSpread">
+        <article class="page-leaf page-verso" id="pageVerso" aria-label="Hugon verso page"></article>
+        <article class="page-leaf page-recto" id="pageRecto" aria-label="Analogia recto page"></article>
+        <nav class="thumb-index" id="thumbIndex" aria-label="Folio slip index"></nav>
+      </div>
+      <div class="plain-read-wrap" id="plainReadWrap" hidden></div>
+    </div>
+
+    <div class="tray-wrap" aria-label="Folio slip tray">
+      <div class="tray-head">
+        <span class="sc-label" style="font-size:0.86rem;color:var(--mute)">Tray · drag slips to reorder (respecting Hugon’s prerequisites)</span>
+      </div>
+      <svg class="tray-arcs-svg" id="trayArcsSvg" viewBox="0 0 900 26" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="tray-strip" id="trayStrip"></div>
+    </div>
+  </section>
+
+  <!-- Scene 2: COMPOSITIO (The Desk & Rota) -->
+  <section class="scene scene-compositio" id="sceneCompositio" aria-labelledby="compTitle">
+    <div class="scene-head">
+      <div>
+        <h2 class="scene-title" id="compTitle">Compositio · The Desk</h2>
+        <p class="scene-sub">Click a card to focus its real connections; click the italic petroleum line to peek correspondence and limit.</p>
+      </div>
+    </div>
+
+    <div class="desk-palette" role="toolbar" aria-label="Desk tools">
+      <button type="button" class="glass-btn" id="btnDeskGrid">Card desk</button>
+      <button type="button" class="glass-btn" id="btnDeskRota">Rota wheel</button>
+      <button type="button" class="glass-btn" id="btnDeskSuggest">Suggest from desk</button>
+      <button type="button" class="glass-btn" id="btnDeskClearSel">Clear focus</button>
+      <button type="button" class="primary-btn" onclick="window.FoliaApp.openSheet('loomSheet')">Open Loom</button>
+    </div>
+
+    <div class="desk-stage" id="deskStage">
+      <div class="desk-grid" id="deskGrid"></div>
+      <div class="rota-wrap" id="rotaWrap" hidden>
+        <svg class="rota-svg" id="rotaSvg" viewBox="0 0 840 480" role="img" aria-label="Rota radial link diagram with Analogy quadrant"></svg>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Floating Bottom Glass Dock -->
+<nav class="glass-dock" aria-label="Scene navigation">
+  <button type="button" class="dock-nav-btn" id="dockPrev" aria-label="Previous opening">‹</button>
+  <div class="dock-seg" id="dockSeg" data-idx="1" role="tablist">
+    <span class="dock-thumb" aria-hidden="true"></span>
+    <button type="button" class="seg-btn" data-scene="bibliotheca" role="tab">Library</button>
+    <button type="button" class="seg-btn is-active" data-scene="lectio" role="tab">Lectern</button>
+    <button type="button" class="seg-btn" data-scene="compositio" role="tab">Desk</button>
+  </div>
+  <span class="dock-fol" id="dockFol">fol. 1v–2r</span>
+  <button type="button" class="dock-nav-btn" id="dockNext" aria-label="Next opening">›</button>
+</nav>
+
+<!-- Scrim & Sheets (Figure-ground law) -->
+<div class="scene-scrim" id="sceneScrim"></div>
+
+<div class="glass-sheet is-center" id="composeSheet" role="dialog" aria-label="Compose a folio">
+  <div class="sheet-head">
+    <h3 class="sheet-title">Compose folio</h3>
+    <button type="button" class="glass-btn" data-close-sheet>Close</button>
+  </div>
+  <div class="field-group">
+    <label class="field-lbl">Folio kind</label>
+    <div class="kind-pills">
+      <button type="button" class="kind-pill is-active" data-compose-kind="suggested">Suggested</button>
+      <button type="button" class="kind-pill" data-compose-kind="study">Study</button>
+      <button type="button" class="kind-pill" data-compose-kind="reservoir">Reservoir</button>
+      <button type="button" class="kind-pill" id="btnMoreKinds">More kinds ▾</button>
+    </div>
+    <div class="kind-pills" id="extraKindsRow" hidden style="margin-top:0.4rem">
+      <button type="button" class="kind-pill" data-compose-kind="tract">Tract sequence</button>
+      <button type="button" class="kind-pill" data-compose-kind="random">Exploratory</button>
+    </div>
+  </div>
+  <div class="field-group" id="composeReservoirGroup" hidden>
+    <label class="field-lbl">Study Hugon through a petroleum concept</label>
+    <div class="kind-pills" style="margin-bottom:0.45rem">
+      <button type="button" class="kind-pill is-active" data-res-mode="eor">EOR term (28)</button>
+      <button type="button" class="kind-pill" data-res-mode="lake">Lake chapter (11)</button>
+    </div>
+    <select class="sheet-select" id="composeReservoirSelect"></select>
+  </div>
+  <div class="field-group">
+    <label class="field-lbl" for="composeAnchorSearch">Anchor slip</label>
+    <div id="searchDissolveWrap" style="position:relative;display:flex;gap:0.35rem">
+      <input class="sheet-input" id="composeAnchorSearch" type="text" readonly>
+      <button type="button" class="glass-btn" id="btnClearSearch" title="Clear with dissolve">Clear</button>
+    </div>
+  </div>
+  <div class="field-group">
+    <label class="field-lbl" for="composeCap">Number of slips</label>
+    <select class="sheet-select" id="composeCap">
+      <option value="4">4 slips</option>
+      <option value="5" selected>5 slips</option>
+      <option value="6">6 slips</option>
+      <option value="8">8 slips</option>
+    </select>
+  </div>
+  <div style="display:flex;justify-content:flex-end;gap:0.5rem">
+    <button type="button" class="glass-btn" data-close-sheet>Cancel</button>
+    <button type="button" class="primary-btn" id="btnApplyCompose">Gather folio</button>
+  </div>
+</div>
+
+<div class="glass-sheet" id="loomSheet" role="dialog" aria-label="Loom link layers">
+  <div class="sheet-head">
+    <h3 class="sheet-title">The Loom · Verified Links</h3>
+    <button type="button" class="glass-btn" data-close-sheet>Close</button>
+  </div>
+  <div class="field-group">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <label class="field-lbl" for="loomReachSlider">Reach</label>
+      <span class="plate-count" id="loomReachVal">2 hops</span>
+    </div>
+    <input type="range" id="loomReachSlider" min="1" max="3" value="2" style="width:100%">
+  </div>
+  <div style="margin-bottom:0.6rem">
+    <button type="button" class="glass-btn" id="btnLoomFineTune">Fine-tune</button>
+  </div>
+  <div id="loomLayerRows" hidden></div>
+</div>
+
+<div class="glass-sheet" id="appearSheet" role="dialog" aria-label="Appearance settings">
+  <div class="sheet-head">
+    <h3 class="sheet-title">Appearance</h3>
+    <button type="button" class="glass-btn" data-close-sheet>Close</button>
+  </div>
+  <span class="field-lbl">Palette (hover to preview)</span>
+  <div class="pal-grid" id="appearPalGrid"></div>
+  <span class="field-lbl">Reading type</span>
+  <div class="pal-grid" id="appearFontGrid"></div>
+</div>
+
+<div class="glass-sheet is-center" id="peekSheet" role="dialog" aria-label="Analogy correspondence and limit">
+  <div class="sheet-head">
+    <h3 class="sheet-title" id="peekSheetTitle">Analogia</h3>
+    <button type="button" class="glass-btn" data-close-sheet>Close</button>
+  </div>
+  <div id="peekSheetBody"></div>
+</div>
+
+<div class="glass-sheet" id="helpSheet" role="dialog" aria-label="Keyboard shortcuts">
+  <div class="sheet-head">
+    <h3 class="sheet-title">Keyboard &amp; Navigation</h3>
+    <button type="button" class="glass-btn" data-close-sheet>Close</button>
+  </div>
+  <p style="margin:0 0 0.5rem;font-size:0.9rem"><strong>B / L / D</strong> — Jump to Library, Lectern, or Desk</p>
+  <p style="margin:0 0 0.5rem;font-size:0.9rem"><strong>Arrow keys (Library)</strong> — Move across spines; <strong>Enter</strong> opens, <strong>F2</strong> renames, <strong>Delete</strong> removes with Undo</p>
+  <p style="margin:0;font-size:0.9rem"><strong>Escape</strong> — Close open sheet or popover</p>
+</div>
+
+<div class="glass-sheet" id="mobMoreSheet" role="dialog" aria-label="More options">
+  <div class="sheet-head">
+    <h3 class="sheet-title">Menu</h3>
+    <button type="button" class="glass-btn" data-close-sheet>Close</button>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:0.5rem">
+    <button type="button" class="glass-btn" data-toggle-theme>Toggle Lux / Nox</button>
+    <button type="button" class="glass-btn" onclick="window.FoliaApp.openSheet('appearSheet')">Appearance</button>
+    <button type="button" class="glass-btn" onclick="window.FoliaApp.openSheet('loomSheet')">Loom</button>
+    <button type="button" class="glass-btn" onclick="window.FoliaApp.openSheet('composeSheet')">Compose</button>
+    <button type="button" class="glass-btn" onclick="window.FoliaApp.openSheet('helpSheet')">Shortcuts (?)</button>
+  </div>
+</div>
+
+<div class="undo-toast" id="undoToast" role="status" aria-live="polite">
+  <span id="undoToastMsg"></span>
+  <button type="button" class="glass-btn" id="undoToastBtn" hidden style="min-height:28px;padding:0.15rem 0.65rem">Undo</button>
+</div>
+
+<script>
+
+(function(){
+if (window.__CURSUS_APPEARANCE) return; /* the site injects assets/cursus-appearance.js */
+var PALETTES = [
+    {
+      id: "lethielleux",
+      name: "Lethielleux",
+      note: "1903 Rubricated Parchment",
+      swatch: ["#f7f0de", "#a11a1e"],
+      light: null,
+      dark: null
+    },
+    {
+      id: "ditchling",
+      name: "Ditchling Press",
+      note: "1916 Woodcut Ivory & Vermilion",
+      swatch: ["#efe6d4", "#a63429"],
+      light: {
+        bg: "#efe6d4", panel: "#f8f3e7", tint: "#e6dbc5", ink: "#1f1c18", mute: "#5c554a", line: "#cfc3aa",
+        rubric: "#a63429", rubricHover: "#86261d", rubricSoft: "#c9857d", rubricBg: "#f3e2df",
+        gilt: "#7b5c1c", oil: "#7b5c1c", oilBg: "#ece1c4", water: "#1d5360", waterBg: "#dae7ea", track: "#dfd4bc"
+      },
+      dark: {
+        bg: "#171512", panel: "#211e1a", tint: "#2b2722", ink: "#f2ead9", mute: "#a99f8e", line: "#3e382f",
+        rubric: "#df6c60", rubricHover: "#ee8277", rubricSoft: "#7b3933", rubricBg: "#331c1a",
+        gilt: "#d5b05f", oil: "#d5b05f", oilBg: "#332917", water: "#6eb6c2", waterBg: "#172d33", track: "#2c2822"
+      }
+    },
+    {
+      id: "beeswax",
+      name: "Beeswax",
+      note: "Low-Strain Choir Stall & Oak",
+      swatch: ["#f2e9d8", "#9e3a2e"],
+      light: {
+        bg: "#f2e9d8", panel: "#f9f3e7", tint: "#e8dcc6", ink: "#2c2117", mute: "#6d5b49", line: "#d5c5ab",
+        rubric: "#9e3a2e", rubricHover: "#7e2b21", rubricSoft: "#c78b82", rubricBg: "#f2e3df",
+        gilt: "#7f5b20", oil: "#7f5b20", oilBg: "#eee1c6", water: "#245760", waterBg: "#dce7e8", track: "#e2d4bc"
+      },
+      dark: {
+        bg: "#1b1510", panel: "#251d16", tint: "#2f251c", ink: "#f0e6d0", mute: "#a89882", line: "#443628",
+        rubric: "#d97568", rubricHover: "#e98a7d", rubricSoft: "#7a3e36", rubricBg: "#361e1a",
+        gilt: "#d1a658", oil: "#d1a658", oilBg: "#362815", water: "#6db1ba", waterBg: "#182d31", track: "#30261d"
+      }
+    },
+    {
+      id: "albus",
+      name: "Albus",
+      note: "Festal White Silk & Gold",
+      swatch: ["#f7f4ec", "#83671c"],
+      light: {
+        bg: "#f7f4ec", panel: "#fcfaf4", tint: "#eee9dc", ink: "#242018", mute: "#665e4f", line: "#d8d0be",
+        rubric: "#9e2620", rubricHover: "#7e1c17", rubricSoft: "#c9857f", rubricBg: "#f5e6e4",
+        gilt: "#83671c", oil: "#83671c", oilBg: "#f2e8cc", water: "#1e5b68", waterBg: "#ddebed", track: "#e6dfd0"
+      },
+      dark: {
+        bg: "#161410", panel: "#201d17", tint: "#2a261e", ink: "#f7f3e8", mute: "#a59d8b", line: "#3d372b",
+        rubric: "#db766a", rubricHover: "#ea8b7f", rubricSoft: "#7c3f38", rubricBg: "#351e1b",
+        gilt: "#e3c478", oil: "#e3c478", oilBg: "#352c16", water: "#74bcc6", waterBg: "#162e33", track: "#2c2820"
+      }
+    },
+    {
+      id: "viridis",
+      name: "Viridis",
+      note: "Chasuble Pine & Gilt",
+      swatch: ["#edf1ea", "#26593d"],
+      light: {
+        bg: "#eef2eb", panel: "#f7faf5", tint: "#e1e8dc", ink: "#1b241d", mute: "#546357", line: "#c4d1be",
+        rubric: "#26593d", rubricHover: "#1b432d", rubricSoft: "#7ba38b", rubricBg: "#dfece4",
+        gilt: "#84641d", oil: "#84641d", oilBg: "#efe5c9", water: "#1f5a67", waterBg: "#d9eaee", track: "#d8e2d3"
+      },
+      dark: {
+        bg: "#111a14", panel: "#18241c", tint: "#213026", ink: "#edf2eb", mute: "#98aa9d", line: "#2f4235",
+        rubric: "#6db88c", rubricHover: "#84caa1", rubricSoft: "#3a6b4f", rubricBg: "#1a3123",
+        gilt: "#d5b05d", oil: "#d5b05d", oilBg: "#312915", water: "#6bb6c2", waterBg: "#152d33", track: "#223127"
+      }
+    },
+    {
+      id: "dominican",
+      name: "Dominican",
+      note: "O.P. Black & Cream Habit",
+      swatch: ["#f4f1ea", "#23201c"],
+      light: {
+        bg: "#f4f1ea", panel: "#fbf9f4", tint: "#e9e4d9", ink: "#181614", mute: "#5b564f", line: "#cfc9bc",
+        rubric: "#8f1d21", rubricHover: "#701418", rubricSoft: "#bd7c7e", rubricBg: "#f1e3e3",
+        gilt: "#6e5826", oil: "#6e5826", oilBg: "#ebe2cb", water: "#224e5b", waterBg: "#dce6e9", track: "#dfd9cc"
+      },
+      dark: {
+        bg: "#121110", panel: "#1b1a18", tint: "#252320", ink: "#f2efe8", mute: "#a39d93", line: "#383530",
+        rubric: "#de6266", rubricHover: "#ed787c", rubricSoft: "#783638", rubricBg: "#31191a",
+        gilt: "#d2b164", oil: "#d2b164", oilBg: "#312816", water: "#70b3bf", waterBg: "#162a30", track: "#282622"
+      }
+    }
+  ];
+
+  var FONTS = [
+    { id: "garamond", name: "EB Garamond", css: '"EB Garamond","Iowan Old Style",Georgia,serif', gfont: null },
+    { id: "oldstandard", name: "Old Standard TT (1900s)", css: '"Old Standard TT","EB Garamond",Georgia,serif', gfont: "Old+Standard+TT:ital,wght@0,400;0,700;1,400" },
+    { id: "literata", name: "Literata (Reading)", css: '"Literata","EB Garamond",Georgia,serif', gfont: "Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;1,7..72,400" },
+    { id: "cardo", name: "Cardo (Aldine)", css: '"Cardo","EB Garamond",Georgia,serif', gfont: "Cardo:ital,wght@0,400;0,700;1,400" }
+  ];
+
+  
+  var KEY = "cursus-appearance-v1";
+  function get(){
+    try{ var s = JSON.parse(localStorage.getItem(KEY)||"null"); if(s && s.palette) return s; }catch(e){}
+    return { palette: PALETTES[0].id, font: FONTS[0].id };
+  }
+  function apply(cfg){
+    var p = PALETTES.find(function(x){ return x.id === cfg.palette; }) || PALETTES[0];
+    var f = FONTS.find(function(x){ return x.id === cfg.font; }) || FONTS[0];
+    var mode = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    var vars = p[mode] || p.light;
+    var root = document.documentElement.style;
+    if(vars){
+      Object.keys(vars).forEach(function(k){
+        var cssVar = k.startsWith("--") ? k : ("--" + k.replace(/[A-Z]/g, function(m){ return "-" + m.toLowerCase(); }));
+        root.setProperty(cssVar, vars[k]);
+      });
+    }
+    if(f && f.stack) root.setProperty("--serif", f.stack);
+  }
+  function set(partial){
+    var next = Object.assign({}, get(), partial);
+    try{ localStorage.setItem(KEY, JSON.stringify(next)); }catch(e){}
+    apply(next);
+    return next;
+  }
+  window.__CURSUS_APPEARANCE = { PALETTES: PALETTES, FONTS: FONTS, get: get, set: set, apply: apply };
+  apply(get());
+})();
+
+/* Folia data: filled in by assets/loader.js (and tools/cursus_lib.py for the one-file backup).
+   The graph lives in data/folio/; the analogy and library text is read from the trackers' own data files, never copied. */
+window.__FOLIO_EMBEDDED__ = {"g1":"@@CURSUS:raw:data/folio/graph-01.json@@","g2":"@@CURSUS:raw:data/folio/graph-02.json@@","ai":"@@CURSUS:raw:data/folio/analogia-index.json@@"};
+window.__FOLIO_EMBEDDED__.g1.entries = "@@CURSUS:arr:LCA=:data/folio/entries/part-01.json|data/folio/entries/part-02.json@@";
+window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.json|data/logica/content/U/part-02.json@@","N":"@@CURSUS:arr:LCA=:data/natural/entries/part-01.json|data/natural/entries/part-02.json|data/natural/entries/part-03.json@@","LL":"@@CURSUS:raw:data/logica/lib.json@@","NL":"@@CURSUS:raw:data/natural/lib.json@@"};
+/* Folia v7 Core — state, lazy data loading, real analogy link engine, shelf storage, sheets & routing */
+(function () {
+  "use strict";
+
+  const STORAGE_SHELF = "cursus-folia-v1";
+  const STORAGE_HINT = "cursus-folia-hint-v7";
+  const STORAGE_LENS = "cursus-folia-lens-v7";
+  const STORAGE_SECTIONS = "cursus-folia-sections-v7";
+
+  const SVG_ICONS = {
+    pumpjack: '<svg class="analogia-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M12 20V10"/><path d="M9 20l3-10 3 10"/><path d="M4 11l14-4"/><path d="M18 5c2.2 1.2 2.4 4.2 0.2 6.2"/><path d="M19.5 10.5V20"/><path d="M5 11v4"/><path d="M3.5 15h3v3h-3z"/></svg>',
+    atom: '<svg class="analogia-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="2" fill="currentColor"/><ellipse cx="12" cy="12" rx="9" ry="3.8"/><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(120 12 12)"/></svg>',
+    dpad: '<svg class="analogia-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6V3z"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>',
+    check: '<svg class="check-svg" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.5"/></svg>'
+  };
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Deterministic 14-curve structure-contour SVG map for Recto ground
+  function buildContourSVG(seedStr) {
+    let h = 2166136261;
+    for (let i = 0; i < seedStr.length; i++) {
+      h ^= seedStr.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    const rnd = mulberry32(h);
+    const cx1 = 155 + (rnd() - 0.5) * 80;
+    const cy1 = 230 + (rnd() - 0.5) * 90;
+    const cx2 = 250 + (rnd() - 0.5) * 90;
+    const cy2 = 430 + (rnd() - 0.5) * 90;
+    const curves = [];
+    const total = 14;
+    for (let k = 0; k < total; k++) {
+      const isSecond = k >= 9;
+      const cx = isSecond ? cx2 : cx1;
+      const cy = isSecond ? cy2 : cy1;
+      const ring = isSecond ? (k - 8) : (k + 1);
+      const rx = 28 + ring * 26;
+      const ry = 22 + ring * 22;
+      const pts = [];
+      const steps = 28;
+      const p1 = rnd() * Math.PI * 2;
+      const p2 = rnd() * Math.PI * 2;
+      for (let j = 0; j < steps; j++) {
+        const th = (j / steps) * Math.PI * 2;
+        const wobble = 1 + 0.14 * Math.sin(2 * th + p1) + 0.08 * Math.cos(3 * th + p2);
+        const x = cx + Math.cos(th) * rx * wobble;
+        const y = cy + Math.sin(th) * ry * wobble;
+        pts.push([x, y]);
+      }
+      let d = "";
+      for (let j = 0; j < steps; j++) {
+        const pPrev = pts[(j - 1 + steps) % steps];
+        const pCurr = pts[j];
+        const pNext = pts[(j + 1) % steps];
+        const mx1 = (pPrev[0] + pCurr[0]) / 2;
+        const my1 = (pPrev[1] + pCurr[1]) / 2;
+        const mx2 = (pCurr[0] + pNext[0]) / 2;
+        const my2 = (pCurr[1] + pNext[1]) / 2;
+        if (j === 0) d += `M ${mx1.toFixed(1)} ${my1.toFixed(1)} `;
+        d += `Q ${pCurr[0].toFixed(1)} ${pCurr[1].toFixed(1)} ${mx2.toFixed(1)} ${my2.toFixed(1)} `;
+      }
+      d += "Z";
+      const isIndex = (k % 5 === 0);
+      curves.push(`<path d="${d}" fill="none" stroke="currentColor" stroke-width="${isIndex ? 1.55 : 0.75}" />`);
+    }
+    return `<svg class="contour-ground" viewBox="0 0 400 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${curves.join("")}</svg>`;
+  }
+
+  const App = {
+    SVG_ICONS,
+    esc,
+    buildContourSVG,
+    graph: null,
+    analogia: null,
+    entryMap: new Map(),
+    tractMap: new Map(),
+    roomMap: new Map(),
+    allLinks: [],
+    adjByEntry: new Map(),
+    detailCache: new Map(), // fid -> {p,q,vg,la} or {q,tr,ex,pe,pd,ps,pl,br,lim}
+    libCache: new Map(),    // fid -> [{t,pg,q,how}] (never path)
+    _lazyLogLoaded: false,
+    _lazyNatLoaded: false,
+    _lazyLibLoaded: false,
+    state: {
+      scene: "lectio", // bibliotheca | lectio | compositio
+      activeFolioId: "folio-1",
+      folios: [],
+      proposed: [],
+      openIndex: 1, // 0 = title opening, 1..N = slips (default to slip 1 so analogy is immediately visible!)
+      readMode: false,
+      deskLayout: "grid", // grid | rota
+      selectedCardId: null,
+      lens: "petroleum", // petroleum | physics | games
+      loomReach: 2,
+      loomFineTune: false,
+      activeLayers: {
+        "hugon-cf": true,
+        "shared-latin-term": true,
+        "shared-philosopher": true,
+        "same-lib-doc": true,
+        "same-eor-term": true,
+        "same-lake-item": true,
+        "prereq": true,
+        "treatise-mention": false
+      },
+      composeKind: "suggested",
+      composeCap: 5,
+      composeSeed: 1,
+      composeAnchor: "L:mj3q3a3-1",
+      composeReservoirMode: "eor",
+      composeReservoirVal: "0",
+      collapsedSections: {},
+      lastDeleted: null
+    },
+
+    async init() {
+      try {
+        const savedLens = sessionStorage.getItem(STORAGE_LENS);
+        if (savedLens === "physics" || savedLens === "games" || savedLens === "petroleum") {
+          this.state.lens = savedLens;
+        }
+      } catch (e) {}
+      try {
+        const sec = JSON.parse(localStorage.getItem(STORAGE_SECTIONS) || "{}");
+        if (sec && typeof sec === "object") this.state.collapsedSections = sec;
+      } catch (e) {}
+
+      await this.loadCoreData();
+      this.initShelf();
+      this.bindGlobalUI();
+      this.initAppearance();
+      this.renderAll();
+
+      // Hash routing (#bibliotheca, #lectio, #compositio)
+      const h = (location.hash || "").replace("#", "").toLowerCase();
+      if (h === "bibliotheca" || h === "lectio" || h === "compositio") {
+        this.goToScene(h, false);
+      } else {
+        const lec = document.getElementById("sceneLectio");
+        if (lec) lec.scrollIntoView({ block: "start" });
+        this.state.scene = "lectio";
+        this.updateSceneIndicators("lectio");
+      }
+
+      // First-visit quiet hint
+      try {
+        if (!localStorage.getItem(STORAGE_HINT) && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+          const hint = document.getElementById("quietHint");
+          if (hint) hint.hidden = false;
+        }
+      } catch (e) {}
+    },
+
+    async loadCoreData() {
+      let g1, g2, ai;
+      if (window.__FOLIO_EMBEDDED__) {
+        g1 = window.__FOLIO_EMBEDDED__.g1;
+        g2 = window.__FOLIO_EMBEDDED__.g2;
+        ai = window.__FOLIO_EMBEDDED__.ai;
+        if (window.__FOLIO_EMBEDDED__.payload) {
+          const pl = window.__FOLIO_EMBEDDED__.payload;
+          Object.entries(pl.petL || {}).forEach(([k, v]) => this.detailCache.set(k, v));
+          Object.entries(pl.petC || {}).forEach(([k, v]) => this.detailCache.set(k, v));
+          Object.entries(pl.lib || {}).forEach(([k, v]) => this.libCache.set(k, v));
+          this._lazyLogLoaded = true;
+          this._lazyNatLoaded = true;
+          this._lazyLibLoaded = true;
+        }
+      } else {
+        const [r1, r2, ra] = await Promise.all([
+          fetch("../data/folio/graph-01.json").then(r => r.json()),
+          fetch("../data/folio/graph-02.json").then(r => r.json()),
+          fetch("../data/folio/analogia-index.json").then(r => r.json())
+        ]);
+        g1 = r1; g2 = r2; ai = ra;
+      }
+
+      this.graph = {
+        entries: [...(g1.entries || []), ...(g2.entries || [])],
+        tracts: g1.tracts || [],
+        rooms: g1.rooms || [],
+        links: g2.links || []
+      };
+      this.analogia = ai;
+
+      this.graph.entries.forEach(e => {
+        if (e.en && e.en === e.la) e.en = "";
+        e.title = e.la || e.en || e.signum || e.id;
+        e.summary = e.sum || "";
+        e.deps = (e.d || []).map(x => String(x).includes(":") ? x : ((e.vol || (e.id.startsWith("C:") ? "C" : "L")) + ":" + x));
+        const a = ai.entries[e.id] || {};
+        e._pe = a.pe || "";
+        e._ps = a.ps || "";
+        e._pl = a.pl || "";
+        e._hasLib = !!a.hl;
+        e._libDocs = a.ld || [];
+        e._libExcerpts = a.le || {};
+        e._lakeChs = a.lc || [];
+        e._lakeItems = a.li || [];
+        e._eorTerms = a.er || [];
+        this.entryMap.set(e.id, e);
+      });
+      this.graph.tracts.forEach(t => { t.label = t.short || t.title || t.id; t.treatise = t.vol || "L"; this.tractMap.set(t.id, t); });
+      this.graph.rooms.forEach(r => this.roomMap.set(r.id, r));
+
+      this.buildLinkIndex();
+    },
+
+    buildLinkIndex() {
+      const links = [];
+      const adj = new Map();
+      const addAdj = (a, b, lk) => {
+        if (!adj.has(a)) adj.set(a, []);
+        if (!adj.has(b)) adj.set(b, []);
+        adj.get(a).push({ to: b, link: lk });
+        adj.get(b).push({ to: a, link: lk });
+      };
+
+      // 1. Existing verified links (hugon-cf, shared-latin-term, shared-philosopher, treatise-mention)
+      (this.graph.links || []).forEach(lk => {
+        const a = lk.from && lk.from.id;
+        const b = lk.to && lk.to.id;
+        if (!a || !b || !this.entryMap.has(a) || !this.entryMap.has(b)) return;
+        const obj = {
+          id: lk.id,
+          type: lk.type,
+          token: lk.token || "",
+          a, b,
+          excerptA: lk.from.excerpt || "",
+          excerptB: lk.to.excerpt || "",
+          verifyInPrint: !!lk.verifyInPrint
+        };
+        links.push(obj);
+        addAdj(a, b, obj);
+      });
+
+      // 2. Real Library Citations (same library document title t)
+      const docGroups = new Map();
+      this.graph.entries.forEach(e => {
+        (e._libDocs || []).forEach(dIdx => {
+          if (!docGroups.has(dIdx)) docGroups.set(dIdx, []);
+          docGroups.get(dIdx).push(e.id);
+        });
+      });
+      let libCount = 0;
+      docGroups.forEach((fids, dIdx) => {
+        if (fids.length < 2) return;
+        const title = (this.analogia.libDocs && this.analogia.libDocs[dIdx]) || "Library document";
+        // Store pairwise edges for Loom & Rota (cap per-doc star if huge, while keeping exact count from analogia.counts)
+        for (let i = 0; i < fids.length; i++) {
+          for (let j = i + 1; j < fids.length; j++) {
+            libCount++;
+            if (fids.length > 24 && j - i > 6) continue; // keep memory crisp for dense docs
+            const a = fids[i], b = fids[j];
+            const ea = this.entryMap.get(a), eb = this.entryMap.get(b);
+            const obj = {
+              id: `LIB-${dIdx}-${i}-${j}`,
+              type: "same-lib-doc",
+              token: title,
+              a, b,
+              excerptA: (ea._libExcerpts && ea._libExcerpts[String(dIdx)]) || "",
+              excerptB: (eb._libExcerpts && eb._libExcerpts[String(dIdx)]) || ""
+            };
+            links.push(obj);
+            addAdj(a, b, obj);
+          }
+        }
+      });
+
+      // 3. Real Same EOR Term (recovery.json)
+      (this.analogia.recovery || []).forEach(term => {
+        const h = (term.h || []).filter(id => this.entryMap.has(id));
+        for (let i = 0; i < h.length; i++) {
+          for (let j = i + 1; j < h.length; j++) {
+            const obj = {
+              id: `EOR-${term.id}-${i}-${j}`,
+              type: "same-eor-term",
+              token: term.t,
+              a: h[i], b: h[j]
+            };
+            links.push(obj);
+            addAdj(h[i], h[j], obj);
+          }
+        }
+      });
+
+      // 4. Real Same Lake Chapter item (lake.json)
+      (this.analogia.lake || []).forEach(ch => {
+        (ch.items || []).forEach(it => {
+          const h = (it.h || []).filter(id => this.entryMap.has(id));
+          for (let i = 0; i < h.length; i++) {
+            for (let j = i + 1; j < h.length; j++) {
+              const obj = {
+                id: `LAKE-${it.id}-${i}-${j}`,
+                type: "same-lake-item",
+                token: `Lake Ch. ${ch.ch} · ${it.loc}`,
+                a: h[i], b: h[j]
+              };
+              links.push(obj);
+              addAdj(h[i], h[j], obj);
+            }
+          }
+        });
+      });
+
+      // 5. Cosmologia prerequisites (d)
+      this.graph.entries.forEach(e => {
+        (e.deps || []).forEach(depId => {
+          if (this.entryMap.has(depId)) {
+            const obj = { id: `DEP-${depId}-${e.id}`, type: "prereq", token: "Prerequisite", a: depId, b: e.id };
+            links.push(obj);
+            addAdj(depId, e.id, obj);
+          }
+        });
+      });
+
+      this.allLinks = links;
+      this.adjByEntry = adj;
+    },
+
+    // Lazy fetch full petroleum & library details from existing repo tracker files
+    async ensureEntryDetail(fid) {
+      if (this.detailCache.has(fid) && this._lazyLibLoaded) {
+        return { detail: this.detailCache.get(fid), lib: this.libCache.get(fid) || [] };
+      }
+      const isL = fid.startsWith("L:");
+      try {
+        if (isL && !this._lazyLogLoaded) {
+          const SRC = window.__FOLIO_SRC__;
+          const [p1, p2] = (SRC && Array.isArray(SRC.U)) ? [SRC.U, []] : await Promise.all([
+            fetch("../data/logica/content/U/part-01.json").then(r => r.json()),
+            fetch("../data/logica/content/U/part-02.json").then(r => r.json())
+          ]);
+          [...p1, ...p2].forEach(u => {
+            (u.entries || []).forEach((ent, idx) => {
+              this.detailCache.set(`L:${u.id}-${idx}`, {
+                p: ent.p || "", q: ent.q || "", vg: ent.vg || "", la: ent.la || ""
+              });
+            });
+          });
+          this._lazyLogLoaded = true;
+        }
+        if (!isL && !this._lazyNatLoaded) {
+          const SRCN = window.__FOLIO_SRC__;
+          const parts = (SRCN && Array.isArray(SRCN.N)) ? [SRCN.N] : await Promise.all([
+            fetch("../data/natural/entries/part-01.json").then(r => r.json()),
+            fetch("../data/natural/entries/part-02.json").then(r => r.json()),
+            fetch("../data/natural/entries/part-03.json").then(r => r.json())
+          ]);
+          parts.forEach(d => {
+            const arr = Array.isArray(d) ? d : (d.entries || []);
+            arr.forEach(ent => {
+              this.detailCache.set(`C:${ent.id}`, {
+                q: ent.q || "", tr: ent.tr || "", ex: ent.ex || "",
+                pe: ent.pe || "", pd: ent.pd || "", ps: ent.ps || "",
+                pl: ent.pl || "", br: ent.br || "", lim: ent.lim || ""
+              });
+            });
+          });
+          this._lazyNatLoaded = true;
+        }
+        if (!this._lazyLibLoaded) {
+          const SRCL = window.__FOLIO_SRC__;
+          const [lL, lC] = (SRCL && SRCL.LL && SRCL.NL) ? [SRCL.LL, SRCL.NL] : await Promise.all([
+            fetch("../data/logica/lib.json").then(r => r.json()),
+            fetch("../data/natural/lib.json").then(r => r.json())
+          ]);
+          Object.entries(lL.e || {}).forEach(([k, arr]) => {
+            this.libCache.set(`L:${k}`, arr.map(p => ({ t: p.t || "", pg: p.pg || "", q: p.q || "", how: p.how || "" })));
+          });
+          Object.entries(lC.e || {}).forEach(([k, arr]) => {
+            this.libCache.set(`C:${k}`, arr.map(p => ({ t: p.t || "", pg: p.pg || "", q: p.q || "", how: p.how || "" })));
+          });
+          this._lazyLibLoaded = true;
+        }
+      } catch (err) {
+        console.warn("Lazy detail load fallback:", err);
+      }
+      return { detail: this.detailCache.get(fid) || {}, lib: this.libCache.get(fid) || [] };
+    },
+
+    formatSourceLine(ps, pl) {
+      const raw = (this.analogia && this.analogia.src && this.analogia.src[ps]) || "";
+      if (!raw && !pl) return "";
+      const clean = raw.replace(/<[^>]+>/g, "");
+      if (clean && pl) return `${clean} · ${pl}`;
+      return clean || pl;
+    },
+
+    // Topological sort respecting Hugon order & Cosmologia prereqs
+    topoSortIds(ids) {
+      const set = new Set(ids);
+      const orderMap = new Map();
+      this.graph.entries.forEach((e, i) => orderMap.set(e.id, i));
+      const indeg = new Map();
+      const out = new Map();
+      ids.forEach(id => { indeg.set(id, 0); out.set(id, []); });
+      ids.forEach(id => {
+        const e = this.entryMap.get(id);
+        (e && e.deps || []).forEach(dep => {
+          if (set.has(dep)) {
+            out.get(dep).push(id);
+            indeg.set(id, indeg.get(id) + 1);
+          }
+        });
+      });
+      const q = ids.filter(id => indeg.get(id) === 0).sort((a, b) => (orderMap.get(a) || 0) - (orderMap.get(b) || 0));
+      const res = [];
+      while (q.length) {
+        const cur = q.shift();
+        res.push(cur);
+        (out.get(cur) || []).forEach(nxt => {
+          indeg.set(nxt, indeg.get(nxt) - 1);
+          if (indeg.get(nxt) === 0) {
+            q.push(nxt);
+            q.sort((a, b) => (orderMap.get(a) || 0) - (orderMap.get(b) || 0));
+          }
+        });
+      }
+      ids.forEach(id => { if (!res.includes(id)) res.push(id); });
+      return res;
+    },
+
+    generateFolio({ anchorId, kind = "suggested", cap = 5, seed = 1, reservoirMode = "eor", reservoirVal = "0" }) {
+      const rnd = mulberry32(seed * 2654435761);
+      if (kind === "reservoir") {
+        if (reservoirMode === "eor") {
+          const term = (this.analogia.recovery || [])[Number(reservoirVal)] || this.analogia.recovery[0];
+          const ids = this.topoSortIds((term.h || []).filter(id => this.entryMap.has(id)));
+          const finalIds = ids.length ? ids : ["C:p5b", "C:a1-3", "C:a2-1"].filter(id => this.entryMap.has(id));
+          return {
+            title: `${term.t} · Reservoir`,
+            kind: "reservoir",
+            anchorId: finalIds[0],
+            slips: finalIds,
+            epigraph: {
+              heading: term.t,
+              def1: term.def,
+              src1: this.formatSourceLine(term.ps, term.pl),
+              def2: term.def2,
+              src2: this.formatSourceLine(term.ps2, term.pl2),
+              how: term.how
+            }
+          };
+        } else {
+          const ch = (this.analogia.lake || []).find(c => String(c.ch) === String(reservoirVal)) || this.analogia.lake[0];
+          const set = new Set();
+          (ch.items || []).forEach(it => (it.h || []).forEach(id => { if (this.entryMap.has(id)) set.add(id); }));
+          const ids = this.topoSortIds(Array.from(set));
+          return {
+            title: `Lake Ch. ${ch.ch}: ${ch.t}`,
+            kind: "reservoir",
+            anchorId: ids[0] || "C:p7",
+            slips: ids.slice(0, Math.max(cap, ids.length)),
+            epigraph: {
+              heading: `Lake, Enhanced Oil Recovery · Chapter ${ch.ch}: ${ch.t}`,
+              def1: ch.about,
+              src1: this.formatSourceLine("lake", `Ch. ${ch.ch}`),
+              def2: "", src2: "", how: ""
+            }
+          };
+        }
+      }
+
+      const startId = this.entryMap.has(anchorId) ? anchorId : "L:mj3q3a3-1";
+      const chosen = [startId];
+      const seen = new Set(chosen);
+      const active = this.state.activeLayers;
+      const queue = [{ id: startId, depth: 0 }];
+
+      while (queue.length && chosen.length < cap) {
+        const cur = queue.shift();
+        if (cur.depth >= this.state.loomReach) continue;
+        const neigh = (this.adjByEntry.get(cur.id) || [])
+          .filter(x => active[x.link.type] && !seen.has(x.to));
+        // Prefer cross-treatise & Hugon cf links first
+        neigh.sort((a, b) => {
+          const ca = a.to[0] !== cur.id[0] ? 0 : 1;
+          const cb = b.to[0] !== cur.id[0] ? 0 : 1;
+          if (ca !== cb) return ca - cb;
+          const pa = a.link.type === "hugon-cf" ? 0 : (a.link.type === "same-lib-doc" ? 1 : 2);
+          const pb = b.link.type === "hugon-cf" ? 0 : (b.link.type === "same-lib-doc" ? 1 : 2);
+          return pa - pb || (rnd() - 0.5);
+        });
+        for (const n of neigh) {
+          if (chosen.length >= cap) break;
+          if (!seen.has(n.to)) {
+            seen.add(n.to);
+            chosen.push(n.to);
+            queue.push({ id: n.to, depth: cur.depth + 1 });
+          }
+        }
+      }
+
+      // Fill to cap from same tract / neighbor rooms if needed
+      if (chosen.length < cap) {
+        const anchorE = this.entryMap.get(startId);
+        const sameTract = this.graph.entries.filter(e => !seen.has(e.id) && e.tract === anchorE.tract);
+        for (const e of sameTract) {
+          if (chosen.length >= cap) break;
+          seen.add(e.id);
+          chosen.push(e.id);
+        }
+      }
+
+      const rest = this.topoSortIds(chosen.slice(1));
+      const finalSlips = [startId, ...rest];
+      const anchorE = this.entryMap.get(startId);
+      return {
+        title: `${anchorE ? anchorE.title : startId} · ${kind}`,
+        kind,
+        anchorId: startId,
+        slips: finalSlips,
+        epigraph: null
+      };
+    },
+
+    initShelf() {
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(STORAGE_SHELF) || "null"); } catch (e) {}
+      if (saved && Array.isArray(saved.folios) && saved.folios.length >= 1) {
+        this.state.folios = saved.folios;
+        this.state.activeFolioId = saved.activeFolioId || saved.folios[0].id;
+      } else {
+        // 4 rich starter folios (mixed L+C with library passages & limits, Reservoir EOR, Logica-only, Cosmologia-only)
+        const f1 = this.generateFolio({ anchorId: "L:mj3q3a3-1", kind: "suggested", cap: 5, seed: 1 });
+        f1.id = "folio-1";
+        f1.title = "Gradus abstractionis & Reservoir";
+        // Ensure C:p5d (direct Hugon cf!) and a Logica entry with lib passage are in f1
+        ["L:pro1-1", "C:p5d", "C:a1-3"].forEach(id => {
+          if (this.entryMap.has(id) && !f1.slips.includes(id)) f1.slips.splice(1, 0, id);
+        });
+        f1.slips = f1.slips.slice(0, 6);
+
+        const f2 = this.generateFolio({ kind: "reservoir", reservoirMode: "eor", reservoirVal: "0", cap: 6, seed: 2 });
+        f2.id = "folio-2";
+
+        const f3 = this.generateFolio({ anchorId: "L:pro1-1", kind: "study", cap: 5, seed: 3 });
+        f3.id = "folio-3";
+        f3.title = "Prolegomena · Reservoir Scope";
+        f3.slips = this.graph.entries.filter(e => e.id.startsWith("L:pro1-")).slice(0, 5).map(e => e.id);
+
+        const f4 = this.generateFolio({ kind: "reservoir", reservoirMode: "lake", reservoirVal: "1", cap: 5, seed: 4 });
+        f4.id = "folio-4";
+
+        this.state.folios = [f1, f2, f3, f4];
+        this.state.activeFolioId = "folio-1";
+        this.saveShelf();
+      }
+
+      // Proposed folios on top shelf
+      const p1 = this.generateFolio({ kind: "reservoir", reservoirMode: "eor", reservoirVal: "1", cap: 5, seed: 11 });
+      p1.id = "prop-1"; p1.reason = "connected through 2 shared EOR definitions";
+      const p2 = this.generateFolio({ anchorId: "L:t2q1a2-0", kind: "suggested", cap: 5, seed: 12 });
+      p2.id = "prop-2"; p2.title = "Causae & Mobility Ratio"; p2.reason = "connected through 3 shared library passages";
+      const p3 = this.generateFolio({ kind: "reservoir", reservoirMode: "lake", reservoirVal: "2", cap: 5, seed: 13 });
+      p3.id = "prop-3"; p3.reason = "connected through Lake Ch. 2 reading map";
+      this.state.proposed = [p1, p2, p3];
+    },
+
+    saveShelf() {
+      try {
+        localStorage.setItem(STORAGE_SHELF, JSON.stringify({
+          version: 7,
+          activeFolioId: this.state.activeFolioId,
+          folios: this.state.folios
+        }));
+      } catch (e) {}
+    },
+
+    getActiveFolio() {
+      return this.state.folios.find(f => f.id === this.state.activeFolioId) || this.state.folios[0];
+    },
+
+    setActiveFolio(id, openLectern = true) {
+      this.state.activeFolioId = id;
+      this.state.openIndex = 1;
+      this.state.selectedCardId = null;
+      this.saveShelf();
+      this.renderAll();
+      if (openLectern) this.goToScene("lectio", true);
+    },
+
+    goToScene(sceneName, scroll = true) {
+      this.state.scene = sceneName;
+      this.updateSceneIndicators(sceneName);
+      if (scroll) {
+        const el = document.getElementById(`scene${sceneName[0].toUpperCase()}${sceneName.slice(1)}`);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      try { history.replaceState(null, "", `#${sceneName}`); } catch (e) {}
+    },
+
+    updateSceneIndicators(sceneName) {
+      const idx = sceneName === "bibliotheca" ? 0 : (sceneName === "lectio" ? 1 : 2);
+      const seg = document.getElementById("dockSeg");
+      if (seg) {
+        seg.dataset.idx = String(idx);
+        seg.querySelectorAll(".seg-btn").forEach((b, i) => b.classList.toggle("is-active", i === idx));
+      }
+      document.querySelectorAll(".rail-node").forEach(n => {
+        n.classList.toggle("is-active", n.dataset.scene === sceneName);
+      });
+    },
+
+    showToast(msg, onUndo) {
+      const toast = document.getElementById("undoToast");
+      const txt = document.getElementById("undoToastMsg");
+      const btn = document.getElementById("undoToastBtn");
+      if (!toast || !txt) return;
+      txt.textContent = msg;
+      if (btn) {
+        btn.hidden = !onUndo;
+        btn.onclick = () => {
+          toast.classList.remove("is-open");
+          if (onUndo) onUndo();
+        };
+      }
+      toast.classList.add("is-open");
+      clearTimeout(this._toastTimer);
+      this._toastTimer = setTimeout(() => toast.classList.remove("is-open"), 6000);
+    },
+
+    openSheet(sheetId) {
+      this.closeAllSheets();
+      const s = document.getElementById(sheetId);
+      const scrim = document.getElementById("sceneScrim");
+      if (s) s.classList.add("is-open");
+      if (scrim) scrim.classList.add("is-open");
+      if (sheetId === "composeSheet") this.populateComposeSheet();
+      if (sheetId === "loomSheet") this.renderLoomSheet();
+    },
+
+    closeAllSheets() {
+      document.querySelectorAll(".glass-sheet.is-open").forEach(el => el.classList.remove("is-open"));
+      const scrim = document.getElementById("sceneScrim");
+      if (scrim) scrim.classList.remove("is-open");
+    },
+
+    initAppearance() {
+      const api = window.__CURSUS_APPEARANCE;
+      if (!api) return;
+      const palGrid = document.getElementById("appearPalGrid");
+      const fontGrid = document.getElementById("appearFontGrid");
+      const cur = api.get();
+      if (palGrid) {
+        palGrid.innerHTML = api.PALETTES.map(p => `
+          <button type="button" class="pal-opt ${cur.palette === p.id ? "is-active" : ""}" data-pal="${esc(p.id)}">
+            <span class="pal-swatch" style="background:${p.light ? p.light.rubric : "var(--rubric)"}"></span>
+            <span>${esc(p.name)}</span>
+          </button>
+        `).join("");
+        palGrid.querySelectorAll(".pal-opt").forEach(btn => {
+          btn.addEventListener("mouseenter", () => api.apply({ ...api.get(), palette: btn.dataset.pal }));
+          btn.addEventListener("mouseleave", () => api.apply(api.get()));
+          btn.addEventListener("click", () => {
+            api.set({ palette: btn.dataset.pal });
+            palGrid.querySelectorAll(".pal-opt").forEach(b => b.classList.toggle("is-active", b === btn));
+          });
+        });
+      }
+      if (fontGrid) {
+        fontGrid.innerHTML = api.FONTS.map(f => `
+          <button type="button" class="font-opt ${cur.font === f.id ? "is-active" : ""}" data-font="${esc(f.id)}">
+            ${esc(f.name)}
+          </button>
+        `).join("");
+        fontGrid.querySelectorAll(".font-opt").forEach(btn => {
+          btn.addEventListener("click", () => {
+            api.set({ font: btn.dataset.font });
+            fontGrid.querySelectorAll(".font-opt").forEach(b => b.classList.toggle("is-active", b === btn));
+          });
+        });
+      }
+    },
+
+    toggleTheme(ev) {
+      const html = document.documentElement;
+      const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      const apply = () => {
+        html.setAttribute("data-theme", next);
+        try { localStorage.setItem("cursus-theme", next); } catch (e) {}
+        if (window.__CURSUS_APPEARANCE) window.__CURSUS_APPEARANCE.apply(window.__CURSUS_APPEARANCE.get());
+      };
+      if (document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.startViewTransition(apply);
+      } else {
+        apply();
+      }
+    },
+
+    populateComposeSheet() {
+      const f = this.getActiveFolio();
+      const curSlipId = (f && f.slips[Math.max(0, this.state.openIndex - 1)]) || this.state.composeAnchor;
+      this.state.composeAnchor = curSlipId;
+      const anchorInput = document.getElementById("composeAnchorSearch");
+      const anchorE = this.entryMap.get(curSlipId);
+      if (anchorInput && anchorE) anchorInput.value = `${anchorE.signum} · ${anchorE.title}`;
+
+      const resSel = document.getElementById("composeReservoirSelect");
+      if (resSel && this.analogia) {
+        const mode = this.state.composeReservoirMode;
+        if (mode === "eor") {
+          resSel.innerHTML = (this.analogia.recovery || []).map(t =>
+            `<option value="${t.id}">${esc(t.t)} (${t.h.length} slips)</option>`
+          ).join("");
+        } else {
+          resSel.innerHTML = (this.analogia.lake || []).map(c =>
+            `<option value="${esc(c.ch)}">Ch. ${esc(c.ch)}: ${esc(c.t)}</option>`
+          ).join("");
+        }
+        resSel.value = this.state.composeReservoirVal;
+      }
+      const resBox = document.getElementById("composeReservoirGroup");
+      if (resBox) resBox.hidden = this.state.composeKind !== "reservoir";
+    },
+
+    renderLoomSheet() {
+      const body = document.getElementById("loomLayerRows");
+      const cnt = this.analogia ? this.analogia.counts : {};
+      const reachVal = document.getElementById("loomReachVal");
+      if (reachVal) reachVal.textContent = `${this.state.loomReach} ${this.state.loomReach === 1 ? "hop" : "hops"}`;
+      if (!body) return;
+      const defs = [
+        { k: "hugon-cf", lbl: "Hugon’s cross-references", n: this.graph.links.filter(l => l.type === "hugon-cf").length },
+        { k: "same-lib-doc", lbl: "Shared library documents (real)", n: cnt.sameLibDocLinks || 0 },
+        { k: "same-eor-term", lbl: "Same EOR term (recovery.json)", n: cnt.sameEorTermLinks || 0 },
+        { k: "same-lake-item", lbl: "Same Lake chapter (lake.json)", n: cnt.sameLakeItemLinks || 0 },
+        { k: "shared-latin-term", lbl: "Shared Latin terms", n: this.graph.links.filter(l => l.type === "shared-latin-term").length },
+        { k: "shared-philosopher", lbl: "Shared authorities", n: this.graph.links.filter(l => l.type === "shared-philosopher").length },
+        { k: "prereq", lbl: "Cosmologia prerequisites", n: this.graph.entries.reduce((s, e) => s + (e.deps ? e.deps.length : 0), 0) },
+        { k: "treatise-mention", lbl: "Treatise mentions", n: this.graph.links.filter(l => l.type === "treatise-mention").length }
+      ];
+      body.hidden = !this.state.loomFineTune;
+      body.innerHTML = defs.map(d => {
+        const on = !!this.state.activeLayers[d.k];
+        return `<div class="loom-row">
+          <button type="button" class="loom-chk-btn" role="checkbox" aria-checked="${on}" data-layer="${d.k}">
+            <span class="loom-box">${on ? SVG_ICONS.check : ""}</span>
+            <span>${esc(d.lbl)}</span>
+          </button>
+          <span class="plate-count">${d.n.toLocaleString()}</span>
+        </div>`;
+      }).join("");
+      body.querySelectorAll(".loom-chk-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const k = btn.dataset.layer;
+          this.state.activeLayers[k] = !this.state.activeLayers[k];
+          this.renderLoomSheet();
+          if (window.FoliaCompositio) window.FoliaCompositio.render();
+        });
+      });
+    },
+
+    bindGlobalUI() {
+      const scrim = document.getElementById("sceneScrim");
+      if (scrim) scrim.addEventListener("click", () => this.closeAllSheets());
+
+      document.querySelectorAll("[data-close-sheet]").forEach(b => b.addEventListener("click", () => this.closeAllSheets()));
+
+      // Theme buttons (desktop + mobile menu)
+      document.querySelectorAll("[data-toggle-theme]").forEach(b => b.addEventListener("click", e => this.toggleTheme(e)));
+
+      // Sheet triggers
+      const bindOpen = (id, sheet) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("click", () => this.openSheet(sheet));
+      };
+      bindOpen("btnAppearance", "appearSheet");
+      bindOpen("btnCompose", "composeSheet");
+      bindOpen("btnLoom", "loomSheet");
+      bindOpen("btnKeyHelp", "helpSheet");
+      bindOpen("btnMobMore", "mobMoreSheet");
+      bindOpen("summaryChip", "composeSheet");
+
+      // Dock segmented control + scene rail
+      document.querySelectorAll("[data-scene]").forEach(btn => {
+        btn.addEventListener("click", () => this.goToScene(btn.dataset.scene, true));
+      });
+
+      // Quiet hint dismiss
+      const hd = document.getElementById("quietHintDismiss");
+      if (hd) hd.addEventListener("click", () => {
+        document.getElementById("quietHint").hidden = true;
+        try { localStorage.setItem(STORAGE_HINT, "1"); } catch (e) {}
+      });
+
+      // Compose Sheet interactive controls
+      document.querySelectorAll("[data-compose-kind]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          this.state.composeKind = btn.dataset.composeKind;
+          document.querySelectorAll("[data-compose-kind]").forEach(b => b.classList.toggle("is-active", b === btn));
+          const resBox = document.getElementById("composeReservoirGroup");
+          if (resBox) resBox.hidden = this.state.composeKind !== "reservoir";
+        });
+      });
+      const moreKindsBtn = document.getElementById("btnMoreKinds");
+      if (moreKindsBtn) moreKindsBtn.addEventListener("click", () => {
+        const extra = document.getElementById("extraKindsRow");
+        if (extra) extra.hidden = !extra.hidden;
+      });
+      document.querySelectorAll("[data-res-mode]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          this.state.composeReservoirMode = btn.dataset.resMode;
+          this.state.composeReservoirVal = btn.dataset.resMode === "eor" ? "0" : "1";
+          document.querySelectorAll("[data-res-mode]").forEach(b => b.classList.toggle("is-active", b === btn));
+          this.populateComposeSheet();
+        });
+      });
+      const resSel = document.getElementById("composeReservoirSelect");
+      if (resSel) resSel.addEventListener("change", () => { this.state.composeReservoirVal = resSel.value; });
+
+      // Search clear with letter dissolve micro-interaction
+      const clearBtn = document.getElementById("btnClearSearch");
+      const searchIn = document.getElementById("composeAnchorSearch");
+      const dissolveWrap = document.getElementById("searchDissolveWrap");
+      if (clearBtn && searchIn && dissolveWrap) {
+        clearBtn.addEventListener("click", () => {
+          const val = searchIn.value;
+          if (!val) return;
+          const ov = document.createElement("div");
+          ov.className = "dissolve-overlay";
+          ov.innerHTML = Array.from(val).map((ch, i) =>
+            `<span class="dissolve-char" style="animation-delay:${Math.min(i * 15, 240)}ms">${ch === " " ? "&nbsp;" : esc(ch)}</span>`
+          ).join("");
+          dissolveWrap.appendChild(ov);
+          searchIn.value = "";
+          setTimeout(() => ov.remove(), 420);
+        });
+      }
+
+      const applyCompose = document.getElementById("btnApplyCompose");
+      if (applyCompose) applyCompose.addEventListener("click", () => {
+        const capEl = document.getElementById("composeCap");
+        this.state.composeCap = Number(capEl ? capEl.value : 5) || 5;
+        const built = this.generateFolio({
+          anchorId: this.state.composeAnchor,
+          kind: this.state.composeKind,
+          cap: this.state.composeCap,
+          seed: ++this.state.composeSeed,
+          reservoirMode: this.state.composeReservoirMode,
+          reservoirVal: this.state.composeReservoirVal
+        });
+        const active = this.getActiveFolio();
+        if (active) {
+          active.title = built.title;
+          active.kind = built.kind;
+          active.anchorId = built.anchorId;
+          active.slips = built.slips;
+          active.epigraph = built.epigraph;
+          this.state.openIndex = built.kind === "reservoir" ? 0 : 1;
+          this.saveShelf();
+        }
+        this.closeAllSheets();
+        this.renderAll();
+        this.goToScene("lectio", true);
+      });
+
+      // Loom Reach & Fine-tune toggle
+      const reachSlider = document.getElementById("loomReachSlider");
+      if (reachSlider) reachSlider.addEventListener("input", () => {
+        this.state.loomReach = Number(reachSlider.value);
+        this.renderLoomSheet();
+      });
+      const fineBtn = document.getElementById("btnLoomFineTune");
+      if (fineBtn) fineBtn.addEventListener("click", () => {
+        this.state.loomFineTune = !this.state.loomFineTune;
+        fineBtn.textContent = this.state.loomFineTune ? "Hide layers" : "Fine-tune";
+        this.renderLoomSheet();
+      });
+
+      // Dock Prev / Next
+      const dPrev = document.getElementById("dockPrev");
+      const dNext = document.getElementById("dockNext");
+      if (dPrev) dPrev.addEventListener("click", () => window.FoliaLectio && window.FoliaLectio.step(-1));
+      if (dNext) dNext.addEventListener("click", () => window.FoliaLectio && window.FoliaLectio.step(1));
+
+      // Keyboard shortcuts (B, L, D, ?, Escape, arrows)
+      document.addEventListener("keydown", e => {
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT")) return;
+        if (e.key === "Escape") { this.closeAllSheets(); return; }
+        if (e.key === "b" || e.key === "B") { this.goToScene("bibliotheca", true); return; }
+        if (e.key === "l" || e.key === "L") { this.goToScene("lectio", true); return; }
+        if (e.key === "d" || e.key === "D") { this.goToScene("compositio", true); return; }
+        if (e.key === "?") { this.openSheet("helpSheet"); return; }
+      });
+
+      // Track active scene on scroll
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver(entries => {
+          entries.forEach(en => {
+            if (en.isIntersecting && en.intersectionRatio >= 0.35) {
+              const id = en.target.id.replace("scene", "").toLowerCase();
+              this.state.scene = id;
+              this.updateSceneIndicators(id);
+            }
+          });
+        }, { threshold: [0.35, 0.6] });
+        ["sceneBibliotheca", "sceneLectio", "sceneCompositio"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) io.observe(el);
+        });
+      }
+    },
+
+    renderAll() {
+      const f = this.getActiveFolio();
+      const chip = document.getElementById("summaryChipText");
+      if (chip && f) chip.textContent = `${f.title} · ${f.slips.length} slips`;
+      if (window.FoliaBibliotheca) window.FoliaBibliotheca.render();
+      if (window.FoliaLectio) window.FoliaLectio.render();
+      if (window.FoliaCompositio) window.FoliaCompositio.render();
+    }
+  };
+
+  window.FoliaApp = App;
+  document.addEventListener("DOMContentLoaded", () => App.init());
+})();
+
+/* Folia v7 Scene 0 — BIBLIOTHECA (Standalone Oak Bookcase) */
+(function () {
+  "use strict";
+
+  const Bib = {
+    _justAdoptedId: null,
+    _editingNew: false,
+    _renamingId: null,
+    _dragId: null,
+
+    spineStyle(folio) {
+      const App = window.FoliaApp;
+      const slips = folio.slips || [];
+      let hasL = false, hasC = false;
+      const tracts = new Set();
+      slips.forEach(id => {
+        if (id.startsWith("L:")) hasL = true;
+        if (id.startsWith("C:")) hasC = true;
+        const e = App.entryMap.get(id);
+        if (e && e.tract) tracts.add(e.tract);
+      });
+      const leather = (hasL && hasC) ? "leather-mixed" : (hasC ? "leather-cosmo" : "leather-logica");
+      const hRem = Math.min(13, Math.max(9, 8.6 + slips.length * 0.55));
+      const wRem = Math.min(3.0, Math.max(1.35, 1.15 + slips.length * 0.24));
+      const anchor = App.entryMap.get(folio.anchorId || slips[0]);
+      const signum = anchor ? anchor.signum.split("·").slice(0, 2).join("·").trim() : "";
+      return { leather, hRem: hRem.toFixed(2), wRem: wRem.toFixed(2), bands: Math.max(1, Math.min(6, tracts.size)), signum };
+    },
+
+    render() {
+      const App = window.FoliaApp;
+      const root = document.getElementById("bookcaseBody");
+      if (!root || !App.graph) return;
+      const esc = App.esc;
+      const col = App.state.collapsedSections || {};
+
+      // 1. Your folios
+      const spinesHtml = App.state.folios.map((f, idx) => {
+        const st = this.spineStyle(f);
+        const isCur = f.id === App.state.activeFolioId;
+        const isGilt = f.id === this._justAdoptedId;
+        const bands = Array.from({ length: st.bands }, () => '<span class="spine-band"></span>').join("");
+        return `<div class="spine-wrap" draggable="true" data-folio-id="${esc(f.id)}" data-idx="${idx}">
+          <button type="button" class="spine-btn ${st.leather} ${isCur ? "is-current" : ""} ${isGilt ? "is-gilt-landing" : ""}"
+            style="height:${st.hRem}rem;width:${st.wRem}rem"
+            data-open-folio="${esc(f.id)}"
+            title="${esc(f.title)} (${f.slips.length} slips — Enter to open, F2 to rename, Delete to remove)">
+            <span class="spine-bands" aria-hidden="true">${bands}</span>
+            <span class="spine-title">${esc(f.title)}</span>
+            <span class="spine-signum">${esc(st.signum)}</span>
+          </button>
+          ${this._renamingId === f.id ? `<input class="spine-rename-input" id="spineRenameIn" value="${esc(f.title)}" aria-label="Rename folio">` : ""}
+        </div>`;
+      }).join("");
+
+      const anchorE = App.entryMap.get(App.state.composeAnchor) || App.graph.entries[0];
+      const prefillTitle = anchorE ? `${anchorE.title} · suggested walk` : "New folio";
+      const newSlotHtml = this._editingNew
+        ? `<div class="new-folio-editor">
+            <label class="field-lbl" for="newFolioTitleIn">New folio title</label>
+            <input id="newFolioTitleIn" value="${esc(prefillTitle)}">
+            <div style="display:flex;gap:0.4rem;justify-content:flex-end">
+              <button type="button" class="glass-btn" id="btnCancelNewFolio">Cancel</button>
+              <button type="button" class="primary-btn" id="btnCreateNewFolio">Create</button>
+            </div>
+          </div>`
+        : `<button type="button" class="new-folio-slot" id="btnNewFolioSlot" title="New folio (prefilled from current anchor)" aria-label="Create new folio">+</button>`;
+
+      // 2. Proposed flat stack
+      const propHtml = App.state.proposed.map(p => `
+        <div class="proposed-book" data-prop-id="${esc(p.id)}">
+          <div style="min-width:0">
+            <div class="sc-label" style="font-size:0.95rem;color:var(--ink)">${esc(p.title)}</div>
+            <span class="proposed-reason-slip">${esc(p.reason)}</span>
+          </div>
+          <div style="display:flex;gap:0.35rem;flex-shrink:0">
+            <button type="button" class="glass-btn" data-adopt-prop="${esc(p.id)}">Adopt</button>
+          </div>
+        </div>
+      `).join("") || `<p class="scene-sub" style="padding:0.4rem">All proposed folios adopted.</p>`;
+
+      // 3. By Source (17 petroleum sources from SRC)
+      const srcCounts = new Map();
+      App.graph.entries.forEach(e => {
+        const k = e._ps || "";
+        if (k && k !== "logica-pet") srcCounts.set(k, (srcCounts.get(k) || 0) + 1);
+      });
+      const sourcePills = Array.from(srcCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, n]) => {
+        const label = k.charAt(0).toUpperCase() + k.slice(1);
+        return `<button type="button" class="browse-pill" data-browse-src="${esc(k)}">${esc(label)} <span class="pill-n">${n}</span></button>`;
+      }).join("");
+
+      // 4. By Tract
+      const tractPills = App.graph.tracts.map(t => {
+        const n = App.graph.entries.filter(e => e.tract === t.id).length;
+        return `<button type="button" class="browse-pill" data-browse-tract="${esc(t.id)}">${esc(t.label)} <span class="pill-n">${n}</span></button>`;
+      }).join("");
+
+      // 5. By Library Document (top shared docs from lib.json)
+      const docCounts = new Map();
+      App.graph.entries.forEach(e => (e._libDocs || []).forEach(di => docCounts.set(di, (docCounts.get(di) || 0) + 1)));
+      const docPills = Array.from(docCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([di, n]) => {
+        const title = (App.analogia.libDocs && App.analogia.libDocs[di]) || "Document";
+        return `<button type="button" class="browse-pill" data-browse-doc="${di}">${esc(title)} <span class="pill-n">${n}</span></button>`;
+      }).join("");
+
+      const secHtml = (key, title, count, inner, isShelfRow = true) => `
+        <section class="shelf-section" data-section="${key}">
+          <div class="shelf-header">
+            <div class="brass-plate">
+              <span class="rivet" aria-hidden="true"></span>
+              <span>${esc(title)}</span>
+              <span class="plate-count">${count}</span>
+              <span class="rivet" aria-hidden="true"></span>
+            </div>
+            <button type="button" class="shelf-collapse-btn" data-toggle-sec="${key}">${col[key] ? "Expand" : "Collapse"}</button>
+          </div>
+          <div class="${isShelfRow ? "shelf-row" : ""}" ${col[key] ? "hidden" : ""}>${inner}</div>
+          <div class="shelf-board" aria-hidden="true"></div>
+        </section>`;
+
+      root.innerHTML =
+        secHtml("yours", "Your folios", App.state.folios.length, spinesHtml + newSlotHtml, true) +
+        secHtml("proposed", "Proposed", App.state.proposed.length, `<div class="proposed-stack">${propHtml}</div>`, false) +
+        secHtml("source", "By petroleum source", srcCounts.size, `<div class="browse-pills">${sourcePills}</div>`, false) +
+        secHtml("tract", "By tract", App.graph.tracts.length, `<div class="browse-pills">${tractPills}</div>`, false) +
+        secHtml("libdoc", "By library document", docCounts.size, `<div class="browse-pills">${docPills}</div>`, false);
+
+      this.bindEvents(root);
+      this._justAdoptedId = null;
+    },
+
+    bindEvents(root) {
+      const App = window.FoliaApp;
+
+      // Collapse toggles
+      root.querySelectorAll("[data-toggle-sec]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const k = btn.dataset.toggleSec;
+          App.state.collapsedSections[k] = !App.state.collapsedSections[k];
+          try { localStorage.setItem("cursus-folia-sections-v7", JSON.stringify(App.state.collapsedSections)); } catch (e) {}
+          this.render();
+        });
+      });
+
+      // Open folio on click / Enter; double-click or F2 renames; Delete removes with undo; Arrows move focus
+      const spineBtns = Array.from(root.querySelectorAll("[data-open-folio]"));
+      spineBtns.forEach((btn, idx) => {
+        const fid = btn.dataset.openFolio;
+        btn.addEventListener("click", () => {
+          btn.classList.add("is-pulling");
+          setTimeout(() => App.setActiveFolio(fid, true), 180);
+        });
+        btn.addEventListener("dblclick", e => {
+          e.stopPropagation();
+          this._renamingId = fid;
+          this.render();
+          const inp = document.getElementById("spineRenameIn");
+          if (inp) { inp.focus(); inp.select(); }
+        });
+        btn.addEventListener("keydown", e => {
+          if (e.key === "ArrowRight" && spineBtns[idx + 1]) { e.preventDefault(); spineBtns[idx + 1].focus(); }
+          if (e.key === "ArrowLeft" && spineBtns[idx - 1]) { e.preventDefault(); spineBtns[idx - 1].focus(); }
+          if (e.key === "F2") {
+            e.preventDefault();
+            this._renamingId = fid;
+            this.render();
+            const inp = document.getElementById("spineRenameIn");
+            if (inp) { inp.focus(); inp.select(); }
+          }
+          if (e.key === "Delete" || e.key === "Backspace") {
+            e.preventDefault();
+            this.removeFolio(fid);
+          }
+        });
+      });
+
+      // Inline rename input
+      const renIn = document.getElementById("spineRenameIn");
+      if (renIn) {
+        const commit = () => {
+          const f = App.state.folios.find(x => x.id === this._renamingId);
+          if (f && renIn.value.trim()) f.title = renIn.value.trim();
+          this._renamingId = null;
+          App.saveShelf();
+          App.renderAll();
+        };
+        renIn.addEventListener("keydown", e => {
+          if (e.key === "Enter") commit();
+          if (e.key === "Escape") { this._renamingId = null; this.render(); }
+        });
+        renIn.addEventListener("blur", commit);
+      }
+
+      // Drag-to-reorder spines
+      root.querySelectorAll(".spine-wrap[draggable]").forEach(wrap => {
+        wrap.addEventListener("dragstart", () => { this._dragId = wrap.dataset.folioId; });
+        wrap.addEventListener("dragover", e => e.preventDefault());
+        wrap.addEventListener("drop", e => {
+          e.preventDefault();
+          const targetId = wrap.dataset.folioId;
+          if (!this._dragId || this._dragId === targetId) return;
+          const arr = App.state.folios;
+          const from = arr.findIndex(x => x.id === this._dragId);
+          const to = arr.findIndex(x => x.id === targetId);
+          if (from >= 0 && to >= 0) {
+            const [item] = arr.splice(from, 1);
+            arr.splice(to, 0, item);
+            App.saveShelf();
+            this.render();
+          }
+          this._dragId = null;
+        });
+      });
+
+      // New folio dashed slot -> prefilled morph
+      const slotBtn = document.getElementById("btnNewFolioSlot");
+      if (slotBtn) slotBtn.addEventListener("click", () => {
+        this._editingNew = true;
+        this.render();
+        const inp = document.getElementById("newFolioTitleIn");
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      });
+      const cancelNew = document.getElementById("btnCancelNewFolio");
+      if (cancelNew) cancelNew.addEventListener("click", () => { this._editingNew = false; this.render(); });
+      const createNew = document.getElementById("btnCreateNewFolio");
+      if (createNew) createNew.addEventListener("click", () => {
+        const inp = document.getElementById("newFolioTitleIn");
+        const title = (inp && inp.value.trim()) || "Untitled folio";
+        const built = App.generateFolio({ anchorId: App.state.composeAnchor, kind: "suggested", cap: 5, seed: Date.now() % 997 });
+        built.id = "folio-" + Date.now();
+        built.title = title;
+        App.state.folios.push(built);
+        this._editingNew = false;
+        this._justAdoptedId = built.id;
+        App.saveShelf();
+        App.renderAll();
+      });
+
+      // Adopt proposed folio (single 900ms gilt shimmer)
+      root.querySelectorAll("[data-adopt-prop]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const pid = btn.dataset.adoptProp;
+          const idx = App.state.proposed.findIndex(x => x.id === pid);
+          if (idx < 0) return;
+          const [p] = App.state.proposed.splice(idx, 1);
+          p.id = "folio-" + Date.now();
+          App.state.folios.push(p);
+          this._justAdoptedId = p.id;
+          App.saveShelf();
+          App.renderAll();
+          App.showToast(`Adopted “${p.title}” onto your shelf`);
+        });
+      });
+
+      // Browse pills -> open a live folio gathered from that source / tract / library doc
+      root.querySelectorAll("[data-browse-src]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const srcKey = btn.dataset.browseSrc;
+          const matches = App.graph.entries.filter(e => e._ps === srcKey).slice(0, 6).map(e => e.id);
+          if (!matches.length) return;
+          const nf = { id: "folio-src-" + srcKey, title: `${srcKey.charAt(0).toUpperCase() + srcKey.slice(1)} · Source`, kind: "study", anchorId: matches[0], slips: App.topoSortIds(matches), epigraph: null };
+          const existing = App.state.folios.findIndex(x => x.id === nf.id);
+          if (existing >= 0) App.state.folios[existing] = nf; else App.state.folios.push(nf);
+          App.setActiveFolio(nf.id, true);
+        });
+      });
+
+      root.querySelectorAll("[data-browse-tract]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const tid = btn.dataset.browseTract;
+          const tObj = App.tractMap.get(tid);
+          const matches = App.graph.entries.filter(e => e.tract === tid).slice(0, 6).map(e => e.id);
+          if (!matches.length) return;
+          const nf = { id: "folio-tr-" + tid, title: `${tObj ? tObj.label : tid} · Tract`, kind: "study", anchorId: matches[0], slips: App.topoSortIds(matches), epigraph: null };
+          const existing = App.state.folios.findIndex(x => x.id === nf.id);
+          if (existing >= 0) App.state.folios[existing] = nf; else App.state.folios.push(nf);
+          App.setActiveFolio(nf.id, true);
+        });
+      });
+
+      root.querySelectorAll("[data-browse-doc]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const di = Number(btn.dataset.browseDoc);
+          const title = (App.analogia.libDocs && App.analogia.libDocs[di]) || "Library document";
+          const matches = App.graph.entries.filter(e => (e._libDocs || []).includes(di)).slice(0, 6).map(e => e.id);
+          if (!matches.length) return;
+          const nf = { id: "folio-doc-" + di, title: `${title.slice(0, 32)} · Library`, kind: "study", anchorId: matches[0], slips: App.topoSortIds(matches), epigraph: null };
+          const existing = App.state.folios.findIndex(x => x.id === nf.id);
+          if (existing >= 0) App.state.folios[existing] = nf; else App.state.folios.push(nf);
+          App.setActiveFolio(nf.id, true);
+        });
+      });
+
+      // Backup & Restore buttons
+      const expBtn = document.getElementById("btnBackupLibrary");
+      if (expBtn && !expBtn._bound) {
+        expBtn._bound = true;
+        expBtn.addEventListener("click", () => {
+          const blob = new Blob([JSON.stringify({ version: 7, folios: App.state.folios }, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url; a.download = "folia-library-backup.json"; a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          App.showToast("Library backup downloaded");
+        });
+      }
+      const impIn = document.getElementById("restoreLibraryInput");
+      if (impIn && !impIn._bound) {
+        impIn._bound = true;
+        impIn.addEventListener("change", () => {
+          const file = impIn.files && impIn.files[0];
+          if (!file) return;
+          const rd = new FileReader();
+          rd.onload = () => {
+            try {
+              const data = JSON.parse(rd.result);
+              if (data && Array.isArray(data.folios) && data.folios.length) {
+                App.state.folios = data.folios;
+                App.state.activeFolioId = data.folios[0].id;
+                App.saveShelf();
+                App.renderAll();
+                App.showToast(`Restored ${data.folios.length} folios`);
+              }
+            } catch (e) { App.showToast("Invalid backup JSON"); }
+          };
+          rd.readAsText(file);
+        });
+      }
+    },
+
+    removeFolio(fid) {
+      const App = window.FoliaApp;
+      if (App.state.folios.length <= 1) {
+        App.showToast("Keep at least one folio on the shelf");
+        return;
+      }
+      const idx = App.state.folios.findIndex(x => x.id === fid);
+      if (idx < 0) return;
+      const [removed] = App.state.folios.splice(idx, 1);
+      if (App.state.activeFolioId === fid) App.state.activeFolioId = App.state.folios[0].id;
+      App.saveShelf();
+      App.renderAll();
+      App.showToast("Folio removed", () => {
+        App.state.folios.splice(idx, 0, removed);
+        App.state.activeFolioId = removed.id;
+        App.saveShelf();
+        App.renderAll();
+      });
+    }
+  };
+
+  window.FoliaBibliotheca = Bib;
+})();
+
+/* Folia v7 Scene 1 — LECTIO (Facing-Page Open Book: Verso Hugon | Recto Analogia + Isometric Cabinet + Tray) */
+(function () {
+  "use strict";
+
+  const Lectio = {
+    _renderSeq: 0,
+    _trayDragIdx: null,
+
+    // Restored 4x-zoom-crisp isometric wooden card-catalogue cabinet (two banks L | C, brass plate, plinth, turned feet, cornice, drawers, silk ribbon OVER raised slips)
+    buildCabinetSVG(folio) {
+      const App = window.FoliaApp;
+      const tracts = App.graph.tracts || [];
+      const activeTracts = new Set();
+      (folio.slips || []).forEach(id => {
+        const e = App.entryMap.get(id);
+        if (e && e.tract) activeTracts.add(e.tract);
+      });
+      const curSlip = folio.slips[Math.max(0, App.state.openIndex - 1)];
+      const curTract = curSlip && App.entryMap.get(curSlip) ? App.entryMap.get(curSlip).tract : "";
+
+      // Isometric projection helpers
+      const ox = 158, oy = 38;
+      const iso = (x, y, z) => [ox + (x - y) * 0.866, oy + (x + y) * 0.5 - z];
+      const pt = (x, y, z) => { const p = iso(x, y, z); return `${p[0].toFixed(1)},${p[1].toFixed(1)}`; };
+      const poly = (pts, fill, stroke = "var(--ink)", sw = 0.85, op = 1) =>
+        `<polygon points="${pts.map(p => pt(p[0], p[1], p[2])).join(" ")}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" opacity="${op}"/>`;
+
+      const out = [];
+      const W = 128, D = 74, H = 148;
+
+      // Ground contact shadow
+      out.push(poly([[0,0,-14],[W+8,0,-14],[W+8,D+8,-14],[0,D+8,-14]], "color-mix(in srgb, var(--ink) 12%, transparent)", "none", 0));
+
+      // Turned wooden feet (4 corners)
+      [[10,10],[W-16,10],[10,D-16],[W-16,D-16]].forEach(([fx, fy]) => {
+        out.push(poly([[fx,fy,-12],[fx+10,fy,-12],[fx+10,fy,0],[fx,fy,0]], "color-mix(in srgb, var(--ink) 30%, var(--gilt))"));
+        out.push(poly([[fx+10,fy,-12],[fx+10,fy+10,-12],[fx+10,fy+10,0],[fx+10,fy,0]], "color-mix(in srgb, var(--ink) 42%, var(--gilt))"));
+      });
+
+      // Plinth base
+      out.push(poly([[-4,0,0],[W+4,0,0],[W+4,0,12],[-4,0,12]], "color-mix(in srgb, var(--tint) 70%, var(--gilt))"));
+      out.push(poly([[W+4,0,0],[W+4,D+4,0],[W+4,D+4,12],[W+4,0,12]], "color-mix(in srgb, var(--ink) 28%, var(--gilt))"));
+      out.push(poly([[-4,0,12],[W+4,0,12],[W+4,D+4,12],[-4,D+4,12]], "color-mix(in srgb, var(--panel) 80%, var(--gilt))"));
+
+      // Main cabinet carcase (front, right side, top)
+      out.push(poly([[0,0,12],[W,0,12],[W,0,H],[0,0,H]], "color-mix(in srgb, var(--tint) 82%, var(--gilt))"));
+      out.push(poly([[W,0,12],[W,D,12],[W,D,H],[W,0,H]], "color-mix(in srgb, var(--ink) 22%, var(--gilt))"));
+      out.push(poly([[0,0,H],[W,0,H],[W,D,H],[0,D,H]], "color-mix(in srgb, var(--panel) 88%, var(--gilt))"));
+
+      // Center stile divider between Logica (left bank) & Cosmologia (right bank)
+      out.push(poly([[W/2-3,0,14],[W/2+3,0,14],[W/2+3,0,H-2],[W/2-3,0,H-2]], "color-mix(in srgb, var(--ink) 20%, var(--gilt))"));
+
+      // Cornice crown molding
+      out.push(poly([[-5,-4,H],[W+5,-4,H],[W+5,-4,H+11],[-5,-4,H+11]], "color-mix(in srgb, var(--tint) 65%, var(--gilt))"));
+      out.push(poly([[W+5,-4,H],[W+5,D+4,H],[W+5,D+4,H+11],[W+5,-4,H+11]], "color-mix(in srgb, var(--ink) 32%, var(--gilt))"));
+      out.push(poly([[-5,-4,H+11],[W+5,-4,H+11],[W+5,D+4,H+11],[-5,D+4,H+11]], "color-mix(in srgb, var(--panel) 92%, var(--gilt))"));
+
+      // Brass "L | C" crest plate on cornice front
+      out.push(poly([[W/2-18,-4.5,H+2],[W/2+18,-4.5,H+2],[W/2+18,-4.5,H+9.5],[W/2-18,-4.5,H+9.5]], "var(--gilt-bg)", "var(--gilt)", 0.9));
+      const plateMid = iso(W/2, -5, H+5.5);
+      out.push(`<text x="${plateMid[0].toFixed(1)}" y="${plateMid[1].toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="var(--serif)" font-size="6.8" font-weight="600" fill="var(--ink)">L | C</text>`);
+
+      // Drawers: Left bank = Logica (7 rows), Right bank = Cosmologia (6 rows)
+      const leftTracts = tracts.filter(t => t.treatise === "L" || (t.id || "").startsWith("L"));
+      const rightTracts = tracts.filter(t => t.treatise === "C" || (t.id || "").startsWith("C"));
+      const ribbonWaypoints = [];
+
+      const drawBank = (list, x0, x1) => {
+        const rows = Math.max(list.length, 6);
+        const step = (H - 22) / rows;
+        list.forEach((tr, i) => {
+          const z0 = H - 8 - (i + 1) * step;
+          const z1 = z0 + step - 2.6;
+          const isCur = tr.id === curTract;
+          const isAct = activeTracts.has(tr.id);
+          const pull = isCur ? -26 : (isAct ? -14 : 0);
+
+          // Drawer box (if pulled out, draw side wall + raised parchment slips inside!)
+          if (pull < 0) {
+            out.push(poly([[x1, pull, z0],[x1, 0, z0],[x1, 0, z1],[x1, pull, z1]], "color-mix(in srgb, var(--ink) 25%, var(--gilt))"));
+            // Raised parchment slips inside open drawer
+            for (let s = 0; s < 3; s++) {
+              const sy = pull + 4 + s * 4.5;
+              out.push(poly([[x0+4, sy, z0+3],[x1-4, sy, z0+3],[x1-4, sy, z1+5],[x0+4, sy, z1+5]], "var(--panel)", "var(--line)", 0.65));
+            }
+            // Waypoint OVER the raised slips (never across bare cabinet face!)
+            ribbonWaypoints.push(iso((x0 + x1) / 2, pull + 6, z1 + 5.5));
+          }
+
+          // Drawer front panel
+          const frontFill = isCur
+            ? "color-mix(in srgb, var(--rubric-bg) 82%, var(--panel))"
+            : (isAct ? "color-mix(in srgb, var(--gilt-bg) 78%, var(--panel))" : "color-mix(in srgb, var(--panel) 88%, var(--tint))");
+          out.push(`<g data-cabinet-tract="${App.esc(tr.id)}" style="cursor:pointer">`);
+          out.push(poly([[x0, pull, z0],[x1, pull, z0],[x1, pull, z1],[x0, pull, z1]], frontFill, "var(--ink)", 0.75));
+
+          // Brass label holder frame
+          const mx = (x0 + x1) / 2;
+          const mz = (z0 + z1) / 2;
+          out.push(poly([[mx-13, pull-0.4, mz-1],[mx+13, pull-0.4, mz-1],[mx+13, pull-0.4, mz+4.5],[mx-13, pull-0.4, mz+4.5]], "var(--panel)", "var(--gilt)", 0.75));
+          // Brass cup pull
+          out.push(poly([[mx-6, pull-0.7, z0+2],[mx+6, pull-0.7, z0+2],[mx+4.5, pull-0.7, z0+5.2],[mx-4.5, pull-0.7, z0+5.2]], "var(--gilt)", "var(--ink)", 0.55));
+          // Locking rod button
+          const rod = iso(x0 + 5, pull - 0.5, z0 + 3.5);
+          out.push(`<circle cx="${rod[0].toFixed(1)}" cy="${rod[1].toFixed(1)}" r="1.4" fill="var(--gilt)" stroke="var(--ink)" stroke-width="0.45"/>`);
+          out.push(`</g>`);
+        });
+      };
+
+      drawBank(leftTracts.length ? leftTracts : tracts.slice(0, 7), 6, W/2 - 5);
+      drawBank(rightTracts.length ? rightTracts : tracts.slice(7), W/2 + 5, W - 6);
+
+      // Silk rubric ribbon running strictly OVER raised slips of pulled drawers
+      if (ribbonWaypoints.length >= 2) {
+        let d = `M ${ribbonWaypoints[0][0].toFixed(1)} ${ribbonWaypoints[0][1].toFixed(1)}`;
+        for (let i = 1; i < ribbonWaypoints.length; i++) {
+          const prev = ribbonWaypoints[i - 1], curr = ribbonWaypoints[i];
+          const cx = (prev[0] + curr[0]) / 2;
+          const cy = Math.min(prev[1], curr[1]) - 14;
+          d += ` Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${curr[0].toFixed(1)} ${curr[1].toFixed(1)}`;
+        }
+        out.push(`<path d="${d}" fill="none" stroke="var(--rubric)" stroke-width="2.2" stroke-linecap="round" opacity="0.92"/>`);
+        ribbonWaypoints.forEach(p => {
+          out.push(`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6" fill="var(--rubric)" stroke="var(--panel)" stroke-width="0.9"/>`);
+        });
+      }
+
+      return `<svg class="cabinet-svg" viewBox="55 -140 240 265" role="img" aria-label="Isometric two-bank card catalogue cabinet with Logica and Cosmologia drawers">${out.join("")}</svg>`;
+    },
+
+    async render() {
+      const App = window.FoliaApp;
+      const folio = App.getActiveFolio();
+      if (!folio || !App.graph) return;
+      const seq = ++this._renderSeq;
+
+      const spread = document.getElementById("bookSpread");
+      const plainWrap = document.getElementById("plainReadWrap");
+      const thumbEl = document.getElementById("thumbIndex");
+      const dockFol = document.getElementById("dockFol");
+
+      const totalSlips = folio.slips.length;
+      if (App.state.openIndex > totalSlips) App.state.openIndex = totalSlips;
+      if (App.state.openIndex < 0) App.state.openIndex = 0;
+
+      if (dockFol) {
+        dockFol.textContent = App.state.openIndex === 0
+          ? `Title · ${totalSlips} slips`
+          : `fol. ${App.state.openIndex}v–${App.state.openIndex + 1}r`;
+      }
+
+      // Toggle Plain Read vs Open Book
+      if (spread && plainWrap) {
+        spread.hidden = App.state.readMode;
+        plainWrap.hidden = !App.state.readMode;
+      }
+
+      if (App.state.readMode) {
+        await this.renderPlainRead(folio, seq);
+      } else {
+        await this.renderSpread(folio, seq);
+      }
+
+      this.renderThumbIndex(folio, thumbEl);
+      this.renderTray(folio);
+    },
+
+    async renderSpread(folio, seq) {
+      const App = window.FoliaApp;
+      const esc = App.esc;
+      const verso = document.getElementById("pageVerso");
+      const recto = document.getElementById("pageRecto");
+      if (!verso || !recto) return;
+
+      // Opening 0: Title Opening (Cabinet frontispiece on Left, Title page + Reservoir epigraph on Right)
+      if (App.state.openIndex === 0) {
+        const ep = folio.epigraph;
+        const epHtml = ep ? `
+          <div class="title-epigraph">
+            <div class="sc-label" style="color:var(--rubric);margin-bottom:0.35rem">${esc(ep.heading)}</div>
+            <p>${esc(ep.def1)}</p>
+            ${ep.src1 ? `<p class="pet-source-line" style="margin:0 0 0.55rem">${esc(ep.src1)}</p>` : ""}
+            ${ep.def2 ? `<p>${esc(ep.def2)}</p>` : ""}
+            ${ep.src2 ? `<p class="pet-source-line" style="margin:0 0 0.5rem">${esc(ep.src2)}</p>` : ""}
+            ${ep.how ? `<p style="font-style:italic;color:var(--mute)">${esc(ep.how)}</p>` : ""}
+          </div>` : "";
+
+        verso.innerHTML = `
+          <div class="leaf-running"><span>Fig. 1 · Capsa schedarum</span><span class="leaf-folio-num">0v</span></div>
+          <div class="cabinet-plate">${this.buildCabinetSVG(folio)}</div>
+          <div class="leaf-foot">
+            <span>Tap a drawer to gather from that tract</span>
+            <span class="catchword">Incipit →</span>
+          </div>`;
+
+        recto.innerHTML = `
+          <div class="page-recto-scroll">
+            <div class="leaf-running"><span>Titulus folii</span><span class="leaf-folio-num">1r</span></div>
+            <h2 class="slip-title" style="font-size:clamp(1.45rem,2.3vw,1.9rem);margin-top:0.4rem">${esc(folio.title)}</h2>
+            <p class="scene-sub" style="margin-bottom:0.9rem">Slips gathered from Hugon’s <em>Logica</em> and <em>Cosmologia</em>, in the order of their premisses — facing their petroleum analogies.</p>
+            ${epHtml}
+            <p style="font-size:0.95rem;color:var(--mute)">${folio.slips.length} slips bound in this folio. Turn the leaf to open the first parallel spread (1v Hugon · 2r Analogia).</p>
+            <div style="margin-top:0.8rem">
+              <button type="button" class="primary-btn" id="btnOpenFirstSlip">Turn to slip 1 (1v–2r) →</button>
+            </div>
+            <div class="leaf-foot"><span>${esc(folio.kind)} folio</span><span class="catchword">1v</span></div>
+          </div>`;
+
+        const firstBtn = document.getElementById("btnOpenFirstSlip");
+        if (firstBtn) firstBtn.addEventListener("click", () => { App.state.openIndex = 1; this.render(); });
+        verso.querySelectorAll("[data-cabinet-tract]").forEach(g => {
+          g.addEventListener("click", () => {
+            const tid = g.dataset.cabinetTract;
+            const first = App.graph.entries.find(e => e.tract === tid);
+            if (!first) return;
+            const built = App.generateFolio({ anchorId: first.id, kind: "study", cap: 5, seed: Date.now() % 997 });
+            folio.title = built.title; folio.slips = built.slips; folio.anchorId = built.anchorId; folio.epigraph = null;
+            App.state.openIndex = 1;
+            App.saveShelf();
+            App.renderAll();
+          });
+        });
+        return;
+      }
+
+      // Slip Opening (1v–2r, 2v–3r, …)
+      const slipIdx = App.state.openIndex - 1;
+      const fid = folio.slips[slipIdx];
+      const entry = App.entryMap.get(fid);
+      if (!entry) return;
+      const nextEntry = folio.slips[slipIdx + 1] ? App.entryMap.get(folio.slips[slipIdx + 1]) : null;
+      const catchword = nextEntry ? (nextEntry.title.split(" ")[0] + " →") : "Finis folii";
+      const isL = fid.startsWith("L:");
+      const vNum = `${App.state.openIndex}v`;
+      const rNum = `${App.state.openIndex + 1}r`;
+
+      // Show skeleton loader on recto while lazy-fetching detail if not yet cached
+      if (!App.detailCache.has(fid)) {
+        recto.innerHTML = `<div class="page-recto-scroll"><div class="leaf-running"><span>Analogia · petroleum</span><span class="leaf-folio-num">${rNum}</span></div><div class="skel-card"><div class="skel-line" style="width:62%"></div><div class="skel-line"></div><div class="skel-line" style="width:88%"></div><div class="skel-line" style="width:74%"></div></div></div>`;
+      }
+
+      const { detail, lib } = await App.ensureEntryDetail(fid);
+      if (seq !== this._renderSeq) return;
+
+      // ─── LEFT PAGE (VERSO): HUGON ───
+      const latinText = isL ? (detail.la || "") : (detail.q || "");
+      const transText = !isL ? (detail.tr || "") : "";
+      const exText = !isL ? (detail.ex || "") : "";
+      const summary = entry.summary || entry.h || detail.ex || "";
+
+      verso.innerHTML = `
+        <div class="leaf-running">
+          <span>${esc(entry.signum)}</span>
+          <span class="leaf-folio-num">${vNum}</span>
+        </div>
+        <span class="treatise-pill ${isL ? "is-L" : "is-C"}">${isL ? "Logica" : "Cosmologia"}</span>
+        <h2 class="slip-title">${esc(entry.title)}</h2>
+        <p class="slip-ref">${esc(entry.ref || entry.signum)}${entry.pg ? ` · <a href="#lectio" class="verify-link" title="Printed page ${esc(entry.pg)}">pp. ${esc(entry.pg)} (verify in print)</a>` : ""}</p>
+        ${summary ? `<p class="slip-summary">${esc(summary)}</p>` : ""}
+        ${latinText ? `<blockquote class="latin-quote">${esc(latinText)}</blockquote>` : ""}
+        ${transText ? `<p class="latin-trans">${esc(transText)}</p>` : ""}
+        ${exText && exText !== summary ? `<p class="slip-ex">${esc(exText)}</p>` : ""}
+        <div class="leaf-foot">
+          <span class="continued-note">continued ↓</span>
+          <span class="catchword">${esc(catchword)}</span>
+        </div>`;
+
+      // ─── RIGHT PAGE (RECTO): ANALOGIA ───
+      const lens = isL ? App.state.lens : "petroleum";
+      const markSvg = lens === "physics" ? App.SVG_ICONS.atom : (lens === "games" ? App.SVG_ICONS.dpad : App.SVG_ICONS.pumpjack);
+      const lensLabel = lens === "physics" ? "physics" : (lens === "games" ? "games" : "petroleum");
+      const conceptTitle = isL
+        ? (lens === "physics" ? "Physics analogy" : (lens === "games" ? "Game-design analogy" : (entry._pe || "Petroleum analogy")))
+        : (detail.pe || entry._pe || "Petroleum concept");
+
+      const analogyText = isL
+        ? (lens === "physics" ? (detail.q || "") : (lens === "games" ? (detail.vg || "") : (detail.p || "")))
+        : (detail.pd || "");
+      const srcLine = !isL ? App.formatSourceLine(detail.ps || entry._ps, detail.pl || entry._pl) : "";
+
+      const libHtml = (lib && lib.length) ? `
+        <div class="lib-section">
+          <h3 class="lib-heading">From the library</h3>
+          ${lib.map(p => `
+            <div class="lib-passage">
+              <blockquote class="lib-quote">“${esc(p.q)}”</blockquote>
+              <p class="lib-src">${esc(p.t)}${p.pg ? ` · ${esc(p.pg)}` : ""}</p>
+              ${p.how ? `<p class="lib-how">${esc(p.how)}</p>` : ""}
+            </div>
+          `).join("")}
+        </div>` : "";
+
+      const lensSwitchHtml = isL ? `
+        <div class="lens-switch" role="group" aria-label="Analogy lens">
+          <span>Lens:</span>
+          <button type="button" class="lens-btn ${lens === "petroleum" ? "is-active" : ""}" data-lens="petroleum">Petroleum</button>·
+          <button type="button" class="lens-btn ${lens === "physics" ? "is-active" : ""}" data-lens="physics">Physics</button>·
+          <button type="button" class="lens-btn ${lens === "games" ? "is-active" : ""}" data-lens="games">Games</button>
+        </div>` : `<span>${esc(entry._ps ? entry._ps.charAt(0).toUpperCase() + entry._ps.slice(1) : "Cosmologia")}</span>`;
+
+      recto.innerHTML = `
+        ${App.buildContourSVG(fid)}
+        <div class="page-recto-scroll" id="rectoScroll">
+          <div class="leaf-running">
+            <span>Analogia · ${lensLabel}</span>
+            <span class="leaf-folio-num">${rNum}</span>
+          </div>
+          <div class="analogia-head">
+            ${markSvg}
+            <h2 class="analogia-concept">${esc(conceptTitle)}</h2>
+          </div>
+          <div class="analogia-body" id="analogiaBody">
+            ${isL
+              ? `<p class="pet-quote">${esc(analogyText || "No analogy text available.")}</p>`
+              : `<blockquote class="pet-quote">${esc(analogyText || "No quotation available.")}</blockquote>
+                 ${srcLine ? `<p class="pet-source-line">${esc(srcLine)}</p>` : ""}`}
+            ${!isL && detail.br ? `
+              <div class="bridge-box">
+                <h3 class="bridge-lbl">The correspondence</h3>
+                <p class="bridge-text">${esc(detail.br)}</p>
+              </div>` : ""}
+            ${!isL && detail.lim ? `
+              <p class="limit-note"><span class="limit-cross" aria-hidden="true">✠</span><strong>Where it fails:</strong> ${esc(detail.lim)}</p>` : ""}
+            ${libHtml}
+          </div>
+          <div class="leaf-foot">
+            ${lensSwitchHtml}
+            <span class="continued-note">continued ↓</span>
+          </div>
+        </div>`;
+
+      // Check overflow for "continued ↓"
+      requestAnimationFrame(() => {
+        if (verso.scrollHeight > verso.clientHeight + 8) verso.classList.add("is-overflowing");
+        else verso.classList.remove("is-overflowing");
+        const rs = document.getElementById("rectoScroll");
+        if (rs) {
+          if (rs.scrollHeight > rs.clientHeight + 8) rs.classList.add("is-overflowing");
+          else rs.classList.remove("is-overflowing");
+        }
+      });
+
+      // Bind Logica Lens switcher (200ms crossfade, session remembered)
+      recto.querySelectorAll("[data-lens]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const next = btn.dataset.lens;
+          if (next === App.state.lens) return;
+          App.state.lens = next;
+          try { sessionStorage.setItem("cursus-folia-lens-v7", next); } catch (e) {}
+          const body = document.getElementById("analogiaBody");
+          if (body) {
+            body.classList.add("is-fading");
+            setTimeout(() => this.renderSpread(folio, this._renderSeq), 180);
+          } else {
+            this.renderSpread(folio, this._renderSeq);
+          }
+        });
+      });
+    },
+
+    async renderPlainRead(folio, seq) {
+      const App = window.FoliaApp;
+      const esc = App.esc;
+      const wrap = document.getElementById("plainReadWrap");
+      if (!wrap) return;
+      const blocks = [];
+      for (let i = 0; i < folio.slips.length; i++) {
+        const fid = folio.slips[i];
+        const e = App.entryMap.get(fid);
+        const { detail, lib } = await App.ensureEntryDetail(fid);
+        if (seq !== this._renderSeq) return;
+        const isL = fid.startsWith("L:");
+        const pet = isL ? (detail.p || "") : (detail.pd || "");
+        blocks.push(`
+          <article class="plain-slip-card">
+            <div class="leaf-running"><span>${esc(e.signum)}</span><span class="leaf-folio-num">${i + 1}v–${i + 2}r</span></div>
+            <h3 class="slip-title">${esc(e.title)}</h3>
+            <p class="slip-summary">${esc(e.summary || "")}</p>
+            <hr class="plain-analogia-rule">
+            <div class="analogia-head">${App.SVG_ICONS.pumpjack}<h4 class="analogia-concept">${esc(isL ? e._pe : (detail.pe || e._pe))}</h4></div>
+            <p class="pet-quote">${esc(pet)}</p>
+            ${!isL && detail.br ? `<div class="bridge-box"><h5 class="bridge-lbl">The correspondence</h5><p class="bridge-text">${esc(detail.br)}</p></div>` : ""}
+            ${!isL && detail.lim ? `<p class="limit-note"><span class="limit-cross">✠</span><strong>Where it fails:</strong> ${esc(detail.lim)}</p>` : ""}
+            ${lib.length ? `<p class="lib-how">Library: “${esc(lib[0].q.slice(0, 140))}…” (${esc(lib[0].t)})</p>` : ""}
+          </article>`);
+      }
+      wrap.innerHTML = blocks.join("");
+    },
+
+    renderThumbIndex(folio, el) {
+      const App = window.FoliaApp;
+      if (!el) return;
+      el.innerHTML = `<button type="button" class="thumb-tab ${App.state.openIndex === 0 ? "is-active" : ""}" data-open-idx="0" title="Title opening">T</button>` +
+        folio.slips.map((fid, idx) => {
+          const isL = fid.startsWith("L:");
+          const active = App.state.openIndex === idx + 1;
+          return `<button type="button" class="thumb-tab ${isL ? "is-L" : "is-C"} ${active ? "is-active" : ""}" data-open-idx="${idx + 1}" title="Slip ${idx + 1}: ${App.esc(App.entryMap.get(fid)?.title || fid)}">${idx + 1}</button>`;
+        }).join("");
+      el.querySelectorAll("[data-open-idx]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          App.state.openIndex = Number(btn.dataset.openIdx);
+          this.render();
+        });
+      });
+    },
+
+    renderTray(folio) {
+      const App = window.FoliaApp;
+      const esc = App.esc;
+      const strip = document.getElementById("trayStrip");
+      const arcsSvg = document.getElementById("trayArcsSvg");
+      if (!strip) return;
+
+      strip.innerHTML = folio.slips.map((fid, idx) => {
+        const e = App.entryMap.get(fid);
+        const isAct = App.state.openIndex === idx + 1;
+        return `<button type="button" class="tray-slip ${isAct ? "is-active" : ""}" draggable="true" data-tray-idx="${idx}" data-fid="${esc(fid)}">
+          <div class="tray-slip-meta">
+            <span>fol. ${idx + 1}v–${idx + 2}r</span>
+            <span>${fid.startsWith("L:") ? "Logica" : "Cosmologia"}</span>
+          </div>
+          <div class="tray-slip-title">${esc(e ? e.title : fid)}</div>
+        </button>`;
+      }).join("");
+
+      // Draw prerequisite arcs + visible thread from active slip
+      if (arcsSvg) {
+        const arcs = [];
+        const stepX = 140;
+        folio.slips.forEach((fid, idx) => {
+          const e = App.entryMap.get(fid);
+          (e && e.deps || []).forEach(dep => {
+            const dIdx = folio.slips.indexOf(dep);
+            if (dIdx >= 0) {
+              const x1 = dIdx * stepX + 60, x2 = idx * stepX + 60;
+              arcs.push(`<path d="M ${x1} 24 Q ${(x1 + x2) / 2} 2 ${x2} 24" fill="none" stroke="var(--gilt)" stroke-width="1.5" stroke-dasharray="3 2"/>`);
+            }
+          });
+        });
+        const actIdx = Math.max(0, App.state.openIndex - 1);
+        const ax = actIdx * stepX + 60;
+        arcs.push(`<line x1="${ax}" y1="0" x2="${ax}" y2="26" stroke="var(--rubric)" stroke-width="2"/>`);
+        arcsSvg.innerHTML = arcs.join("");
+      }
+
+      // Bind clicks & drag-reorder with prerequisite violation error shake!
+      strip.querySelectorAll(".tray-slip").forEach(btn => {
+        const idx = Number(btn.dataset.trayIdx);
+        btn.addEventListener("click", () => {
+          App.state.openIndex = idx + 1;
+          this.render();
+        });
+        btn.addEventListener("dragstart", () => { this._trayDragIdx = idx; });
+        btn.addEventListener("dragover", e => e.preventDefault());
+        btn.addEventListener("drop", e => {
+          e.preventDefault();
+          const from = this._trayDragIdx;
+          const to = idx;
+          if (from == null || from === to) return;
+          const movedId = folio.slips[from];
+          const movedE = App.entryMap.get(movedId);
+          // Check if dropping before one of its prerequisites
+          const prereqViolation = (movedE && movedE.deps || []).some(dep => {
+            const depIdx = folio.slips.indexOf(dep);
+            return depIdx >= 0 && to <= depIdx;
+          });
+          if (prereqViolation) {
+            btn.classList.add("is-error-shake");
+            setTimeout(() => btn.classList.remove("is-error-shake"), 340);
+            App.showToast("Cannot place a slip before its prerequisite in Hugon’s order");
+            return;
+          }
+          const [item] = folio.slips.splice(from, 1);
+          folio.slips.splice(to, 0, item);
+          App.state.openIndex = to + 1;
+          App.saveShelf();
+          this.render();
+        });
+      });
+
+      // Collate button (topological sort + drawn rubric check fading after 1.2s)
+      const colBtn = document.getElementById("btnCollateTray");
+      if (colBtn && !colBtn._bound) {
+        colBtn._bound = true;
+        colBtn.addEventListener("click", () => {
+          const f = App.getActiveFolio();
+          f.slips = App.topoSortIds(f.slips);
+          App.saveShelf();
+          this.render();
+          const chk = document.getElementById("collateCheck");
+          if (chk) {
+            chk.innerHTML = App.SVG_ICONS.check;
+            chk.style.opacity = "1";
+            setTimeout(() => { chk.style.opacity = "0"; }, 1200);
+          }
+        });
+      }
+
+      // Plain Read toggle
+      const readBtn = document.getElementById("btnReadToggle");
+      if (readBtn && !readBtn._bound) {
+        readBtn._bound = true;
+        readBtn.addEventListener("click", () => {
+          App.state.readMode = !App.state.readMode;
+          readBtn.textContent = App.state.readMode ? "Book view" : "Plain read";
+          this.render();
+        });
+      }
+    },
+
+    step(delta) {
+      const App = window.FoliaApp;
+      const f = App.getActiveFolio();
+      if (!f) return;
+      const next = Math.max(0, Math.min(f.slips.length, App.state.openIndex + delta));
+      if (next !== App.state.openIndex) {
+        App.state.openIndex = next;
+        this.render();
+      }
+    }
+  };
+
+  window.FoliaLectio = Lectio;
+})();
+
+/* Folia v7 Scene 2 — COMPOSITIO (The Desk: Cards with Petroleum Line & Peek + Rota Radial Analogy Quadrant) */
+(function () {
+  "use strict";
+
+  const Comp = {
+    render() {
+      const App = window.FoliaApp;
+      const folio = App.getActiveFolio();
+      if (!folio || !App.graph) return;
+      const esc = App.esc;
+
+      const stage = document.getElementById("deskStage");
+      const grid = document.getElementById("deskGrid");
+      const rotaWrap = document.getElementById("rotaWrap");
+      if (!stage || !grid || !rotaWrap) return;
+
+      const isRota = App.state.deskLayout === "rota";
+      grid.hidden = isRota;
+      rotaWrap.hidden = !isRota;
+
+      const selId = App.state.selectedCardId;
+      stage.classList.toggle("has-selection", !!selId);
+
+      // Compute related IDs to selected card via active Loom layers
+      const related = new Set();
+      if (selId) {
+        (App.adjByEntry.get(selId) || []).forEach(x => {
+          if (App.state.activeLayers[x.link.type]) related.add(x.to);
+        });
+      }
+
+      // Gather desk cards: current folio slips + up to 6 immediate cross-linked neighbors
+      const deskIds = [...folio.slips];
+      const deskSet = new Set(deskIds);
+      const anchor = selId || folio.slips[0];
+      if (anchor) {
+        (App.adjByEntry.get(anchor) || [])
+          .filter(x => App.state.activeLayers[x.link.type] && !deskSet.has(x.to))
+          .slice(0, 6)
+          .forEach(x => { deskSet.add(x.to); deskIds.push(x.to); });
+      }
+
+      if (!isRota) {
+        grid.innerHTML = deskIds.map(fid => {
+          const e = App.entryMap.get(fid);
+          if (!e) return "";
+          const inFolio = folio.slips.includes(fid);
+          const isSel = selId === fid;
+          const isRel = related.has(fid);
+          const srcLabel = e._ps && e._ps !== "logica-pet"
+            ? `${e._ps.charAt(0).toUpperCase() + e._ps.slice(1)}${e._pl ? `, ${e._pl}` : ""}`
+            : (e.id.startsWith("L:") ? "Logica petroleum" : "Cosmologia");
+          return `<article class="desk-card ${isSel ? "is-selected" : ""} ${isRel ? "is-related" : ""}" data-desk-id="${esc(fid)}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem;margin-bottom:0.35rem">
+              <span class="treatise-pill ${fid.startsWith("L:") ? "is-L" : "is-C"}" style="margin:0">${fid.startsWith("L:") ? "Logica" : "Cosmologia"}</span>
+              <button type="button" class="glass-btn" style="min-height:28px;padding:0.18rem 0.6rem;font-size:0.8rem" data-bind-slip="${esc(fid)}">
+                ${inFolio ? `${App.SVG_ICONS.check} Bound` : "Bind to tray"}
+              </button>
+            </div>
+            <h3 class="slip-title" style="font-size:1.05rem">${esc(e.title)}</h3>
+            <p style="margin:0.3rem 0 0;font-size:0.88rem;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(e.summary || "")}</p>
+            <p class="desk-pet-line" data-peek-id="${esc(fid)}" title="Click or hover to peek correspondence & limit">※ ${esc(e._pe || "Petroleum analogy")} · ${esc(srcLabel)}</p>
+          </article>`;
+        }).join("");
+
+        grid.querySelectorAll(".desk-card").forEach(card => {
+          card.addEventListener("click", ev => {
+            if (ev.target.closest("button") || ev.target.closest(".desk-pet-line")) return;
+            const fid = card.dataset.deskId;
+            App.state.selectedCardId = (App.state.selectedCardId === fid) ? null : fid;
+            this.render();
+          });
+        });
+
+        grid.querySelectorAll("[data-bind-slip]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const fid = btn.dataset.bindSlip;
+            const idx = folio.slips.indexOf(fid);
+            if (idx >= 0) {
+              if (folio.slips.length > 1) folio.slips.splice(idx, 1);
+            } else {
+              folio.slips.push(fid);
+            }
+            App.saveShelf();
+            App.renderAll();
+          });
+        });
+
+        grid.querySelectorAll("[data-peek-id]").forEach(el => {
+          el.addEventListener("click", async () => {
+            const fid = el.dataset.peekId;
+            const e = App.entryMap.get(fid);
+            const { detail, lib } = await App.ensureEntryDetail(fid);
+            const body = document.getElementById("peekSheetBody");
+            const title = document.getElementById("peekSheetTitle");
+            if (title) title.textContent = `${e ? e.title : fid} · Analogia`;
+            if (body) {
+              const isL = fid.startsWith("L:");
+              body.innerHTML = `
+                <div class="analogia-head">${App.SVG_ICONS.pumpjack}<h4 class="analogia-concept">${esc(isL ? e._pe : (detail.pe || e._pe))}</h4></div>
+                <p class="pet-quote" style="font-size:0.95rem">${esc(isL ? (detail.p || "") : (detail.pd || ""))}</p>
+                ${!isL && detail.br ? `<div class="bridge-box"><h5 class="bridge-lbl">The correspondence</h5><p class="bridge-text">${esc(detail.br)}</p></div>` : ""}
+                ${!isL && detail.lim ? `<p class="limit-note"><span class="limit-cross">✠</span><strong>Where it fails:</strong> ${esc(detail.lim)}</p>` : ""}
+                ${lib.length ? `<p class="lib-how">Library (${esc(lib[0].t)}): “${esc(lib[0].q.slice(0, 140))}…”</p>` : ""}`;
+            }
+            App.openSheet("peekSheet");
+          });
+        });
+      } else {
+        this.renderRota(folio, anchor);
+      }
+
+      this.bindPalette();
+    },
+
+    renderRota(folio, centerId) {
+      const App = window.FoliaApp;
+      const svg = document.getElementById("rotaSvg");
+      if (!svg) return;
+      const cx = 420, cy = 240;
+      const centerE = App.entryMap.get(centerId || folio.slips[0]);
+      if (!centerE) return;
+
+      const allAdj = (App.adjByEntry.get(centerE.id) || []).filter(x => App.state.activeLayers[x.link.type]);
+      const quad = {
+        analogy: allAdj.filter(x => ["same-lib-doc", "same-eor-term", "same-lake-item"].includes(x.link.type)).slice(0, 5),
+        prereq: allAdj.filter(x => x.link.type === "prereq").slice(0, 4),
+        cross: allAdj.filter(x => ["hugon-cf", "shared-latin-term"].includes(x.link.type)).slice(0, 4),
+        auth: allAdj.filter(x => ["shared-philosopher", "treatise-mention"].includes(x.link.type)).slice(0, 4)
+      };
+
+      const parts = [];
+      // Subtle quadrant rings & labels
+      parts.push(`<circle cx="${cx}" cy="${cy}" r="180" fill="none" stroke="var(--line)" stroke-dasharray="4 4"/>`);
+      parts.push(`<circle cx="${cx}" cy="${cy}" r="105" fill="none" stroke="var(--line)" opacity="0.5"/>`);
+      parts.push(`<text x="${cx + 150}" y="${cy - 165}" font-family="var(--serif)" font-size="12" fill="var(--gilt)" font-style="italic">Analogia (petroleum · library · EOR)</text>`);
+      parts.push(`<text x="${cx - 260}" y="${cy - 165}" font-family="var(--serif)" font-size="12" fill="var(--water)" font-style="italic">Premisses &amp; Prerequisites</text>`);
+      parts.push(`<text x="${cx - 260}" y="${cy + 185}" font-family="var(--serif)" font-size="12" fill="var(--rubric)" font-style="italic">Hugon Cross-References</text>`);
+      parts.push(`<text x="${cx + 140}" y="${cy + 185}" font-family="var(--serif)" font-size="12" fill="var(--mute)" font-style="italic">Authorities &amp; Mentions</text>`);
+
+      const placeQuadrant = (items, a0, a1, color, isAnalogy) => {
+        items.forEach((it, idx) => {
+          const t = items.length === 1 ? 0.5 : idx / (items.length - 1);
+          const ang = a0 + (a1 - a0) * t;
+          const r = 165;
+          const x = cx + Math.cos(ang) * r;
+          const y = cy + Math.sin(ang) * r;
+          const mx = (cx + x) / 2, my = (cy + y) / 2;
+          const e = App.entryMap.get(it.to);
+          parts.push(`<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${color}" stroke-width="${isAnalogy ? 2.1 : 1.4}" opacity="0.82"/>`);
+          if (isAnalogy) {
+            // Pumpjack midpoint tag on Analogy quadrant
+            parts.push(`<g transform="translate(${(mx - 8).toFixed(1)},${(my - 8).toFixed(1)})"><circle cx="8" cy="8" r="9" fill="var(--panel)" stroke="var(--gilt)" stroke-width="1"/><path d="M3 13h10M8 13V7M6 13l2-6 2 6M4 7.5l8-2.2" fill="none" stroke="var(--gilt)" stroke-width="1.2"/></g>`);
+          }
+          parts.push(`<g data-rota-open="${App.esc(it.to)}" style="cursor:pointer">
+            <rect x="${(x - 68).toFixed(1)}" y="${(y - 16).toFixed(1)}" width="136" height="32" rx="8" fill="var(--panel)" stroke="${color}" stroke-width="1.2"/>
+            <text x="${x.toFixed(1)}" y="${(y - 2).toFixed(1)}" text-anchor="middle" font-family="var(--serif)" font-size="10.5" fill="var(--ink)">${App.esc((e ? e.title : it.to).slice(0, 22))}</text>
+            <text x="${x.toFixed(1)}" y="${(y + 10).toFixed(1)}" text-anchor="middle" font-family="var(--serif)" font-size="8.5" fill="var(--mute)">${App.esc((it.link.token || it.link.type).slice(0, 24))}</text>
+          </g>`);
+        });
+      };
+
+      placeQuadrant(quad.analogy, -Math.PI * 0.42, -Math.PI * 0.06, "var(--gilt)", true);
+      placeQuadrant(quad.prereq, -Math.PI * 0.94, -Math.PI * 0.58, "var(--water)", false);
+      placeQuadrant(quad.cross, Math.PI * 0.58, Math.PI * 0.94, "var(--rubric)", false);
+      placeQuadrant(quad.auth, Math.PI * 0.06, Math.PI * 0.42, "var(--mute)", false);
+
+      // Center anchor hub
+      parts.push(`<rect x="${cx - 82}" y="${cy - 24}" width="164" height="48" rx="12" fill="var(--rubric-bg)" stroke="var(--rubric)" stroke-width="1.8"/>`);
+      parts.push(`<text x="${cx}" y="${cy - 4}" text-anchor="middle" font-family="var(--serif)" font-size="12" font-weight="600" fill="var(--rubric)">${App.esc(centerE.title.slice(0, 24))}</text>`);
+      parts.push(`<text x="${cx}" y="${cy + 13}" text-anchor="middle" font-family="var(--serif)" font-size="9.5" fill="var(--ink)">${App.esc(centerE.signum.slice(0, 28))}</text>`);
+
+      svg.innerHTML = parts.join("");
+      svg.querySelectorAll("[data-rota-open]").forEach(g => {
+        g.addEventListener("click", () => {
+          App.state.selectedCardId = g.dataset.rotaOpen;
+          this.render();
+        });
+      });
+    },
+
+    bindPalette() {
+      const App = window.FoliaApp;
+      const gridBtn = document.getElementById("btnDeskGrid");
+      const rotaBtn = document.getElementById("btnDeskRota");
+      const clearSel = document.getElementById("btnDeskClearSel");
+      const sugBtn = document.getElementById("btnDeskSuggest");
+      if (gridBtn && !gridBtn._bound) {
+        gridBtn._bound = true;
+        gridBtn.addEventListener("click", () => { App.state.deskLayout = "grid"; this.render(); });
+      }
+      if (rotaBtn && !rotaBtn._bound) {
+        rotaBtn._bound = true;
+        rotaBtn.addEventListener("click", () => { App.state.deskLayout = "rota"; this.render(); });
+      }
+      if (clearSel && !clearSel._bound) {
+        clearSel._bound = true;
+        clearSel.addEventListener("click", () => { App.state.selectedCardId = null; this.render(); });
+      }
+      if (sugBtn && !sugBtn._bound) {
+        sugBtn._bound = true;
+        sugBtn.addEventListener("click", () => {
+          const anchor = App.state.selectedCardId || App.getActiveFolio().anchorId;
+          const built = App.generateFolio({ anchorId: anchor, kind: "suggested", cap: 5, seed: Date.now() % 997 });
+          const f = App.getActiveFolio();
+          f.slips = built.slips; f.title = built.title; f.anchorId = built.anchorId; f.epigraph = null;
+          App.state.openIndex = 1;
+          App.saveShelf();
+          App.renderAll();
+          App.showToast("Gathered suggested walk from desk focus");
+        });
+      }
+    }
+  };
+
+  window.FoliaCompositio = Comp;
+})();
+
+</script>
+</body>
+</html>

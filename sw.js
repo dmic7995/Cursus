@@ -31,6 +31,7 @@ var CORE_URLS = [
   "./pages/natural.html",
   "./pages/cosmos.html",
   "./pages/ships.html",
+  "./pages/folio.html",
   "./pages/logic/field-life.html",
   "./pages/logic/triplex.html"
 ];

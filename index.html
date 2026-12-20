@@ -534,7 +534,8 @@ var VOLS=[
 ];
 var STANDALONE=[
   {id:"cosmos", la:"Cosmos Model", fullTitle:"Arbor Porphyriana Cosmos", badge:"3D Scene", en:"Interactive 3D Arbor Porphyriana cosmos mapping Logic and Natural Philosophy nodes, orbital tiers, and study-guide connections.", file:"arbor_porphyriana_cosmos.html", ready:true, docs:[]},
-  {id:"ships",  la:"Ship Preview", fullTitle:"Fleet & Station Preview",  badge:"3D Fleet & Anatomy", en:"Modular 3D preview of all 27 Cosmos vessels, proportional station docking zones, and isometric Anatomy blueprint plates.", file:"arbor_fleet_preview.html", ready:true, docs:[]}
+  {id:"ships",  la:"Ship Preview", fullTitle:"Fleet & Station Preview",  badge:"3D Fleet & Anatomy", en:"Modular 3D preview of all 27 Cosmos vessels, proportional station docking zones, and isometric Anatomy blueprint plates.", file:"arbor_fleet_preview.html", ready:true, docs:[]},
+  {id:"folio",  la:"Folia", fullTitle:"Folia · Library, Lectern & Desk", badge:"Reading lectern", en:"Gather slips from Logica and Philosophia Naturalis into folios: Hugon on the left page, the petroleum analogy and library passages on the right, a bookcase of saved folios and a desk to sort their links.", file:"folio.html", ready:true, docs:[]}
 ];
 var ALL_ROOMS=VOLS.concat(STANDALONE);
 var aliveMap={}, blobUrls={};
@@ -876,7 +877,8 @@ VOLS.forEach(function(v,i){ $("#vols").appendChild(card(v,i)); });
 
 var AID_ICONS={
   cosmos:'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse class="dim" cx="20" cy="24" rx="14" ry="6"/><ellipse cx="20" cy="20" rx="14" ry="5.5" transform="rotate(-24 20 20)"/><ellipse class="acc" cx="20" cy="20" rx="14" ry="5.5" transform="rotate(24 20 20)"/><circle cx="20" cy="20" r="3.6"/><circle class="fill-acc" cx="31.5" cy="14.2" r="2.1"/><circle class="fill-acc" cx="9.2" cy="25.2" r="1.5"/></svg>',
-  ships:'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="dim" d="M7 27 20 33 33 27 20 21Z"/><path d="M20 7 30 20 20 25 10 20Z"/><path class="acc" d="M20 7v18"/><path d="M10 20l-3 6 13 6 13-6-3-6"/><path class="acc" d="M15.5 22.8 20 25l4.5-2.2"/></svg>'
+  ships:'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="dim" d="M7 27 20 33 33 27 20 21Z"/><path d="M20 7 30 20 20 25 10 20Z"/><path class="acc" d="M20 7v18"/><path d="M10 20l-3 6 13 6 13-6-3-6"/><path class="acc" d="M15.5 22.8 20 25l4.5-2.2"/></svg>',
+  folio:'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="dim" d="M8 31h24M14 31l2-5h8l2 5"/><path d="M20 12c-3.5-2-8-2.4-12-1.6v14.2c4-.8 8.5-.4 12 1.6 3.5-2 8-2.4 12-1.6V10.4c-4-.8-8.5-.4-12 1.6Z"/><path class="acc" d="M20 12v14.2"/><path class="dim" d="M11 14.6c2.4-.3 4.8-.1 6.6.6M11 18c2.4-.3 4.8-.1 6.6.6M22.4 15.2c1.8-.7 4.2-.9 6.6-.6"/><path class="acc" d="M25 9.6v6.2l1.4-1.1 1.4 1.1V9.9"/></svg>'
 };
 function aidCard(a){
   var li=document.createElement("li"); li.className="vol aid"; li.id="card-"+a.id;

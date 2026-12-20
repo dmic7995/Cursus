@@ -4,7 +4,8 @@
     "natural": "pages/natural.html",
     "logic": "pages/logic.html",
     "cosmos": "pages/cosmos.html",
-    "ships": "pages/ships.html"
+    "ships": "pages/ships.html",
+    "folio": "pages/folio.html"
   },
   "progress": {
     "logic": {
