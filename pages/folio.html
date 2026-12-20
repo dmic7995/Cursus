@@ -733,6 +733,8 @@ button { cursor: pointer; touch-action: manipulation; }
   background: var(--lg-surface-read, color-mix(in srgb, var(--panel) 94%, transparent));
   box-shadow: var(--shadow-soft);
   overflow: visible;
+  perspective: 1600px;
+  touch-action: pan-y;
 }
 
 /* Center gutter shadow */
@@ -756,9 +758,13 @@ button { cursor: pointer; touch-action: manipulation; }
   max-height: 44rem;
   overflow-y: auto;
   scrollbar-width: thin;
+  transform-style: preserve-3d;
+  transition: transform 240ms var(--ease-drawer), box-shadow 240ms ease;
+  will-change: transform;
 }
-.page-verso { border-right: 1px solid color-mix(in srgb, var(--line) 75%, transparent); border-radius: var(--book-r) 0 0 var(--book-r); }
-.page-recto { border-radius: 0 var(--book-r) var(--book-r) 0; overflow: hidden; }
+.book-spread.is-dragging .page-leaf { transition: none; user-select: none; }
+.page-verso { border-right: 1px solid color-mix(in srgb, var(--line) 75%, transparent); border-radius: var(--book-r) 0 0 var(--book-r); transform-origin: right center; }
+.page-recto { border-radius: 0 var(--book-r) var(--book-r) 0; overflow: hidden; transform-origin: left center; }
 .page-recto-scroll {
   position: relative;
   z-index: 2;
@@ -1032,8 +1038,47 @@ button { cursor: pointer; touch-action: manipulation; }
   width: 100%;
   height: auto;
   display: block;
+  touch-action: none;
+  user-select: none;
   transition: transform 240ms var(--stage-ease-open);
 }
+.cabinet-drawer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.55rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 84%, transparent);
+  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  font-size: 0.84rem;
+  color: var(--mute);
+}
+.recto-analogia-links {
+  margin-top: 1.05rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed color-mix(in srgb, var(--line) 85%, transparent);
+}
+.recto-link-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+  margin-top: 0.4rem;
+}
+.recto-link-chip {
+  appearance: none;
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 0.25rem 0.58rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--gilt) 55%, var(--line));
+  background: color-mix(in srgb, var(--gilt-bg) 55%, var(--panel));
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 140ms ease, border-color 140ms ease;
+}
+.recto-link-chip:hover { transform: translateY(-1px); border-color: var(--rubric); }
 
 .title-epigraph {
   margin: 1rem 0;
@@ -1247,8 +1292,18 @@ button { cursor: pointer; touch-action: manipulation; }
   position: relative;
   min-height: 28rem;
 }
-
+.desk-threads-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  overflow: visible;
+}
 .desk-grid {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
   gap: 0.9rem;
@@ -1706,10 +1761,20 @@ button { cursor: pointer; touch-action: manipulation; }
     </div>
 
     <div class="desk-stage" id="deskStage">
+      <svg class="desk-threads-svg" id="deskThreadsSvg" aria-hidden="true"></svg>
       <div class="desk-grid" id="deskGrid"></div>
       <div class="rota-wrap" id="rotaWrap" hidden>
         <svg class="rota-svg" id="rotaSvg" viewBox="0 0 840 480" role="img" aria-label="Rota radial link diagram with Analogy quadrant"></svg>
       </div>
+    </div>
+
+    <div class="tray-wrap" id="deskTrayWrap" aria-label="Desk folio slip tray">
+      <div class="tray-head">
+        <span class="sc-label" style="font-size:0.86rem;color:var(--mute)">Desk tray · click to focus · drag to reorder</span>
+        <button type="button" class="glass-btn" id="btnDeskCollate" style="min-height:28px;padding:0.2rem 0.65rem;font-size:0.82rem">Collate</button>
+      </div>
+      <svg class="tray-arcs-svg" id="deskTrayArcsSvg" viewBox="0 0 900 26" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="tray-strip" id="deskTrayStrip"></div>
     </div>
   </section>
 </main>
@@ -2547,14 +2612,109 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
         this.saveShelf();
       }
 
-      // Proposed folios on top shelf
-      const p1 = this.generateFolio({ kind: "reservoir", reservoirMode: "eor", reservoirVal: "1", cap: 5, seed: 11 });
-      p1.id = "prop-1"; p1.reason = "connected through 2 shared EOR definitions";
-      const p2 = this.generateFolio({ anchorId: "L:t2q1a2-0", kind: "suggested", cap: 5, seed: 12 });
-      p2.id = "prop-2"; p2.title = "Causae & Mobility Ratio"; p2.reason = "connected through 3 shared library passages";
-      const p3 = this.generateFolio({ kind: "reservoir", reservoirMode: "lake", reservoirVal: "2", cap: 5, seed: 13 });
-      p3.id = "prop-3"; p3.reason = "connected through Lake Ch. 2 reading map";
-      this.state.proposed = [p1, p2, p3];
+      // Proposed folios on top shelf (computed from active folio & real library/analogy links)
+      this.computeProposedFolios();
+    },
+
+    computeProposedFolios() {
+      const active = this.getActiveFolio();
+      const activeSlips = (active && active.slips) || ["L:mj3q3a3-1"];
+      const activeSet = new Set(activeSlips);
+      const existingTitles = new Set((this.state.folios || []).map(f => f.title));
+      const proposed = [];
+
+      // 1. Shared library documents suggestion
+      const docScores = new Map();
+      activeSlips.forEach(fid => {
+        const e = this.entryMap.get(fid);
+        ((e && e._libDocs) || []).forEach(dIdx => {
+          docScores.set(dIdx, (docScores.get(dIdx) || 0) + 1);
+        });
+      });
+      let bestDoc = null, bestDocScore = 0;
+      docScores.forEach((sc, dIdx) => {
+        const matches = this.graph.entries.filter(e => (e._libDocs || []).includes(dIdx) && !activeSet.has(e.id));
+        if (matches.length >= 2 && sc + matches.length * 0.1 > bestDocScore) {
+          bestDocScore = sc + matches.length * 0.1;
+          bestDoc = { dIdx, sharedCount: sc, matches };
+        }
+      });
+      if (bestDoc) {
+        const docTitle = (this.analogia.libDocs && this.analogia.libDocs[bestDoc.dIdx]) || "Library document";
+        const slips = this.topoSortIds(bestDoc.matches.slice(0, 5).map(e => e.id));
+        proposed.push({
+          id: "prop-1",
+          title: `${docTitle.slice(0, 34)} · Library`,
+          kind: "study",
+          anchorId: slips[0],
+          slips,
+          epigraph: null,
+          reason: `connected through ${bestDoc.sharedCount} shared library ${bestDoc.sharedCount === 1 ? "passage" : "passages"}`
+        });
+      } else {
+        const pLib = this.generateFolio({ anchorId: "L:t2q1a2-0", kind: "suggested", cap: 5, seed: 12 });
+        pLib.id = "prop-1";
+        pLib.reason = "connected through shared library passages";
+        proposed.push(pLib);
+      }
+
+      // 2. Shared EOR / Lake reservoir suggestion
+      const eorScores = new Map();
+      activeSlips.forEach(fid => {
+        const e = this.entryMap.get(fid);
+        ((e && e._eorTerms) || []).forEach(tid => {
+          eorScores.set(tid, (eorScores.get(tid) || 0) + 1);
+        });
+      });
+      let bestEor = null, bestEorCount = 0;
+      (this.analogia.recovery || []).forEach(term => {
+        const sc = eorScores.get(term.id) || 0;
+        const candTitle = `${term.t} · Reservoir`;
+        if (!existingTitles.has(candTitle) && sc >= bestEorCount && (term.h || []).length >= 2) {
+          bestEorCount = sc;
+          bestEor = term;
+        }
+      });
+      if (bestEor) {
+        const pEor = this.generateFolio({ kind: "reservoir", reservoirMode: "eor", reservoirVal: String(bestEor.id), cap: 5, seed: 11 });
+        pEor.id = "prop-2";
+        pEor.reason = bestEorCount > 0
+          ? `connected through ${bestEorCount} shared EOR ${bestEorCount === 1 ? "term" : "terms"} (${bestEor.t})`
+          : `${bestEor.h.length} slips mapped to ${bestEor.t}`;
+        proposed.push(pEor);
+      }
+
+      // 3. Cross-treatise Hugon bridge (hugon-cf / shared-latin-term / shared-philosopher)
+      const bridgeCounts = new Map();
+      const bridgeTokens = new Map();
+      activeSlips.forEach(fid => {
+        (this.adjByEntry.get(fid) || []).forEach(x => {
+          if (["hugon-cf", "shared-latin-term", "shared-philosopher"].includes(x.link.type) && !activeSet.has(x.to)) {
+            bridgeCounts.set(x.to, (bridgeCounts.get(x.to) || 0) + (x.link.type === "hugon-cf" ? 3 : 1));
+            if (x.link.token && !bridgeTokens.has(x.to)) bridgeTokens.set(x.to, x.link.token);
+          }
+        });
+      });
+      let bestBridgeId = null, bestBridgeScore = 0;
+      bridgeCounts.forEach((sc, toId) => {
+        if (sc > bestBridgeScore) { bestBridgeScore = sc; bestBridgeId = toId; }
+      });
+      if (bestBridgeId) {
+        const pBr = this.generateFolio({ anchorId: bestBridgeId, kind: "suggested", cap: 5, seed: 13 });
+        pBr.id = "prop-3";
+        const tok = bridgeTokens.get(bestBridgeId);
+        pBr.reason = tok
+          ? `bridged via ${tok}`
+          : `connected through ${bestBridgeScore} Hugon cross-references`;
+        proposed.push(pBr);
+      } else {
+        const pLake = this.generateFolio({ kind: "reservoir", reservoirMode: "lake", reservoirVal: "2", cap: 5, seed: 13 });
+        pLake.id = "prop-3";
+        pLake.reason = "connected through Lake Ch. 2 reading map";
+        proposed.push(pLake);
+      }
+
+      this.state.proposed = proposed;
     },
 
     saveShelf() {
@@ -2565,6 +2725,7 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
           folios: this.state.folios
         }));
       } catch (e) {}
+      if (this.graph && this.analogia) this.computeProposedFolios();
     },
 
     getActiveFolio() {
@@ -3278,6 +3439,9 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
   const Lectio = {
     _renderSeq: 0,
     _trayDragIdx: null,
+    _drawerPulls: new Map(),
+    _pulledTract: null,
+    _dragBound: false,
 
     // Restored 4x-zoom-crisp isometric wooden card-catalogue cabinet (two banks L | C, brass plate, plinth, turned feet, cornice, drawers, silk ribbon OVER raised slips)
     buildCabinetSVG(folio) {
@@ -3346,25 +3510,30 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
           const z1 = z0 + step - 2.6;
           const isCur = tr.id === curTract;
           const isAct = activeTracts.has(tr.id);
-          const pull = isCur ? -26 : (isAct ? -14 : 0);
+          const defaultPull = isCur ? -26 : (isAct ? -14 : 0);
+          const pull = this._drawerPulls.has(tr.id) ? this._drawerPulls.get(tr.id) : defaultPull;
 
           // Drawer box (if pulled out, draw side wall + raised parchment slips inside!)
-          if (pull < 0) {
+          if (pull < -1) {
             out.push(poly([[x1, pull, z0],[x1, 0, z0],[x1, 0, z1],[x1, pull, z1]], "color-mix(in srgb, var(--ink) 25%, var(--gilt))"));
             // Raised parchment slips inside open drawer
-            for (let s = 0; s < 3; s++) {
+            const slipCount = Math.min(3, Math.max(1, Math.round(Math.abs(pull) / 8)));
+            for (let s = 0; s < slipCount; s++) {
               const sy = pull + 4 + s * 4.5;
-              out.push(poly([[x0+4, sy, z0+3],[x1-4, sy, z0+3],[x1-4, sy, z1+5],[x0+4, sy, z1+5]], "var(--panel)", "var(--line)", 0.65));
+              if (sy < -1) {
+                out.push(poly([[x0+4, sy, z0+3],[x1-4, sy, z0+3],[x1-4, sy, z1+5],[x0+4, sy, z1+5]], "var(--panel)", "var(--line)", 0.65));
+              }
             }
             // Waypoint OVER the raised slips (never across bare cabinet face!)
             ribbonWaypoints.push(iso((x0 + x1) / 2, pull + 6, z1 + 5.5));
           }
 
           // Drawer front panel
-          const frontFill = isCur
+          const isPulled = tr.id === this._pulledTract;
+          const frontFill = (isCur || isPulled)
             ? "color-mix(in srgb, var(--rubric-bg) 82%, var(--panel))"
             : (isAct ? "color-mix(in srgb, var(--gilt-bg) 78%, var(--panel))" : "color-mix(in srgb, var(--panel) 88%, var(--tint))");
-          out.push(`<g data-cabinet-tract="${App.esc(tr.id)}" style="cursor:pointer">`);
+          out.push(`<g data-cabinet-tract="${App.esc(tr.id)}" style="cursor:grab">`);
           out.push(poly([[x0, pull, z0],[x1, pull, z0],[x1, pull, z1],[x0, pull, z1]], frontFill, "var(--ink)", 0.75));
 
           // Brass label holder frame
@@ -3401,6 +3570,204 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       return `<svg class="cabinet-svg" viewBox="55 -140 240 265" role="img" aria-label="Isometric two-bank card catalogue cabinet with Logica and Cosmologia drawers">${out.join("")}</svg>`;
     },
 
+    bindCabinetDrawers(verso, folio) {
+      const App = window.FoliaApp;
+      const plate = verso.querySelector(".cabinet-plate");
+      if (!plate) return;
+
+      const updateBar = (tid) => {
+        const bar = verso.querySelector("#cabinetDrawerBar");
+        if (!bar) return;
+        if (!tid) {
+          bar.innerHTML = `<span>Drag a drawer out to inspect, or tap to gather</span>`;
+          return;
+        }
+        const tr = App.tractMap.get(tid);
+        const count = App.graph.entries.filter(e => e.tract === tid).length;
+        bar.innerHTML = `<span><strong>${App.esc(tr ? tr.label : tid)}</strong> · ${count} slips</span>
+          <button type="button" class="glass-btn" style="min-height:26px;padding:0.15rem 0.55rem;font-size:0.78rem" data-gather-tract="${App.esc(tid)}">Gather tract →</button>`;
+        const gBtn = bar.querySelector("[data-gather-tract]");
+        if (gBtn) {
+          gBtn.addEventListener("click", () => this.gatherTract(folio, tid));
+        }
+      };
+
+      const redrawSvg = () => {
+        const oldSvg = plate.querySelector(".cabinet-svg");
+        if (!oldSvg) return;
+        const tmp = document.createElement("div");
+        tmp.innerHTML = this.buildCabinetSVG(folio);
+        const nextSvg = tmp.firstElementChild;
+        if (nextSvg) {
+          oldSvg.replaceWith(nextSvg);
+          attachHandlers();
+        }
+      };
+
+      const animatePull = (tid, targetPull) => {
+        const startPull = this._drawerPulls.has(tid) ? this._drawerPulls.get(tid) : 0;
+        const t0 = performance.now();
+        const dur = 220;
+        const step = (now) => {
+          const p = Math.min(1, (now - t0) / dur);
+          const eased = 1 - Math.pow(1 - p, 3);
+          this._drawerPulls.set(tid, startPull + (targetPull - startPull) * eased);
+          redrawSvg();
+          if (p < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      };
+
+      const attachHandlers = () => {
+        plate.querySelectorAll("[data-cabinet-tract]").forEach(g => {
+          g.addEventListener("pointerdown", ev => {
+            if (ev.button !== 0 && ev.pointerType === "mouse") return;
+            const tid = g.dataset.cabinetTract;
+            const startX = ev.clientX, startY = ev.clientY;
+            const initPull = this._drawerPulls.has(tid) ? this._drawerPulls.get(tid) : 0;
+            let moved = false;
+            g.style.cursor = "grabbing";
+            try { g.setPointerCapture(ev.pointerId); } catch (e) {}
+
+            const onMove = (me) => {
+              const dx = me.clientX - startX;
+              const dy = me.clientY - startY;
+              if (Math.hypot(dx, dy) > 4) moved = true;
+              if (!moved) return;
+              // Isometric pull axis: outward is (-0.866, +0.5)
+              const deltaPull = (dx * 0.866 - dy * 0.5) * 0.45;
+              const nextPull = Math.max(-34, Math.min(0, initPull + deltaPull));
+              this._drawerPulls.set(tid, nextPull);
+              this._pulledTract = nextPull < -6 ? tid : null;
+              redrawSvg();
+              updateBar(this._pulledTract);
+            };
+
+            const onUp = () => {
+              g.removeEventListener("pointermove", onMove);
+              g.removeEventListener("pointerup", onUp);
+              g.removeEventListener("pointercancel", onUp);
+              g.style.cursor = "grab";
+              if (!moved) {
+                const cur = this._drawerPulls.get(tid) || 0;
+                if (this._pulledTract === tid && cur < -12) {
+                  this.gatherTract(folio, tid);
+                } else {
+                  this._pulledTract = tid;
+                  animatePull(tid, -28);
+                  updateBar(tid);
+                }
+              }
+            };
+
+            g.addEventListener("pointermove", onMove);
+            g.addEventListener("pointerup", onUp);
+            g.addEventListener("pointercancel", onUp);
+          });
+        });
+      };
+
+      attachHandlers();
+      updateBar(this._pulledTract);
+    },
+
+    gatherTract(folio, tid) {
+      const App = window.FoliaApp;
+      const first = App.graph.entries.find(e => e.tract === tid);
+      if (!first) return;
+      const built = App.generateFolio({ anchorId: first.id, kind: "study", cap: 5, seed: Date.now() % 997 });
+      folio.title = built.title;
+      folio.slips = built.slips;
+      folio.anchorId = built.anchorId;
+      folio.epigraph = null;
+      App.state.openIndex = 1;
+      App.saveShelf();
+      App.renderAll();
+    },
+
+    bindSpreadDrag() {
+      if (this._dragBound) return;
+      const spread = document.getElementById("bookSpread");
+      if (!spread) return;
+      this._dragBound = true;
+
+      let state = null;
+      spread.addEventListener("pointerdown", ev => {
+        if (window.FoliaApp.state.readMode) return;
+        if (ev.button !== 0 && ev.pointerType === "mouse") return;
+        if (ev.target.closest("button, a, input, select, [data-cabinet-tract], [data-lens], .thumb-tab")) return;
+        state = {
+          id: ev.pointerId,
+          startX: ev.clientX,
+          startY: ev.clientY,
+          startT: performance.now(),
+          dragging: false,
+          dx: 0
+        };
+      });
+
+      spread.addEventListener("pointermove", ev => {
+        if (!state || ev.pointerId !== state.id) return;
+        const dx = ev.clientX - state.startX;
+        const dy = ev.clientY - state.startY;
+        const App = window.FoliaApp;
+        const f = App.getActiveFolio();
+        if (!f) return;
+
+        if (!state.dragging) {
+          if (Math.abs(dx) < 12) return;
+          if (Math.abs(dx) <= Math.abs(dy) * 1.3) { state = null; return; }
+          state.dragging = true;
+          spread.classList.add("is-dragging");
+          try { spread.setPointerCapture(ev.pointerId); } catch (e) {}
+        }
+
+        state.dx = dx;
+        const verso = document.getElementById("pageVerso");
+        const recto = document.getElementById("pageRecto");
+        const maxDrag = Math.max(180, spread.clientWidth * 0.42);
+        const ratio = Math.max(-1, Math.min(1, dx / maxDrag));
+        const canNext = App.state.openIndex < f.slips.length;
+        const canPrev = App.state.openIndex > 0;
+
+        if (dx < 0 && canNext && recto) {
+          const deg = Math.max(-24, ratio * 24);
+          recto.style.transform = `rotateY(${deg.toFixed(2)}deg) translateX(${(ratio * 10).toFixed(1)}px)`;
+          if (verso) verso.style.transform = "";
+        } else if (dx > 0 && canPrev && verso) {
+          const deg = Math.min(24, ratio * 24);
+          verso.style.transform = `rotateY(${deg.toFixed(2)}deg) translateX(${(ratio * 10).toFixed(1)}px)`;
+          if (recto) recto.style.transform = "";
+        }
+      });
+
+      const finish = ev => {
+        if (!state || ev.pointerId !== state.id) return;
+        const wasDragging = state.dragging;
+        const dx = state.dx;
+        const dt = Math.max(1, performance.now() - state.startT);
+        const vx = dx / dt;
+        state = null;
+
+        spread.classList.remove("is-dragging");
+        const verso = document.getElementById("pageVerso");
+        const recto = document.getElementById("pageRecto");
+        if (verso) verso.style.transform = "";
+        if (recto) recto.style.transform = "";
+
+        if (!wasDragging) return;
+        const thresh = Math.min(85, spread.clientWidth * 0.14);
+        if (dx < -thresh || vx < -0.42) {
+          this.step(1);
+        } else if (dx > thresh || vx > 0.42) {
+          this.step(-1);
+        }
+      };
+
+      spread.addEventListener("pointerup", finish);
+      spread.addEventListener("pointercancel", finish);
+    },
+
     async render() {
       const App = window.FoliaApp;
       const folio = App.getActiveFolio();
@@ -3434,6 +3801,7 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
         await this.renderSpread(folio, seq);
       }
 
+      this.bindSpreadDrag();
       this.renderThumbIndex(folio, thumbEl);
       this.renderTray(folio);
     },
@@ -3460,9 +3828,12 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
 
         verso.innerHTML = `
           <div class="leaf-running"><span>Fig. 1 · Capsa schedarum</span><span class="leaf-folio-num">0v</span></div>
-          <div class="cabinet-plate">${this.buildCabinetSVG(folio)}</div>
+          <div class="cabinet-plate">
+            ${this.buildCabinetSVG(folio)}
+            <div class="cabinet-drawer-bar" id="cabinetDrawerBar"><span>Drag a drawer out to inspect, or tap to gather</span></div>
+          </div>
           <div class="leaf-foot">
-            <span>Tap a drawer to gather from that tract</span>
+            <span>Drag or tap a drawer to inspect</span>
             <span class="catchword">Incipit →</span>
           </div>`;
 
@@ -3472,7 +3843,7 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
             <h2 class="slip-title" style="font-size:clamp(1.45rem,2.3vw,1.9rem);margin-top:0.4rem">${esc(folio.title)}</h2>
             <p class="scene-sub" style="margin-bottom:0.9rem">Slips gathered from Hugon’s <em>Logica</em> and <em>Cosmologia</em>, in the order of their premisses — facing their petroleum analogies.</p>
             ${epHtml}
-            <p style="font-size:0.95rem;color:var(--mute)">${folio.slips.length} slips bound in this folio. Turn the leaf to open the first parallel spread (1v Hugon · 2r Analogia).</p>
+            <p style="font-size:0.95rem;color:var(--mute)">${folio.slips.length} slips bound in this folio. Turn the leaf (or drag the page) to open the first parallel spread (1v Hugon · 2r Analogia).</p>
             <div style="margin-top:0.8rem">
               <button type="button" class="primary-btn" id="btnOpenFirstSlip">Turn to slip 1 (1v–2r) →</button>
             </div>
@@ -3481,18 +3852,7 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
 
         const firstBtn = document.getElementById("btnOpenFirstSlip");
         if (firstBtn) firstBtn.addEventListener("click", () => { App.state.openIndex = 1; this.render(); });
-        verso.querySelectorAll("[data-cabinet-tract]").forEach(g => {
-          g.addEventListener("click", () => {
-            const tid = g.dataset.cabinetTract;
-            const first = App.graph.entries.find(e => e.tract === tid);
-            if (!first) return;
-            const built = App.generateFolio({ anchorId: first.id, kind: "study", cap: 5, seed: Date.now() % 997 });
-            folio.title = built.title; folio.slips = built.slips; folio.anchorId = built.anchorId; folio.epigraph = null;
-            App.state.openIndex = 1;
-            App.saveShelf();
-            App.renderAll();
-          });
-        });
+        this.bindCabinetDrawers(verso, folio);
         return;
       }
 
@@ -3563,6 +3923,29 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
           `).join("")}
         </div>` : "";
 
+      const libLinks = (App.adjByEntry.get(fid) || [])
+        .filter(x => ["same-lib-doc", "same-eor-term", "same-lake-item"].includes(x.link.type));
+      const seenLibTo = new Set();
+      const uniqueLibLinks = [];
+      for (const x of libLinks) {
+        if (seenLibTo.has(x.to)) continue;
+        seenLibTo.add(x.to);
+        uniqueLibLinks.push(x);
+        if (uniqueLibLinks.length >= 6) break;
+      }
+      const analogiaLinksHtml = uniqueLibLinks.length ? `
+        <div class="recto-analogia-links">
+          <div class="sc-label" style="font-size:0.84rem;color:var(--mute)">Connected slips via shared analogy</div>
+          <div class="recto-link-chips">
+            ${uniqueLibLinks.map(x => {
+              const te = App.entryMap.get(x.to);
+              const label = te ? te.title : x.to;
+              const tok = x.link.token ? ` · ${x.link.token}` : "";
+              return `<button type="button" class="recto-link-chip" data-jump-slip="${esc(x.to)}" title="${esc(label + tok)}">${esc(label.slice(0, 26))}${tok ? ` <span style="color:var(--mute)">(${esc(x.link.token.slice(0, 18))})</span>` : ""}</button>`;
+            }).join("")}
+          </div>
+        </div>` : "";
+
       const lensSwitchHtml = isL ? `
         <div class="lens-switch" role="group" aria-label="Analogy lens">
           <span>Lens:</span>
@@ -3595,6 +3978,7 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
             ${!isL && detail.lim ? `
               <p class="limit-note"><span class="limit-cross" aria-hidden="true">✠</span><strong>Where it fails:</strong> ${esc(detail.lim)}</p>` : ""}
             ${libHtml}
+            ${analogiaLinksHtml}
           </div>
           <div class="leaf-foot">
             ${lensSwitchHtml}
@@ -3611,6 +3995,22 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
           if (rs.scrollHeight > rs.clientHeight + 8) rs.classList.add("is-overflowing");
           else rs.classList.remove("is-overflowing");
         }
+      });
+
+      // Bind connected analogy slip chips
+      recto.querySelectorAll("[data-jump-slip]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const targetId = btn.dataset.jumpSlip;
+          let idx = folio.slips.indexOf(targetId);
+          if (idx < 0) {
+            folio.slips.push(targetId);
+            idx = folio.slips.length - 1;
+            App.saveShelf();
+            App.showToast("Bound connected slip to folio");
+          }
+          App.state.openIndex = idx + 1;
+          App.renderAll();
+        });
       });
 
       // Bind Logica Lens switcher (200ms crossfade, session remembered)
@@ -3678,15 +4078,50 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
     },
 
     renderTray(folio) {
+      this.renderTrayFor(folio, "trayStrip", "trayArcsSvg", null);
+
+      // Collate button (topological sort + drawn rubric check fading after 1.2s)
+      const colBtn = document.getElementById("btnCollateTray");
+      if (colBtn && !colBtn._bound) {
+        colBtn._bound = true;
+        colBtn.addEventListener("click", () => {
+          const f = window.FoliaApp.getActiveFolio();
+          f.slips = window.FoliaApp.topoSortIds(f.slips);
+          window.FoliaApp.saveShelf();
+          window.FoliaApp.renderAll();
+          const chk = document.getElementById("collateCheck");
+          if (chk) {
+            chk.innerHTML = window.FoliaApp.SVG_ICONS.check;
+            chk.style.opacity = "1";
+            setTimeout(() => { chk.style.opacity = "0"; }, 1200);
+          }
+        });
+      }
+
+      // Plain Read toggle
+      const readBtn = document.getElementById("btnReadToggle");
+      if (readBtn && !readBtn._bound) {
+        readBtn._bound = true;
+        readBtn.addEventListener("click", () => {
+          window.FoliaApp.state.readMode = !window.FoliaApp.state.readMode;
+          readBtn.textContent = window.FoliaApp.state.readMode ? "Book view" : "Plain read";
+          this.render();
+        });
+      }
+    },
+
+    renderTrayFor(folio, stripId, arcsId, onSelectSlip) {
       const App = window.FoliaApp;
       const esc = App.esc;
-      const strip = document.getElementById("trayStrip");
-      const arcsSvg = document.getElementById("trayArcsSvg");
+      const strip = document.getElementById(stripId);
+      const arcsSvg = document.getElementById(arcsId);
       if (!strip) return;
 
       strip.innerHTML = folio.slips.map((fid, idx) => {
         const e = App.entryMap.get(fid);
-        const isAct = App.state.openIndex === idx + 1;
+        const isAct = onSelectSlip
+          ? App.state.selectedCardId === fid
+          : App.state.openIndex === idx + 1;
         return `<button type="button" class="tray-slip ${isAct ? "is-active" : ""}" draggable="true" data-tray-idx="${idx}" data-fid="${esc(fid)}">
           <div class="tray-slip-meta">
             <span>fol. ${idx + 1}v–${idx + 2}r</span>
@@ -3710,7 +4145,9 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
             }
           });
         });
-        const actIdx = Math.max(0, App.state.openIndex - 1);
+        const actIdx = onSelectSlip
+          ? Math.max(0, folio.slips.indexOf(App.state.selectedCardId))
+          : Math.max(0, App.state.openIndex - 1);
         const ax = actIdx * stepX + 60;
         arcs.push(`<line x1="${ax}" y1="0" x2="${ax}" y2="26" stroke="var(--rubric)" stroke-width="2"/>`);
         arcsSvg.innerHTML = arcs.join("");
@@ -3720,8 +4157,12 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       strip.querySelectorAll(".tray-slip").forEach(btn => {
         const idx = Number(btn.dataset.trayIdx);
         btn.addEventListener("click", () => {
-          App.state.openIndex = idx + 1;
-          this.render();
+          if (onSelectSlip) {
+            onSelectSlip(btn.dataset.fid, idx);
+          } else {
+            App.state.openIndex = idx + 1;
+            this.render();
+          }
         });
         btn.addEventListener("dragstart", () => { this._trayDragIdx = idx; });
         btn.addEventListener("dragover", e => e.preventDefault());
@@ -3732,7 +4173,6 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
           if (from == null || from === to) return;
           const movedId = folio.slips[from];
           const movedE = App.entryMap.get(movedId);
-          // Check if dropping before one of its prerequisites
           const prereqViolation = (movedE && movedE.deps || []).some(dep => {
             const depIdx = folio.slips.indexOf(dep);
             return depIdx >= 0 && to <= depIdx;
@@ -3747,38 +4187,9 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
           folio.slips.splice(to, 0, item);
           App.state.openIndex = to + 1;
           App.saveShelf();
-          this.render();
+          App.renderAll();
         });
       });
-
-      // Collate button (topological sort + drawn rubric check fading after 1.2s)
-      const colBtn = document.getElementById("btnCollateTray");
-      if (colBtn && !colBtn._bound) {
-        colBtn._bound = true;
-        colBtn.addEventListener("click", () => {
-          const f = App.getActiveFolio();
-          f.slips = App.topoSortIds(f.slips);
-          App.saveShelf();
-          this.render();
-          const chk = document.getElementById("collateCheck");
-          if (chk) {
-            chk.innerHTML = App.SVG_ICONS.check;
-            chk.style.opacity = "1";
-            setTimeout(() => { chk.style.opacity = "0"; }, 1200);
-          }
-        });
-      }
-
-      // Plain Read toggle
-      const readBtn = document.getElementById("btnReadToggle");
-      if (readBtn && !readBtn._bound) {
-        readBtn._bound = true;
-        readBtn.addEventListener("click", () => {
-          App.state.readMode = !App.state.readMode;
-          readBtn.textContent = App.state.readMode ? "Book view" : "Plain read";
-          this.render();
-        });
-      }
     },
 
     step(delta) {
@@ -3905,10 +4316,72 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
           });
         });
       } else {
+        const tSvg = document.getElementById("deskThreadsSvg");
+        if (tSvg) tSvg.innerHTML = "";
         this.renderRota(folio, anchor);
       }
 
+      if (!isRota) {
+        requestAnimationFrame(() => this.renderThreads(folio, selId));
+      }
+
+      if (window.FoliaLectio) {
+        window.FoliaLectio.renderTrayFor(folio, "deskTrayStrip", "deskTrayArcsSvg", (fid) => {
+          App.state.selectedCardId = (App.state.selectedCardId === fid) ? null : fid;
+          this.render();
+        });
+      }
+
       this.bindPalette();
+    },
+
+    renderThreads(folio, selId) {
+      const App = window.FoliaApp;
+      const stage = document.getElementById("deskStage");
+      const svg = document.getElementById("deskThreadsSvg");
+      if (!stage || !svg) return;
+      if (!selId || App.state.deskLayout === "rota") {
+        svg.innerHTML = "";
+        return;
+      }
+      const sRect = stage.getBoundingClientRect();
+      const selEl = stage.querySelector(`.desk-card[data-desk-id="${CSS.escape(selId)}"]`);
+      if (!selEl) { svg.innerHTML = ""; return; }
+      const r0 = selEl.getBoundingClientRect();
+      const x0 = r0.left - sRect.left + r0.width / 2;
+      const y0 = r0.top - sRect.top + r0.height / 2;
+
+      const linkByTo = new Map();
+      (App.adjByEntry.get(selId) || []).forEach(x => {
+        if (App.state.activeLayers[x.link.type] && !linkByTo.has(x.to)) {
+          linkByTo.set(x.to, x.link);
+        }
+      });
+
+      const colorFor = (type) => {
+        if (["same-lib-doc", "same-eor-term", "same-lake-item"].includes(type)) return "var(--gilt)";
+        if (["hugon-cf", "shared-latin-term"].includes(type)) return "var(--rubric)";
+        if (type === "prereq") return "var(--water)";
+        return "var(--mute)";
+      };
+
+      const paths = [];
+      stage.querySelectorAll(".desk-card.is-related").forEach(card => {
+        const toId = card.dataset.deskId;
+        const lk = linkByTo.get(toId);
+        if (!lk) return;
+        const r1 = card.getBoundingClientRect();
+        const x1 = r1.left - sRect.left + r1.width / 2;
+        const y1 = r1.top - sRect.top + r1.height / 2;
+        const mx = (x0 + x1) / 2;
+        const my = (y0 + y1) / 2 - 26;
+        const col = colorFor(lk.type);
+        const label = lk.token || lk.type;
+        paths.push(`<path d="M ${x0.toFixed(1)} ${y0.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none" stroke="${col}" stroke-width="2" stroke-dasharray="${lk.type === "prereq" ? "5 3" : "none"}" opacity="0.72"><title>${App.esc(label)}</title></path>`);
+        paths.push(`<circle cx="${((x0 + 2 * mx + x1) / 4).toFixed(1)}" cy="${((y0 + 2 * my + y1) / 4).toFixed(1)}" r="3.5" fill="${col}" stroke="var(--panel)" stroke-width="1"><title>${App.esc(label)}</title></circle>`);
+      });
+      svg.setAttribute("viewBox", `0 0 ${Math.max(1, sRect.width).toFixed(0)} ${Math.max(1, sRect.height).toFixed(0)}`);
+      svg.innerHTML = paths.join("");
     },
 
     renderRota(folio, centerId) {
@@ -3983,6 +4456,25 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       const rotaBtn = document.getElementById("btnDeskRota");
       const clearSel = document.getElementById("btnDeskClearSel");
       const sugBtn = document.getElementById("btnDeskSuggest");
+      const deskColBtn = document.getElementById("btnDeskCollate");
+      if (deskColBtn && !deskColBtn._bound) {
+        deskColBtn._bound = true;
+        deskColBtn.addEventListener("click", () => {
+          const f = App.getActiveFolio();
+          f.slips = App.topoSortIds(f.slips);
+          App.saveShelf();
+          App.renderAll();
+          App.showToast("Collated desk tray in Hugon’s order");
+        });
+      }
+      if (!this._resizeBound) {
+        this._resizeBound = true;
+        window.addEventListener("resize", () => {
+          if (App.state.selectedCardId && App.state.deskLayout !== "rota") {
+            requestAnimationFrame(() => this.renderThreads(App.getActiveFolio(), App.state.selectedCardId));
+          }
+        });
+      }
       if (gridBtn && !gridBtn._bound) {
         gridBtn._bound = true;
         gridBtn.addEventListener("click", () => { App.state.deskLayout = "grid"; this.render(); });
