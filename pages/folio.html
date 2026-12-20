@@ -763,6 +763,28 @@ button { cursor: pointer; touch-action: manipulation; }
   will-change: transform;
 }
 .book-spread.is-dragging .page-leaf { transition: none; user-select: none; }
+.page-turn-overlay {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  z-index: 8;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  border-radius: var(--book-r);
+  background: var(--lg-surface-read, var(--panel));
+  box-shadow: var(--shadow-lift);
+  overflow: hidden;
+  padding: clamp(1.35rem, 2.6vw, 2.2rem) clamp(1.25rem, 2.8vw, 2.4rem);
+  transition: transform 360ms cubic-bezier(0.22, 0.61, 0.36, 1), opacity 360ms ease;
+}
+.page-turn-overlay.is-next { right: 0; transform-origin: left center; border-radius: 0 var(--book-r) var(--book-r) 0; }
+.page-turn-overlay.is-prev { left: 0; transform-origin: right center; border-radius: var(--book-r) 0 0 var(--book-r); }
+@media (max-width: 819px) {
+  .page-turn-overlay { width: 100%; height: 50%; bottom: auto; }
+  .page-turn-overlay.is-next { top: 50%; right: auto; left: 0; }
+  .page-turn-overlay.is-prev { top: 0; left: 0; }
+}
 .page-verso { border-right: 1px solid color-mix(in srgb, var(--line) 75%, transparent); border-radius: var(--book-r) 0 0 var(--book-r); transform-origin: right center; }
 .page-recto { border-radius: 0 var(--book-r) var(--book-r) 0; overflow: hidden; transform-origin: left center; }
 .page-recto-scroll {
@@ -1308,6 +1330,29 @@ button { cursor: pointer; touch-action: manipulation; }
   grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
   gap: 0.9rem;
 }
+.desk-grid.is-split {
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem 2.2rem;
+  align-items: start;
+}
+.desk-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.desk-col-head {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--mute);
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--line);
+}
+.desk-palette .glass-btn.is-active {
+  border-color: var(--rubric);
+  background: var(--rubric-bg);
+  color: var(--rubric);
+}
 @media (max-width: 819px) {
   .desk-grid {
     display: flex;
@@ -1754,6 +1799,7 @@ button { cursor: pointer; touch-action: manipulation; }
 
     <div class="desk-palette" role="toolbar" aria-label="Desk tools">
       <button type="button" class="glass-btn" id="btnDeskGrid">Card desk</button>
+      <button type="button" class="glass-btn" id="btnDeskSplit">Split (L | C)</button>
       <button type="button" class="glass-btn" id="btnDeskRota">Rota wheel</button>
       <button type="button" class="glass-btn" id="btnDeskSuggest">Suggest from desk</button>
       <button type="button" class="glass-btn" id="btnDeskClearSel">Clear focus</button>
@@ -3042,6 +3088,18 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
         if (e.key === "b" || e.key === "B") { this.goToScene("bibliotheca", true); return; }
         if (e.key === "l" || e.key === "L") { this.goToScene("lectio", true); return; }
         if (e.key === "d" || e.key === "D") { this.goToScene("compositio", true); return; }
+        if (e.key === "ArrowLeft") {
+          if (document.querySelector(".glass-sheet.is-open")) return;
+          e.preventDefault();
+          if (window.FoliaLectio) window.FoliaLectio.step(-1);
+          return;
+        }
+        if (e.key === "ArrowRight") {
+          if (document.querySelector(".glass-sheet.is-open")) return;
+          e.preventDefault();
+          if (window.FoliaLectio) window.FoliaLectio.step(1);
+          return;
+        }
         if (e.key === "?") { this.openSheet("helpSheet"); return; }
       });
 
@@ -3443,7 +3501,8 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
     _pulledTract: null,
     _dragBound: false,
 
-    // Restored 4x-zoom-crisp isometric wooden card-catalogue cabinet (two banks L | C, brass plate, plinth, turned feet, cornice, drawers, silk ribbon OVER raised slips)
+    // Isometric two-bank card-catalogue cabinet (front y=D facing bottom-left, right side x=W, top z=H)
+    // Drawers slide along +y via pure SVG transform="translate(tx, ty)" with zero full-SVG redraws
     buildCabinetSVG(folio) {
       const App = window.FoliaApp;
       const tracts = App.graph.tracts || [];
@@ -3455,52 +3514,57 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       const curSlip = folio.slips[Math.max(0, App.state.openIndex - 1)];
       const curTract = curSlip && App.entryMap.get(curSlip) ? App.entryMap.get(curSlip).tract : "";
 
-      // Isometric projection helpers
-      const ox = 158, oy = 38;
+      const ox = 175, oy = 18;
       const iso = (x, y, z) => [ox + (x - y) * 0.866, oy + (x + y) * 0.5 - z];
       const pt = (x, y, z) => { const p = iso(x, y, z); return `${p[0].toFixed(1)},${p[1].toFixed(1)}`; };
       const poly = (pts, fill, stroke = "var(--ink)", sw = 0.85, op = 1) =>
         `<polygon points="${pts.map(p => pt(p[0], p[1], p[2])).join(" ")}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" opacity="${op}"/>`;
 
       const out = [];
-      const W = 128, D = 74, H = 148;
+      const W = 128, D = 72, H = 148;
 
-      // Ground contact shadow
-      out.push(poly([[0,0,-14],[W+8,0,-14],[W+8,D+8,-14],[0,D+8,-14]], "color-mix(in srgb, var(--ink) 12%, transparent)", "none", 0));
+      // Clip path keeping drawer interiors hidden behind the y=D front plane until pulled forward
+      out.push(`<defs><clipPath id="cabFrontClip"><polygon points="${[
+        pt(-20, D, -30), pt(W + 10, D, -30), pt(W + 10, D + 60, -30),
+        pt(W + 10, D + 60, H + 30), pt(-20, D + 60, H + 30), pt(-20, D, H + 30)
+      ].join(" ")}"/></clipPath></defs>`);
 
-      // Turned wooden feet (4 corners)
-      [[10,10],[W-16,10],[10,D-16],[W-16,D-16]].forEach(([fx, fy]) => {
-        out.push(poly([[fx,fy,-12],[fx+10,fy,-12],[fx+10,fy,0],[fx,fy,0]], "color-mix(in srgb, var(--ink) 30%, var(--gilt))"));
-        out.push(poly([[fx+10,fy,-12],[fx+10,fy+10,-12],[fx+10,fy+10,0],[fx+10,fy,0]], "color-mix(in srgb, var(--ink) 42%, var(--gilt))"));
+      // Ground contact shadow directly under cabinet
+      out.push(poly([[-4,-4,-10],[W+5,-4,-10],[W+5,D+5,-10],[-4,D+5,-10]], "color-mix(in srgb, var(--ink) 12%, transparent)", "none", 0));
+
+      // Turned wooden feet (3 visible corners: back-left, front-bottom, back-right)
+      [[2,D-10],[W-12,D-10],[W-12,2]].forEach(([fx, fy]) => {
+        out.push(poly([[fx,fy+10,-10],[fx+10,fy+10,-10],[fx+10,fy+10,0],[fx,fy+10,0]], "color-mix(in srgb, var(--ink) 30%, var(--gilt))"));
+        out.push(poly([[fx+10,fy,-10],[fx+10,fy+10,-10],[fx+10,fy+10,0],[fx+10,fy,0]], "color-mix(in srgb, var(--ink) 42%, var(--gilt))"));
       });
 
-      // Plinth base
-      out.push(poly([[-4,0,0],[W+4,0,0],[W+4,0,12],[-4,0,12]], "color-mix(in srgb, var(--tint) 70%, var(--gilt))"));
-      out.push(poly([[W+4,0,0],[W+4,D+4,0],[W+4,D+4,12],[W+4,0,12]], "color-mix(in srgb, var(--ink) 28%, var(--gilt))"));
-      out.push(poly([[-4,0,12],[W+4,0,12],[W+4,D+4,12],[-4,D+4,12]], "color-mix(in srgb, var(--panel) 80%, var(--gilt))"));
+      // Plinth base (symmetric around [0..W, 0..D])
+      out.push(poly([[-3,D+3,0],[W+3,D+3,0],[W+3,D+3,12],[-3,D+3,12]], "color-mix(in srgb, var(--tint) 70%, var(--gilt))"));
+      out.push(poly([[W+3,-3,0],[W+3,D+3,0],[W+3,D+3,12],[W+3,-3,12]], "color-mix(in srgb, var(--ink) 28%, var(--gilt))"));
+      out.push(poly([[-3,-3,12],[W+3,-3,12],[W+3,D+3,12],[-3,D+3,12]], "color-mix(in srgb, var(--panel) 80%, var(--gilt))"));
 
-      // Main cabinet carcase (front, right side, top)
-      out.push(poly([[0,0,12],[W,0,12],[W,0,H],[0,0,H]], "color-mix(in srgb, var(--tint) 82%, var(--gilt))"));
+      // Main cabinet carcase: Front (y=D), Right side (x=W), Top (z=H)
+      out.push(poly([[0,D,12],[W,D,12],[W,D,H],[0,D,H]], "color-mix(in srgb, var(--tint) 82%, var(--gilt))"));
       out.push(poly([[W,0,12],[W,D,12],[W,D,H],[W,0,H]], "color-mix(in srgb, var(--ink) 22%, var(--gilt))"));
       out.push(poly([[0,0,H],[W,0,H],[W,D,H],[0,D,H]], "color-mix(in srgb, var(--panel) 88%, var(--gilt))"));
 
       // Center stile divider between Logica (left bank) & Cosmologia (right bank)
-      out.push(poly([[W/2-3,0,14],[W/2+3,0,14],[W/2+3,0,H-2],[W/2-3,0,H-2]], "color-mix(in srgb, var(--ink) 20%, var(--gilt))"));
+      out.push(poly([[W/2-3,D,14],[W/2+3,D,14],[W/2+3,D,H-2],[W/2-3,D,H-2]], "color-mix(in srgb, var(--ink) 20%, var(--gilt))"));
 
       // Cornice crown molding
-      out.push(poly([[-5,-4,H],[W+5,-4,H],[W+5,-4,H+11],[-5,-4,H+11]], "color-mix(in srgb, var(--tint) 65%, var(--gilt))"));
-      out.push(poly([[W+5,-4,H],[W+5,D+4,H],[W+5,D+4,H+11],[W+5,-4,H+11]], "color-mix(in srgb, var(--ink) 32%, var(--gilt))"));
-      out.push(poly([[-5,-4,H+11],[W+5,-4,H+11],[W+5,D+4,H+11],[-5,D+4,H+11]], "color-mix(in srgb, var(--panel) 92%, var(--gilt))"));
+      out.push(poly([[-4,D+4,H],[W+4,D+4,H],[W+4,D+4,H+11],[-4,D+4,H+11]], "color-mix(in srgb, var(--tint) 65%, var(--gilt))"));
+      out.push(poly([[W+4,-4,H],[W+4,D+4,H],[W+4,D+4,H+11],[W+4,-4,H+11]], "color-mix(in srgb, var(--ink) 32%, var(--gilt))"));
+      out.push(poly([[-4,-4,H+11],[W+4,-4,H+11],[W+4,D+4,H+11],[-4,D+4,H+11]], "color-mix(in srgb, var(--panel) 92%, var(--gilt))"));
 
-      // Brass "L | C" crest plate on cornice front
-      out.push(poly([[W/2-18,-4.5,H+2],[W/2+18,-4.5,H+2],[W/2+18,-4.5,H+9.5],[W/2-18,-4.5,H+9.5]], "var(--gilt-bg)", "var(--gilt)", 0.9));
-      const plateMid = iso(W/2, -5, H+5.5);
+      // Brass "L | C" crest plate on cornice front (y=D+4.4)
+      out.push(poly([[W/2-18,D+4.4,H+2],[W/2+18,D+4.4,H+2],[W/2+18,D+4.4,H+9.5],[W/2-18,D+4.4,H+9.5]], "var(--gilt-bg)", "var(--gilt)", 0.9));
+      const plateMid = iso(W/2, D+4.8, H+5.5);
       out.push(`<text x="${plateMid[0].toFixed(1)}" y="${plateMid[1].toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="var(--serif)" font-size="6.8" font-weight="600" fill="var(--ink)">L | C</text>`);
 
-      // Drawers: Left bank = Logica (7 rows), Right bank = Cosmologia (6 rows)
+      // Drawers: Left bank = Logica, Right bank = Cosmologia
       const leftTracts = tracts.filter(t => t.treatise === "L" || (t.id || "").startsWith("L"));
       const rightTracts = tracts.filter(t => t.treatise === "C" || (t.id || "").startsWith("C"));
-      const ribbonWaypoints = [];
+      this._drawerMeta = new Map();
 
       const drawBank = (list, x0, x1) => {
         const rows = Math.max(list.length, 6);
@@ -3510,40 +3574,42 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
           const z1 = z0 + step - 2.6;
           const isCur = tr.id === curTract;
           const isAct = activeTracts.has(tr.id);
-          const defaultPull = isCur ? -26 : (isAct ? -14 : 0);
+          const defaultPull = isCur ? 24 : (isAct ? 12 : 0);
           const pull = this._drawerPulls.has(tr.id) ? this._drawerPulls.get(tr.id) : defaultPull;
+          this._drawerPulls.set(tr.id, pull);
 
-          // Drawer box (if pulled out, draw side wall + raised parchment slips inside!)
-          if (pull < -1) {
-            out.push(poly([[x1, pull, z0],[x1, 0, z0],[x1, 0, z1],[x1, pull, z1]], "color-mix(in srgb, var(--ink) 25%, var(--gilt))"));
-            // Raised parchment slips inside open drawer
-            const slipCount = Math.min(3, Math.max(1, Math.round(Math.abs(pull) / 8)));
-            for (let s = 0; s < slipCount; s++) {
-              const sy = pull + 4 + s * 4.5;
-              if (sy < -1) {
-                out.push(poly([[x0+4, sy, z0+3],[x1-4, sy, z0+3],[x1-4, sy, z1+5],[x0+4, sy, z1+5]], "var(--panel)", "var(--line)", 0.65));
-              }
-            }
-            // Waypoint OVER the raised slips (never across bare cabinet face!)
-            ribbonWaypoints.push(iso((x0 + x1) / 2, pull + 6, z1 + 5.5));
-          }
+          const mx = (x0 + x1) / 2;
+          const mz = (z0 + z1) / 2;
+          const baseAnchor = iso(mx, D - 4, z1 + 5.5);
+          this._drawerMeta.set(tr.id, { ax: baseAnchor[0], ay: baseAnchor[1] });
 
-          // Drawer front panel
+          const tx = (-pull * 0.866).toFixed(2);
+          const ty = (pull * 0.5).toFixed(2);
+
           const isPulled = tr.id === this._pulledTract;
           const frontFill = (isCur || isPulled)
             ? "color-mix(in srgb, var(--rubric-bg) 82%, var(--panel))"
             : (isAct ? "color-mix(in srgb, var(--gilt-bg) 78%, var(--panel))" : "color-mix(in srgb, var(--panel) 88%, var(--tint))");
-          out.push(`<g data-cabinet-tract="${App.esc(tr.id)}" style="cursor:grab">`);
-          out.push(poly([[x0, pull, z0],[x1, pull, z0],[x1, pull, z1],[x0, pull, z1]], frontFill, "var(--ink)", 0.75));
 
+          // Drawer interior (clipped to y >= D so it only shows as drawer slides out)
+          out.push(`<g data-cabinet-tract="${App.esc(tr.id)}" style="cursor:grab" transform="translate(${tx},${ty})">`);
+          out.push(`<g clip-path="url(#cabFrontClip)">`);
+          // Drawer right side wall (x = x1, y = D-28..D)
+          out.push(poly([[x1,D-28,z0],[x1,D,z0],[x1,D,z1],[x1,D-28,z1]], "color-mix(in srgb, var(--ink) 25%, var(--gilt))"));
+          // Raised parchment slips inside drawer
+          for (let s = 0; s < 3; s++) {
+            const sy = D - 6 - s * 5.5;
+            out.push(poly([[x0+4,sy,z0+3],[x1-4,sy,z0+3],[x1-4,sy,z1+5],[x0+4,sy,z1+5]], "var(--panel)", "var(--line)", 0.65));
+          }
+          out.push(`</g>`);
+          // Drawer front panel at y = D
+          out.push(poly([[x0,D,z0],[x1,D,z0],[x1,D,z1],[x0,D,z1]], frontFill, "var(--ink)", 0.75));
           // Brass label holder frame
-          const mx = (x0 + x1) / 2;
-          const mz = (z0 + z1) / 2;
-          out.push(poly([[mx-13, pull-0.4, mz-1],[mx+13, pull-0.4, mz-1],[mx+13, pull-0.4, mz+4.5],[mx-13, pull-0.4, mz+4.5]], "var(--panel)", "var(--gilt)", 0.75));
+          out.push(poly([[mx-13,D+0.4,mz-1],[mx+13,D+0.4,mz-1],[mx+13,D+0.4,mz+4.5],[mx-13,D+0.4,mz+4.5]], "var(--panel)", "var(--gilt)", 0.75));
           // Brass cup pull
-          out.push(poly([[mx-6, pull-0.7, z0+2],[mx+6, pull-0.7, z0+2],[mx+4.5, pull-0.7, z0+5.2],[mx-4.5, pull-0.7, z0+5.2]], "var(--gilt)", "var(--ink)", 0.55));
+          out.push(poly([[mx-6,D+0.7,z0+2],[mx+6,D+0.7,z0+2],[mx+4.5,D+0.7,z0+5.2],[mx-4.5,D+0.7,z0+5.2]], "var(--gilt)", "var(--ink)", 0.55));
           // Locking rod button
-          const rod = iso(x0 + 5, pull - 0.5, z0 + 3.5);
+          const rod = iso(x0 + 5, D + 0.5, z0 + 3.5);
           out.push(`<circle cx="${rod[0].toFixed(1)}" cy="${rod[1].toFixed(1)}" r="1.4" fill="var(--gilt)" stroke="var(--ink)" stroke-width="0.45"/>`);
           out.push(`</g>`);
         });
@@ -3552,22 +3618,31 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       drawBank(leftTracts.length ? leftTracts : tracts.slice(0, 7), 6, W/2 - 5);
       drawBank(rightTracts.length ? rightTracts : tracts.slice(7), W/2 + 5, W - 6);
 
-      // Silk rubric ribbon running strictly OVER raised slips of pulled drawers
-      if (ribbonWaypoints.length >= 2) {
-        let d = `M ${ribbonWaypoints[0][0].toFixed(1)} ${ribbonWaypoints[0][1].toFixed(1)}`;
-        for (let i = 1; i < ribbonWaypoints.length; i++) {
-          const prev = ribbonWaypoints[i - 1], curr = ribbonWaypoints[i];
-          const cx = (prev[0] + curr[0]) / 2;
-          const cy = Math.min(prev[1], curr[1]) - 14;
-          d += ` Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${curr[0].toFixed(1)} ${curr[1].toFixed(1)}`;
-        }
-        out.push(`<path d="${d}" fill="none" stroke="var(--rubric)" stroke-width="2.2" stroke-linecap="round" opacity="0.92"/>`);
-        ribbonWaypoints.forEach(p => {
-          out.push(`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6" fill="var(--rubric)" stroke="var(--panel)" stroke-width="0.9"/>`);
-        });
-      }
+      // Silk rubric ribbon layer (updated cheaply without redrawing cabinet)
+      out.push(`<g id="cabRibbonLayer">${this.buildRibbonSVG()}</g>`);
 
-      return `<svg class="cabinet-svg" viewBox="55 -140 240 265" role="img" aria-label="Isometric two-bank card catalogue cabinet with Logica and Cosmologia drawers">${out.join("")}</svg>`;
+      return `<svg class="cabinet-svg" viewBox="45 -150 265 275" role="img" aria-label="Isometric two-bank card catalogue cabinet with Logica and Cosmologia drawers">${out.join("")}</svg>`;
+    },
+
+    buildRibbonSVG() {
+      if (!this._drawerMeta) return "";
+      const pts = [];
+      this._drawerMeta.forEach((meta, tid) => {
+        const pull = this._drawerPulls.get(tid) || 0;
+        if (pull > 6) {
+          pts.push([meta.ax - pull * 0.866, meta.ay + pull * 0.5]);
+        }
+      });
+      if (pts.length < 2) return "";
+      let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+      for (let i = 1; i < pts.length; i++) {
+        const prev = pts[i - 1], curr = pts[i];
+        const cx = (prev[0] + curr[0]) / 2;
+        const cy = Math.min(prev[1], curr[1]) - 14;
+        d += ` Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${curr[0].toFixed(1)} ${curr[1].toFixed(1)}`;
+      }
+      const dots = pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.5" fill="var(--rubric)" stroke="var(--panel)" stroke-width="0.9"/>`).join("");
+      return `<path d="${d}" fill="none" stroke="var(--rubric)" stroke-width="2.1" stroke-linecap="round" opacity="0.92"/>${dots}`;
     },
 
     bindCabinetDrawers(verso, folio) {
@@ -3592,82 +3667,77 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
         }
       };
 
-      const redrawSvg = () => {
-        const oldSvg = plate.querySelector(".cabinet-svg");
-        if (!oldSvg) return;
-        const tmp = document.createElement("div");
-        tmp.innerHTML = this.buildCabinetSVG(folio);
-        const nextSvg = tmp.firstElementChild;
-        if (nextSvg) {
-          oldSvg.replaceWith(nextSvg);
-          attachHandlers();
+      const updateDrawerTransform = (tid) => {
+        const pull = this._drawerPulls.get(tid) || 0;
+        const g = plate.querySelector(`[data-cabinet-tract="${CSS.escape(tid)}"]`);
+        if (g) {
+          g.setAttribute("transform", `translate(${(-pull * 0.866).toFixed(2)},${(pull * 0.5).toFixed(2)})`);
         }
+        const rib = plate.querySelector("#cabRibbonLayer");
+        if (rib) rib.innerHTML = this.buildRibbonSVG();
       };
 
       const animatePull = (tid, targetPull) => {
-        const startPull = this._drawerPulls.has(tid) ? this._drawerPulls.get(tid) : 0;
+        const startPull = this._drawerPulls.get(tid) || 0;
         const t0 = performance.now();
         const dur = 220;
         const step = (now) => {
           const p = Math.min(1, (now - t0) / dur);
           const eased = 1 - Math.pow(1 - p, 3);
           this._drawerPulls.set(tid, startPull + (targetPull - startPull) * eased);
-          redrawSvg();
+          updateDrawerTransform(tid);
           if (p < 1) requestAnimationFrame(step);
         };
         requestAnimationFrame(step);
       };
 
-      const attachHandlers = () => {
-        plate.querySelectorAll("[data-cabinet-tract]").forEach(g => {
-          g.addEventListener("pointerdown", ev => {
-            if (ev.button !== 0 && ev.pointerType === "mouse") return;
-            const tid = g.dataset.cabinetTract;
-            const startX = ev.clientX, startY = ev.clientY;
-            const initPull = this._drawerPulls.has(tid) ? this._drawerPulls.get(tid) : 0;
-            let moved = false;
-            g.style.cursor = "grabbing";
-            try { g.setPointerCapture(ev.pointerId); } catch (e) {}
+      plate.querySelectorAll("[data-cabinet-tract]").forEach(g => {
+        g.addEventListener("pointerdown", ev => {
+          if (ev.button !== 0 && ev.pointerType === "mouse") return;
+          const tid = g.dataset.cabinetTract;
+          const startX = ev.clientX, startY = ev.clientY;
+          const initPull = this._drawerPulls.get(tid) || 0;
+          let moved = false;
+          g.style.cursor = "grabbing";
+          try { g.setPointerCapture(ev.pointerId); } catch (e) {}
 
-            const onMove = (me) => {
-              const dx = me.clientX - startX;
-              const dy = me.clientY - startY;
-              if (Math.hypot(dx, dy) > 4) moved = true;
-              if (!moved) return;
-              // Isometric pull axis: outward is (-0.866, +0.5)
-              const deltaPull = (dx * 0.866 - dy * 0.5) * 0.45;
-              const nextPull = Math.max(-34, Math.min(0, initPull + deltaPull));
-              this._drawerPulls.set(tid, nextPull);
-              this._pulledTract = nextPull < -6 ? tid : null;
-              redrawSvg();
-              updateBar(this._pulledTract);
-            };
+          const onMove = (me) => {
+            const dx = me.clientX - startX;
+            const dy = me.clientY - startY;
+            if (Math.hypot(dx, dy) > 4) moved = true;
+            if (!moved) return;
+            // Isometric +y pull axis projects to (-0.866, +0.5) on screen
+            const deltaPull = (-dx * 0.866 + dy * 0.5) * 0.55;
+            const nextPull = Math.max(0, Math.min(32, initPull + deltaPull));
+            this._drawerPulls.set(tid, nextPull);
+            this._pulledTract = nextPull > 6 ? tid : null;
+            updateDrawerTransform(tid);
+            updateBar(this._pulledTract);
+          };
 
-            const onUp = () => {
-              g.removeEventListener("pointermove", onMove);
-              g.removeEventListener("pointerup", onUp);
-              g.removeEventListener("pointercancel", onUp);
-              g.style.cursor = "grab";
-              if (!moved) {
-                const cur = this._drawerPulls.get(tid) || 0;
-                if (this._pulledTract === tid && cur < -12) {
-                  this.gatherTract(folio, tid);
-                } else {
-                  this._pulledTract = tid;
-                  animatePull(tid, -28);
-                  updateBar(tid);
-                }
+          const onUp = () => {
+            g.removeEventListener("pointermove", onMove);
+            g.removeEventListener("pointerup", onUp);
+            g.removeEventListener("pointercancel", onUp);
+            g.style.cursor = "grab";
+            if (!moved) {
+              const cur = this._drawerPulls.get(tid) || 0;
+              if (this._pulledTract === tid && cur > 12) {
+                this.gatherTract(folio, tid);
+              } else {
+                this._pulledTract = tid;
+                animatePull(tid, 26);
+                updateBar(tid);
               }
-            };
+            }
+          };
 
-            g.addEventListener("pointermove", onMove);
-            g.addEventListener("pointerup", onUp);
-            g.addEventListener("pointercancel", onUp);
-          });
+          g.addEventListener("pointermove", onMove);
+          g.addEventListener("pointerup", onUp);
+          g.addEventListener("pointercancel", onUp);
         });
-      };
+      });
 
-      attachHandlers();
       updateBar(this._pulledTract);
     },
 
@@ -3758,14 +3828,41 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
         if (!wasDragging) return;
         const thresh = Math.min(85, spread.clientWidth * 0.14);
         if (dx < -thresh || vx < -0.42) {
-          this.step(1);
+          this.step(1, Math.max(-24, (dx / Math.max(180, spread.clientWidth * 0.42)) * 24));
         } else if (dx > thresh || vx > 0.42) {
-          this.step(-1);
+          this.step(-1, Math.min(24, (dx / Math.max(180, spread.clientWidth * 0.42)) * 24));
         }
       };
 
       spread.addEventListener("pointerup", finish);
       spread.addEventListener("pointercancel", finish);
+    },
+
+    animatePageTurn(delta, startDeg = 0) {
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const spread = document.getElementById("bookSpread");
+      if (!spread || spread.hidden) return;
+      const leaf = document.getElementById(delta > 0 ? "pageRecto" : "pageVerso");
+      if (!leaf) return;
+
+      spread.querySelectorAll(".page-turn-overlay").forEach(el => el.remove());
+      const ov = document.createElement("div");
+      ov.className = `page-turn-overlay ${delta > 0 ? "is-next" : "is-prev"}`;
+      ov.innerHTML = leaf.innerHTML;
+      ov.style.transform = `rotateY(${startDeg.toFixed(2)}deg)`;
+      ov.style.opacity = "1";
+      spread.appendChild(ov);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          ov.style.transform = `rotateY(${delta > 0 ? -168 : 168}deg)`;
+          ov.style.opacity = "0";
+        });
+      });
+
+      const cleanup = () => { if (ov.parentNode) ov.remove(); };
+      ov.addEventListener("transitionend", cleanup, { once: true });
+      setTimeout(cleanup, 420);
     },
 
     async render() {
@@ -4192,12 +4289,13 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       });
     },
 
-    step(delta) {
+    step(delta, startDeg = 0) {
       const App = window.FoliaApp;
       const f = App.getActiveFolio();
       if (!f) return;
       const next = Math.max(0, Math.min(f.slips.length, App.state.openIndex + delta));
       if (next !== App.state.openIndex) {
+        if (!App.state.readMode) this.animatePageTurn(delta, startDeg);
         App.state.openIndex = next;
         this.render();
       }
@@ -4224,7 +4322,9 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       if (!stage || !grid || !rotaWrap) return;
 
       const isRota = App.state.deskLayout === "rota";
+      const isSplit = App.state.deskLayout === "split";
       grid.hidden = isRota;
+      grid.classList.toggle("is-split", isSplit);
       rotaWrap.hidden = !isRota;
 
       const selId = App.state.selectedCardId;
@@ -4249,28 +4349,38 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
           .forEach(x => { deskSet.add(x.to); deskIds.push(x.to); });
       }
 
+      const renderCard = (fid) => {
+        const e = App.entryMap.get(fid);
+        if (!e) return "";
+        const inFolio = folio.slips.includes(fid);
+        const isSel = selId === fid;
+        const isRel = related.has(fid);
+        const srcLabel = e._ps && e._ps !== "logica-pet"
+          ? `${e._ps.charAt(0).toUpperCase() + e._ps.slice(1)}${e._pl ? `, ${e._pl}` : ""}`
+          : (e.id.startsWith("L:") ? "Logica petroleum" : "Cosmologia");
+        return `<article class="desk-card ${isSel ? "is-selected" : ""} ${isRel ? "is-related" : ""}" data-desk-id="${esc(fid)}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem;margin-bottom:0.35rem">
+            <span class="treatise-pill ${fid.startsWith("L:") ? "is-L" : "is-C"}" style="margin:0">${fid.startsWith("L:") ? "Logica" : "Cosmologia"}</span>
+            <button type="button" class="glass-btn" style="min-height:28px;padding:0.18rem 0.6rem;font-size:0.8rem" data-bind-slip="${esc(fid)}">
+              ${inFolio ? `${App.SVG_ICONS.check} Bound` : "Bind to tray"}
+            </button>
+          </div>
+          <h3 class="slip-title" style="font-size:1.05rem">${esc(e.title)}</h3>
+          <p style="margin:0.3rem 0 0;font-size:0.88rem;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(e.summary || "")}</p>
+          <p class="desk-pet-line" data-peek-id="${esc(fid)}" title="Click or hover to peek correspondence & limit">※ ${esc(e._pe || "Petroleum analogy")} · ${esc(srcLabel)}</p>
+        </article>`;
+      };
+
       if (!isRota) {
-        grid.innerHTML = deskIds.map(fid => {
-          const e = App.entryMap.get(fid);
-          if (!e) return "";
-          const inFolio = folio.slips.includes(fid);
-          const isSel = selId === fid;
-          const isRel = related.has(fid);
-          const srcLabel = e._ps && e._ps !== "logica-pet"
-            ? `${e._ps.charAt(0).toUpperCase() + e._ps.slice(1)}${e._pl ? `, ${e._pl}` : ""}`
-            : (e.id.startsWith("L:") ? "Logica petroleum" : "Cosmologia");
-          return `<article class="desk-card ${isSel ? "is-selected" : ""} ${isRel ? "is-related" : ""}" data-desk-id="${esc(fid)}">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem;margin-bottom:0.35rem">
-              <span class="treatise-pill ${fid.startsWith("L:") ? "is-L" : "is-C"}" style="margin:0">${fid.startsWith("L:") ? "Logica" : "Cosmologia"}</span>
-              <button type="button" class="glass-btn" style="min-height:28px;padding:0.18rem 0.6rem;font-size:0.8rem" data-bind-slip="${esc(fid)}">
-                ${inFolio ? `${App.SVG_ICONS.check} Bound` : "Bind to tray"}
-              </button>
-            </div>
-            <h3 class="slip-title" style="font-size:1.05rem">${esc(e.title)}</h3>
-            <p style="margin:0.3rem 0 0;font-size:0.88rem;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(e.summary || "")}</p>
-            <p class="desk-pet-line" data-peek-id="${esc(fid)}" title="Click or hover to peek correspondence & limit">※ ${esc(e._pe || "Petroleum analogy")} · ${esc(srcLabel)}</p>
-          </article>`;
-        }).join("");
+        if (isSplit) {
+          const lCards = deskIds.filter(id => id.startsWith("L:")).map(renderCard).join("");
+          const cCards = deskIds.filter(id => id.startsWith("C:")).map(renderCard).join("");
+          grid.innerHTML = `
+            <div class="desk-col"><div class="desk-col-head">Logica</div>${lCards || `<p style="color:var(--mute);font-size:0.9rem">No Logica slips on desk</p>`}</div>
+            <div class="desk-col"><div class="desk-col-head">Cosmologia</div>${cCards || `<p style="color:var(--mute);font-size:0.9rem">No Cosmologia slips on desk</p>`}</div>`;
+        } else {
+          grid.innerHTML = deskIds.map(renderCard).join("");
+        }
 
         grid.querySelectorAll(".desk-card").forEach(card => {
           card.addEventListener("click", ev => {
@@ -4340,22 +4450,19 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       const stage = document.getElementById("deskStage");
       const svg = document.getElementById("deskThreadsSvg");
       if (!stage || !svg) return;
-      if (!selId || App.state.deskLayout === "rota") {
+      if (App.state.deskLayout === "rota") {
         svg.innerHTML = "";
         return;
       }
       const sRect = stage.getBoundingClientRect();
-      const selEl = stage.querySelector(`.desk-card[data-desk-id="${CSS.escape(selId)}"]`);
-      if (!selEl) { svg.innerHTML = ""; return; }
-      const r0 = selEl.getBoundingClientRect();
-      const x0 = r0.left - sRect.left + r0.width / 2;
-      const y0 = r0.top - sRect.top + r0.height / 2;
-
-      const linkByTo = new Map();
-      (App.adjByEntry.get(selId) || []).forEach(x => {
-        if (App.state.activeLayers[x.link.type] && !linkByTo.has(x.to)) {
-          linkByTo.set(x.to, x.link);
-        }
+      const cards = Array.from(stage.querySelectorAll(".desk-card[data-desk-id]"));
+      const pos = new Map();
+      cards.forEach(c => {
+        const r = c.getBoundingClientRect();
+        pos.set(c.dataset.deskId, {
+          x: r.left - sRect.left + r.width / 2,
+          y: r.top - sRect.top + r.height / 2
+        });
       });
 
       const colorFor = (type) => {
@@ -4366,19 +4473,30 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       };
 
       const paths = [];
-      stage.querySelectorAll(".desk-card.is-related").forEach(card => {
-        const toId = card.dataset.deskId;
-        const lk = linkByTo.get(toId);
-        if (!lk) return;
-        const r1 = card.getBoundingClientRect();
-        const x1 = r1.left - sRect.left + r1.width / 2;
-        const y1 = r1.top - sRect.top + r1.height / 2;
-        const mx = (x0 + x1) / 2;
-        const my = (y0 + y1) / 2 - 26;
-        const col = colorFor(lk.type);
-        const label = lk.token || lk.type;
-        paths.push(`<path d="M ${x0.toFixed(1)} ${y0.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none" stroke="${col}" stroke-width="2" stroke-dasharray="${lk.type === "prereq" ? "5 3" : "none"}" opacity="0.72"><title>${App.esc(label)}</title></path>`);
-        paths.push(`<circle cx="${((x0 + 2 * mx + x1) / 4).toFixed(1)}" cy="${((y0 + 2 * my + y1) / 4).toFixed(1)}" r="3.5" fill="${col}" stroke="var(--panel)" stroke-width="1"><title>${App.esc(label)}</title></circle>`);
+      const seenPairs = new Set();
+      const sources = selId ? [selId] : Array.from(pos.keys());
+      sources.forEach(aId => {
+        const p0 = pos.get(aId);
+        if (!p0) return;
+        (App.adjByEntry.get(aId) || []).forEach(x => {
+          if (!App.state.activeLayers[x.link.type]) return;
+          const bId = x.to;
+          const p1 = pos.get(bId);
+          if (!p1) return;
+          const key = aId < bId ? `${aId}|${bId}` : `${bId}|${aId}`;
+          if (seenPairs.has(key)) return;
+          seenPairs.add(key);
+          const mx = (p0.x + p1.x) / 2;
+          const my = (p0.y + p1.y) / 2 - 26;
+          const col = colorFor(x.link.type);
+          const label = x.link.token || x.link.type;
+          const op = selId ? "0.78" : "0.36";
+          const sw = selId ? "2.1" : "1.5";
+          paths.push(`<path d="M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-dasharray="${x.link.type === "prereq" ? "5 3" : "none"}" opacity="${op}"><title>${App.esc(label)}</title></path>`);
+          if (selId) {
+            paths.push(`<circle cx="${((p0.x + 2 * mx + p1.x) / 4).toFixed(1)}" cy="${((p0.y + 2 * my + p1.y) / 4).toFixed(1)}" r="3.5" fill="${col}" stroke="var(--panel)" stroke-width="1"><title>${App.esc(label)}</title></circle>`);
+          }
+        });
       });
       svg.setAttribute("viewBox", `0 0 ${Math.max(1, sRect.width).toFixed(0)} ${Math.max(1, sRect.height).toFixed(0)}`);
       svg.innerHTML = paths.join("");
@@ -4453,10 +4571,14 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
     bindPalette() {
       const App = window.FoliaApp;
       const gridBtn = document.getElementById("btnDeskGrid");
+      const splitBtn = document.getElementById("btnDeskSplit");
       const rotaBtn = document.getElementById("btnDeskRota");
       const clearSel = document.getElementById("btnDeskClearSel");
       const sugBtn = document.getElementById("btnDeskSuggest");
       const deskColBtn = document.getElementById("btnDeskCollate");
+      if (gridBtn) gridBtn.classList.toggle("is-active", App.state.deskLayout === "grid");
+      if (splitBtn) splitBtn.classList.toggle("is-active", App.state.deskLayout === "split");
+      if (rotaBtn) rotaBtn.classList.toggle("is-active", App.state.deskLayout === "rota");
       if (deskColBtn && !deskColBtn._bound) {
         deskColBtn._bound = true;
         deskColBtn.addEventListener("click", () => {
@@ -4470,7 +4592,7 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       if (!this._resizeBound) {
         this._resizeBound = true;
         window.addEventListener("resize", () => {
-          if (App.state.selectedCardId && App.state.deskLayout !== "rota") {
+          if (App.state.deskLayout !== "rota") {
             requestAnimationFrame(() => this.renderThreads(App.getActiveFolio(), App.state.selectedCardId));
           }
         });
@@ -4478,6 +4600,10 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       if (gridBtn && !gridBtn._bound) {
         gridBtn._bound = true;
         gridBtn.addEventListener("click", () => { App.state.deskLayout = "grid"; this.render(); });
+      }
+      if (splitBtn && !splitBtn._bound) {
+        splitBtn._bound = true;
+        splitBtn.addEventListener("click", () => { App.state.deskLayout = "split"; this.render(); });
       }
       if (rotaBtn && !rotaBtn._bound) {
         rotaBtn._bound = true;
