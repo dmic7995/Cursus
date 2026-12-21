@@ -9,10 +9,12 @@ Usage: python3 -I tools/verify_cursus.py [repo_dir] [--against ORIGINAL.html]
      (so it carries the current modules, library references and progress)
   5. first-view budget (docs/ROADMAP.md): the shell plus any one page, and the dashboard (which
      reads Logica and Natural Philosophy), each stay under 1.5 MB gzipped and 40 files
+  6. data/mensura/index.json matches the entries (tools/build_mensura_index.py)
   --against: also check that the build without progress equals ORIGINAL.html
 """
 import gzip, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_mensura_index as M
 import cursus_lib as L
 
 LIMIT = 500 * 1024
@@ -132,6 +134,10 @@ def main(root, against=None):
             print("folia graph: %d entries, %d links" % (len(ids), len(g2.get("links", []))))
         except (OSError, ValueError, KeyError) as e:
             fail("data/folio unreadable: %s" % e)
+
+    have_ix = L.read(root, M.OUT) if os.path.isfile(os.path.join(root, M.OUT)) else None
+    if have_ix != M.text(root):
+        fail("%s is out of date: run python3 -I tools/build_mensura_index.py" % M.OUT)
 
     if not missing:
         views = {pid: {pid} for pid in man["pages"]}
