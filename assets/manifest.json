@@ -6,7 +6,8 @@
     "cosmos": "pages/cosmos.html",
     "ships": "pages/ships.html",
     "folio": "pages/folio.html",
-    "mensura": "pages/mensura.html"
+    "mensura": "pages/mensura.html",
+    "repetitio": "pages/repetitio.html"
   },
   "progress": {
     "logic": {
@@ -23,6 +24,36 @@
       "mode": "seed",
       "s": "data/progress/logic-tracker.json",
       "e": "data/progress/natphil.json"
+    },
+    "repetitio": {
+      "mode": "seed",
+      "s": "data/progress/logic-tracker.json",
+      "e": "data/progress/natphil.json",
+      "r": "data/progress/review.json",
+      "x": "data/progress/logic-edits.json"
     }
+  },
+  "shared": {
+    "units": [
+      "data/logica/content/U/part-01.json",
+      "data/logica/content/U/part-02.json"
+    ],
+    "bank": [
+      "data/logica/content/BANK.json"
+    ],
+    "logicLib": [
+      "data/logica/lib.json"
+    ],
+    "entries": [
+      "data/natural/entries/part-01.json",
+      "data/natural/entries/part-02.json",
+      "data/natural/entries/part-03.json"
+    ],
+    "guide": [
+      "data/natural/study-guide.json"
+    ],
+    "naturalLib": [
+      "data/natural/lib.json"
+    ]
   }
 }

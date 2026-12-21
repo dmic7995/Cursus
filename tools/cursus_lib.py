@@ -41,9 +41,9 @@ def js(o):
     return json.dumps(o, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
-def seed_script(p, S, E):
+def seed_script(p, S, E, extra=None):
     if p["mode"] == "seed":
-        return "window.__SEED=" + js({"s": S, "e": E or {}}) + ";"
+        return "window.__SEED=" + js(dict({"s": S, "e": E or {}}, **(extra or {}))) + ";"
     return ("(function(){try{var K=" + js(p["key"]) + ",S=" + js(S) +
             ",r=localStorage.getItem(K),o=r?JSON.parse(r):null;"
             "if(!o||!((o.t||0)>=(S.t||0)))localStorage.setItem(K,JSON.stringify(S));}catch(e){}})();")
@@ -66,7 +66,8 @@ def pages(root, with_progress=True):
             if pid in out:
                 S = json.loads(read(root, p["s"]))
                 E = json.loads(read(root, p["e"])) if p.get("e") else None
-                out[pid] = inject(out[pid], seed_script(p, S, E), "cursus-progress-seed")
+                extra = {k: json.loads(read(root, p[k])) for k in ("r", "x") if p.get(k)}
+                out[pid] = inject(out[pid], seed_script(p, S, E, extra), "cursus-progress-seed")
         trans_path = os.path.join(root, "assets/transitions.js")
         if os.path.isfile(trans_path):
             trans = read(root, "assets/transitions.js")

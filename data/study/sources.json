@@ -1,0 +1,70 @@
+{
+ "about": "Bibliographic records for copied citations, each checked against the title page of the scan or project file. n: note up to the page; s: short form; b: bibliography; why: what the date rests on.",
+ "hugon": {
+  "1": {
+   "n": "Édouard Hugon, <i>Cursus Philosophiæ Thomisticæ</i>, vol. 1, <i>Logica</i> (Paris: P. Lethielleux, [1927]), ",
+   "s": "Hugon, <i>Logica</i>, ",
+   "b": "Hugon, Édouard. <i>Cursus Philosophiæ Thomisticæ</i>: <i>ad theologiam Doctoris Angelici propædeuticus</i>. Vol. 1, <i>Logica</i>. Paris: P. Lethielleux, [1927].",
+   "why": "The title page has no year. The approbations of this edition are dated 12 and 24 June 1927. It repeats the first printing (imprimatur 2 December 1903) page for page and line for line, so the reference holds for both."
+  },
+  "2": {
+   "n": "Édouard Hugon, <i>Cursus Philosophiæ Thomisticæ</i>, vol. 2, <i>Philosophia Naturalis, Prima Pars, Cosmologia</i> (Paris: P. Lethielleux, [1905?]), ",
+   "s": "Hugon, <i>Cosmologia</i>, ",
+   "b": "Hugon, Édouard. <i>Cursus Philosophiæ Thomisticæ</i>: <i>ad theologiam Doctoris Angelici propædeuticus</i>. Vol. 2, <i>Philosophia Naturalis, Prima Pars, Cosmologia</i>. Paris: P. Lethielleux, [1905?].",
+   "why": "The title page has no year. The imprimatur is dated 2 December 1903, but the approbation is dated 7 March 1905, so this printing cannot be earlier than that. Check the year in your own copy."
+  },
+  "3": {
+   "n": "Édouard Hugon, <i>Cursus Philosophiæ Thomisticæ</i>, vol. 3, <i>Philosophia Naturalis, Secunda Pars, Biologia et Psychologia</i> (Paris: P. Lethielleux, [1905?]), ",
+   "s": "Hugon, <i>Biologia et Psychologia</i>, ",
+   "b": "Hugon, Édouard. <i>Cursus Philosophiæ Thomisticæ</i>: <i>ad theologiam Doctoris Angelici propædeuticus</i>. Vol. 3, <i>Philosophia Naturalis, Secunda Pars, Biologia et Psychologia</i>. Paris: P. Lethielleux, [1905?].",
+   "why": "The title page has no year. The imprimatur is dated 2 December 1903, but the approbation is dated 7 March 1905, so this printing cannot be earlier than that. Check the year in your own copy."
+  }
+ },
+ "src": {
+  "lake": {
+   "n": "Larry W. Lake, <i>Enhanced Oil Recovery</i> (Upper Saddle River, NJ: Prentice Hall, 1989), ",
+   "s": "Lake, <i>Enhanced Oil Recovery</i>, ",
+   "b": "Lake, Larry W. <i>Enhanced Oil Recovery</i>. Upper Saddle River, NJ: Prentice Hall, 1989."
+  },
+  "dai": {
+   "n": "Caili Dai et al., <i>Principles of Enhanced Oil Recovery</i> (Singapore: Springer, 2023), ",
+   "s": "Dai et al., <i>Principles of Enhanced Oil Recovery</i>, ",
+   "b": "Dai, Caili, Qing You, Mingwei Zhao, Guang Zhao, and Fulin Zhao. <i>Principles of Enhanced Oil Recovery</i>. Singapore: Springer, 2023. https://doi.org/10.1007/978-981-99-0193-7."
+  },
+  "bernabe": {
+   "n": "Yves Bernabé, W. F. Brace, and Brian Evans, “Permeability, Porosity and Pore Geometry of Hot-Pressed Calcite,” <i>Mechanics of Materials</i> 1 (1982): 173–183, ",
+   "s": "Bernabé, Brace, and Evans, “Permeability, Porosity and Pore Geometry,” ",
+   "b": "Bernabé, Yves, W. F. Brace, and Brian Evans. “Permeability, Porosity and Pore Geometry of Hot-Pressed Calcite.” <i>Mechanics of Materials</i> 1 (1982): 173–183."
+  },
+  "tang": {
+   "n": "T. Tang and J. M. McDonough, “A Theoretical Model for the Porosity–Permeability Relationship,” <i>International Journal of Heat and Mass Transfer</i> 103 (2016): 984–996, ",
+   "s": "Tang and McDonough, “Porosity–Permeability Relationship,” ",
+   "b": "Tang, T., and J. M. McDonough. “A Theoretical Model for the Porosity–Permeability Relationship.” <i>International Journal of Heat and Mass Transfer</i> 103 (2016): 984–996."
+  },
+  "guibert": {
+   "n": "Romain Guibert, Pierre Horgue, Gérald Debenest, and Michel Quintard, “A Comparison of Various Methods for the Numerical Evaluation of Porous Media Permeability Tensors from Pore-Scale Geometry,” <i>Mathematical Geosciences</i> 48 (2016): 329–347, ",
+   "s": "Guibert et al., “Comparison of Various Methods,” ",
+   "b": "Guibert, Romain, Pierre Horgue, Gérald Debenest, and Michel Quintard. “A Comparison of Various Methods for the Numerical Evaluation of Porous Media Permeability Tensors from Pore-Scale Geometry.” <i>Mathematical Geosciences</i> 48 (2016): 329–347. https://doi.org/10.1007/s11004-015-9587-9."
+  },
+  "jena": {
+   "n": "Akshaya Jena and Krishna Gupta, “A Novel Mercury Free Technique for Determination of Pore Volume, Pore Size and Liquid Permeability” (Ithaca, NY: Porous Materials, Inc., n.d.), ",
+   "s": "Jena and Gupta, “Novel Mercury Free Technique,” ",
+   "b": "Jena, Akshaya, and Krishna Gupta. “A Novel Mercury Free Technique for Determination of Pore Volume, Pore Size and Liquid Permeability.” Ithaca, NY: Porous Materials, Inc., n.d."
+  },
+  "vongonten": {
+   "n": "W. D. Von Gonten and J. S. Osoba, “A Method of Predicting Saturation Exponents in Logging” (preprint SPE 2530, 44th Annual Fall Meeting of the Society of Petroleum Engineers of AIME, Denver, CO, September 28–October 1, 1969), ",
+   "s": "Von Gonten and Osoba, “Predicting Saturation Exponents,” ",
+   "b": "Von Gonten, W. D., and J. S. Osoba. “A Method of Predicting Saturation Exponents in Logging.” Preprint SPE 2530, 44th Annual Fall Meeting of the Society of Petroleum Engineers of AIME, Denver, CO, September 28–October 1, 1969."
+  },
+  "spe197": {
+   "n": "Cecil L. Bamber and J. R. Evans Jr., “φ-k Log (Permeability Definition from Acoustic Amplitude and Porosity Logs)” (preprint, SPE Midway USA Oil and Gas Symposium, Wichita, KS, November 9–10, 1967), ",
+   "s": "Bamber and Evans, “φ-k Log,” ",
+   "b": "Bamber, Cecil L., and J. R. Evans Jr. “φ-k Log (Permeability Definition from Acoustic Amplitude and Porosity Logs).” Preprint, SPE Midway USA Oil and Gas Symposium, Wichita, KS, November 9–10, 1967."
+  },
+  "vaughan": {
+   "n": "R. B. Vaughan, <i>The Life and Labours of Saint Thomas of Aquin</i> (London: Burns and Oates, 1875), ",
+   "s": "Vaughan, <i>Life and Labours of Saint Thomas</i>, ",
+   "b": "Vaughan, R. B. <i>The Life and Labours of Saint Thomas of Aquin</i>. London: Burns and Oates, 1875."
+  }
+ }
+}

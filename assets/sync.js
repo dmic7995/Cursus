@@ -15,15 +15,18 @@
        changes still waiting also asks the browser to confirm leaving.
      - returning: coming back after a long time away checks the repo once and reloads the
        page if another device synced in the meantime (and nothing is waiting here).
+   The review record (doc "review", written by pages/repetitio.html) is merged item by item with the
+   copy in the repo before every commit, so reviews done on two devices never overwrite each other.
    Settings and the token stay in this browser only (localStorage "cursus-sync-v1"). */
 (function(){
   "use strict";
   var CFG_KEY="cursus-sync-v1", PEND_KEY="cursus-sync-pending-v1";
-  var LOGIC_KEY="hugon-logica-merged-v1", NAT_KEY="hugon-natphil-v1";
+  var LOGIC_KEY="hugon-logica-merged-v1", NAT_KEY="hugon-natphil-v1", REV_KEY="cursus-repetitio-v1";
   var REPO="dmic7995/Cursus", BRANCH="main", API="https://api.github.com/repos/"+REPO+"/contents/";
   var FILES={ tracker:{path:"data/progress/logic-tracker.json",wrap:true},
               edits:{path:"data/progress/logic-edits.json",wrap:true},
               natphil:{path:"data/progress/natphil.json",wrap:true},
+              review:{path:"data/progress/review.json",wrap:true},
               "tracker-v1":{path:"data/progress/tracker-v1.json",wrap:false} };
   var DELAYS=[[2,"2 minutes"],[5,"5 minutes"],[15,"15 minutes"],[30,"30 minutes"],[60,"1 hour"],[180,"3 hours"]];
   var AWAY_CHECK_MIN=10;
@@ -41,6 +44,7 @@
     if(!o||typeof o!=="object") return false;
     if(doc==="tracker"||doc==="natphil") return countObj(o.st)>0||countObj(o.sk)>0||countObj(o.nt)>0||(Array.isArray(o.hx)&&o.hx.length>0);
     if(doc==="edits") return countObj(o.edits)>0||countObj(o.gedits)>0||countObj(o.pe)>0;
+    if(doc==="review") return countObj(o.r)>0;
     return false;
   }
   function readDeviceRecords(){
@@ -52,6 +56,16 @@
     }
     var np=loadJSON(NAT_KEY,null);
     if(np&&hasData("natphil",np)) out.natphil=np;
+    var rv=loadJSON(REV_KEY,null);
+    if(rv&&hasData("review",rv)) out.review=rv;
+    return out;
+  }
+  /* Same rule as merge() in pages/repetitio.html: for each entry the later answer wins. */
+  function mergeReview(a,b){
+    a=a||{}; b=b||{}; var out={v:1,r:{},set:{},t:Math.max(a.t||0,b.t||0)}, ar=a.r||{}, br=b.r||{};
+    Object.keys(ar).concat(Object.keys(br)).sort().forEach(function(k){ var x=ar[k], y=br[k];
+      out.r[k]=!x?y:!y?x:(x.u||0)!==(y.u||0)?((x.u||0)>(y.u||0)?x:y):(x.n||0)>=(y.n||0)?x:y; });
+    var as=a.set||{}, bs=b.set||{}; out.set=(as.t||0)>=(bs.t||0)?as:bs;
     return out;
   }
   function parseRemote(doc){
@@ -65,9 +79,10 @@
   }
   function deviceAhead(){
     var dev=readDeviceRecords(), ahead=[];
-    ["tracker","edits","natphil"].forEach(function(doc){
+    ["tracker","edits","natphil","review"].forEach(function(doc){
       if(!dev[doc]) return;
       var rem=parseRemote(doc);
+      if(doc==="review"){ var both=mergeReview(dev.review,rem), had=mergeReview(rem,null); if(JSON.stringify(both.r)!==JSON.stringify(had.r)) ahead.push(doc); return; }
       var lt=dev[doc].t||0, rt=(rem&&rem.t)||0;
       var lc=countObj(dev[doc].st), rc=rem?countObj(rem.st):0;
       if(!rem||lt>rt||lc>rc) ahead.push(doc);
@@ -112,7 +127,7 @@
          queue it automatically so "Sync now" is immediately available. */
       var dev=readDeviceRecords();
       deviceAhead().forEach(function(doc){
-        if(!pending[doc]&&dev[doc]){ pending[doc]=JSON.stringify(dev[doc]); }
+        if(!pending[doc]&&dev[doc]){ pending[doc]=JSON.stringify(doc==="review"?mergeReview(dev.review,parseRemote("review")):dev[doc]); }
       });
       if(waiting()){ saveJSON(PEND_KEY,pending); changed(); }
       paint();
@@ -132,14 +147,22 @@
     if(busy) return busy;
     clearTimeout(timer); timer=null; dueAt=0;
     var docs=Object.keys(pending);
-    busy=docs.reduce(function(p,doc){ return p.then(function(){
-      var text=pending[doc], body={message:"Sync progress: "+doc+" ("+stamp()+", "+why+")",content:b64(text),branch:BRANCH};
+    function put(doc,again){
+      var text=pending[doc], send=text;
+      if(doc==="review") send=JSON.stringify(mergeReview(JSON.parse(text),parseRemote("review")));
+      var body={message:"Sync progress: "+doc+" ("+stamp()+", "+why+")",content:b64(send),branch:BRANCH};
       if(shas[doc]) body.sha=shas[doc];
       var json=JSON.stringify(body);
       return gh(FILES[doc].path,{method:"PUT",body:json,keepalive:!!leaving&&json.length<60000}).then(function(j){
-        shas[doc]=j.content&&j.content.sha; remote[doc]=text;
+        shas[doc]=j.content&&j.content.sha; remote[doc]=send;
         if(pending[doc]===text){ delete pending[doc]; saveJSON(PEND_KEY,pending); }
-      }); }); },Promise.resolve())
+      },function(e){
+        /* another device saved reviews first: take its copy, merge, and send once more */
+        if(doc!=="review"||again||leaving||(e.status!==409&&e.status!==422)) throw e;
+        return gh(FILES[doc].path).then(function(j){ if(j){ shas[doc]=j.sha; remote[doc]=unb64(j.content); } else { delete shas[doc]; remote[doc]=null; } return put(doc,true); });
+      });
+    }
+    busy=docs.reduce(function(p,doc){ return p.then(function(){ return put(doc,false); }); },Promise.resolve())
     .then(function(){ err=""; last=Date.now(); cfg.last=last; saveJSON(CFG_KEY,cfg); },
           function(e){ err=(e.status===409||e.status===422)?"Another device synced first (or stale SHA): tap Push this device → GitHub to refresh SHAs and push.":(e.message||String(e)); })
     .then(function(){ busy=null; paint(); if(waiting()&&!err) changed(); });
@@ -166,6 +189,7 @@
         var o=JSON.parse(JSON.stringify(dev[doc]));
         var rem=parseRemote(doc);
         var rt=(rem&&rem.t)||0;
+        if(doc==="review") o=mergeReview(o,rem);
         o.t=Math.max(o.t||0, Date.now(), rt+1);
         pending[doc]=JSON.stringify(o);
         queued++;
@@ -178,6 +202,7 @@
         saveJSON(LOGIC_KEY,lg);
       }
       if(pending.natphil) saveJSON(NAT_KEY,JSON.parse(pending.natphil));
+      if(pending.review) saveJSON(REV_KEY,JSON.parse(pending.review));
       saveJSON(PEND_KEY,pending);
       statusMsg="Pushing "+queued+" record"+(queued===1?"":"s")+" to GitHub…";
       paint();
@@ -241,8 +266,8 @@
     var h="", dev=readDeviceRecords(), remL=parseRemote("tracker"), remN=parseRemote("natphil");
     if(on){
       h+="<p><b>"+esc(label())+"</b></p>";
-      h+="<div class='cx-stat'><b>This device:</b> Logica "+esc(summaryLine(dev.tracker))+" · NatPhil "+esc(summaryLine(dev.natphil))+"<br>"+
-         "<b>GitHub repo:</b> Logica "+esc(summaryLine(remL))+" · NatPhil "+esc(summaryLine(remN))+"</div>";
+      h+="<div class='cx-stat'><b>This device:</b> Logica "+esc(summaryLine(dev.tracker))+" · NatPhil "+esc(summaryLine(dev.natphil))+" · Review "+countObj(dev.review&&dev.review.r)+"<br>"+
+         "<b>GitHub repo:</b> Logica "+esc(summaryLine(remL))+" · NatPhil "+esc(summaryLine(remN))+" · Review "+countObj((parseRemote("review")||{}).r)+"</div>";
       h+="<p>Progress saves to <code>"+REPO+"/data/progress</code> after "+esc(delayName(cfg.delay))+" without changes, on leaving, or when pushed manually below.</p>";
       if(statusMsg) h+="<p class='cx-ok'>"+esc(statusMsg)+"</p>";
       if(err) h+="<p class='cx-err'>"+esc(err)+"</p>";
