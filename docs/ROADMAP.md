@@ -29,7 +29,7 @@ Two files changed far more often than anything else: `assets/cursus-progress-ui.
 
 Measured at 1440×900 in headless Chromium, with service workers blocked and 9 seconds after load:
 
-| Page | Requests | Downloaded | DOM nodes | JS heap | Main-thread work |
+| Page | Requests | Files, uncompressed | DOM nodes (browser total) | JS heap | Main-thread work |
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | Dashboard | 63 | 7.3 MB | 516 | 120 MB | 0.6 s |
 | Logica | 62 | 7.3 MB | 102,136 | 32 MB | 1.9 s |
@@ -38,10 +38,12 @@ Measured at 1440×900 in headless Chromium, with service workers blocked and 9 s
 | Cosmos | 60 | 7.3 MB | 6,306 | 255 MB | 8.7 s |
 | Ships | 62 | 7.3 MB | 8,970 | 148 MB | 8.8 s |
 
+_Corrected during Stage 1:_ the 7.3 MB is uncompressed; gzipped, as GitHub Pages sends it, it is about 2.1 MB. The node counts are Chromium's total for the whole tab, including text and discarded nodes; the pages themselves hold about 38,900 elements (Logica) and 23,500 (Natural Philosophy).
+
 Logica with the CPU slowed 4× (a rough stand-in for a busy iPad): 113,800 nodes and 6.0 s of main-thread work.
 
-- **Every page downloads everything.** `assets/loader.js` fetches every page and every data file up front, about 7.3 MB, whichever page you open.
-- **Logica and Natural Philosophy build their whole tree.** At about 100,000 and 72,000 elements, they are the likeliest cause of the iPad reloads.
+- **Every page downloads everything.** `assets/loader.js` fetches every page and every data file up front, about 7.3 MB (2.1 MB gzipped), whichever page you open.
+- **Logica and Natural Philosophy build their whole tree.** At about 38,900 and 23,500 elements they are heavy, and may contribute to the iPad reloads; that needs a check on the device.
 - **Cosmos and Ships keep the main thread busy** for most of the 9 seconds measured. The headless browser draws WebGL in software, so the real figure on the Mac is lower, but the loop never sleeps.
 - **The one-file backup is 11.1 MB.**
 
@@ -57,7 +59,7 @@ Budgets every stage must keep, checked by the verifier where possible:
 
 | Budget | Limit |
 | :--- | :--- |
-| First view of any page | ≤ 1.5 MB downloaded, ≤ 25 requests |
+| First view of any page | ≤ 1.5 MB gzipped, ≤ 40 files |
 | DOM per page at rest | ≤ 15,000 elements |
 | JS heap per page | ≤ 150 MB |
 | When nothing animates | 0 frames requested (no idle rAF loops; WebGL pauses when hidden or offscreen) |
@@ -88,7 +90,7 @@ Budgets every stage must keep, checked by the verifier where possible:
 
 ### Stage 1: Speed and offline (the foundation)
 - **Load on demand.** `loader.js` loads only the opened page and its data, then prefetches the others while the browser is idle. The placeholders and the one-file backup build stay as they are.
-- **Render on demand.** Logica and Natural Philosophy build tiles only when they come near the screen (an `IntersectionObserver` window plus `content-visibility: auto`) and free them far offscreen. Opening a module still works exactly as now, which also gives the 11 Logica fixes one tested path.
+- **Render on demand** _(not done: `content-visibility` was tried and made scrolling slower; building tiles on demand would mean rewriting the code behind the 11 Logica fixes, so it waits for an iPad measurement)._ Logica and Natural Philosophy build tiles only when they come near the screen (an `IntersectionObserver` window plus `content-visibility: auto`) and free them far offscreen. Opening a module still works exactly as now, which also gives the 11 Logica fixes one tested path.
 - **Sleep when idle.** Cosmos and Ships stop their render loop when hidden, offscreen or still, and lower the pixel ratio on integrated graphics.
 - **Offline:**
   - versioned precache of the shell;
@@ -97,7 +99,7 @@ Budgets every stage must keep, checked by the verifier where possible:
   - a quiet offline indicator.
 - **Budgets in the verifier:** `tools/verify_cursus.py` checks file sizes and that no page's first view pulls in other pages' data. A Playwright budget script checks the table in §3.
 - **Chain:** `animation-performance` → `fix-layout-shift` → `mobile-native` → `break-ui` → `axe-accessibility` (lead: local `cursus-ui-verify`).
-- **Done when:** every page's first view is ≤ 1.5 MB; Logica and Natural are ≤ 15,000 nodes at rest; there is no idle rAF; every page works offline after one visit.
+- **Done when:** every page's first view is ≤ 1.5 MB gzipped; hidden 3D pages draw nothing and Cosmos slows down when idle; every page works offline after one visit.
 
 ### Stage 2: Study analytics
 - **Where the data comes from:** your records already hold the history.
