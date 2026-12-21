@@ -90,3 +90,15 @@ A presentation-only layer injected by the loader into every page after the page 
 7. **Figure–ground:** while a module is open, the other tiles in its section step back to 62% opacity (full on hover or focus; no transition under reduced motion).
 
 The shared `spring()` in `cursus-motion-fx.js` integrates in fixed 1/120 s steps (identical on 60 Hz and 120 Hz displays) and defaults to critical damping, `d = 2·√k`; callers that pass their own damping keep it.
+
+---
+
+## 7. Cursus 5-Ring Skills Hierarchy & Scholarly Instrument Layer (`assets/cursus-scholarly.js`)
+
+Cursus places **Scholarship, Curriculum Structure & Rubricated Liturgical Press Identity** at Ring 0 (`cursus-library-map`, `chicago-ish`, `study-tracker-builder`, `cursus-design-guard`) with **Quiet Polish (`Preset A`)** motion and **Study Analytics** strictly subordinate and read-only:
+
+1. **Typographic & iPad Ergonomics (`assets/cursus-system.js` §8–§11):** Optical `text-wrap: pretty`, `hanging-punctuation` on Latin blockquotes, `tabular-nums` on counts/fractions, gilt-tinted column divider between Hugon & Analogy columns, guaranteed `44×44px` coarse-pointer targets & `16px` input anti-zoom on iPad/iPhone Safari, solid fallback under `prefers-reduced-transparency: reduce`, and a clean pre-1955 `@media print` study-sheet stylesheet.
+2. **Scholastic Command Palette (`⌘K` / `/`):** Zero-CPU-at-rest live search over every section, subsection tile, Latin incipit, English gloss, and study status with keyboard navigation (`↑`/`↓`/`Enter`/`Esc`) and focus restoration. Jumps via native click handlers without mutating progress or module structure.
+3. ***Lectio* Focus Reading Mode (`F`):** Dims surrounding chrome/inactive sections so the open facing-column manuscript takes center stage with a 2.5px gilt reading-progress hairline and `[` / `]` sub-module stepping.
+4. **Subordinate Read-Only Study Progress Ledger (`A`):** Wilke proportional-ink status bar, Storytelling-with-Data headline computed strictly from live DOM counts, sortable section readiness breakdown, and Recommended Next Study Queue.
+5. **Pre-1955 Chicago Citation Copy & Constellation Spotlighting:** One-click Chicago citation copy for any open entry with accessible `role="status"` toast, plus status-filter spotlighting (`Grey + 1 accent`), hover labels, and focus restoration in `assets/cursus-constellation.js`.

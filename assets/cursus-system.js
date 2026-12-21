@@ -81,6 +81,40 @@
     '@media (hover:hover){.cx-nat-sec.has-open .cx-tile:not(.is-open):hover{opacity:1}}',
     '.cx-nat-sec.has-open .cx-tile:not(.is-open):focus-visible{opacity:1}',
 
+    /* 8. Liturgical typographic polish: optical wrap, hanging punctuation, tabular counts, facing-column divider */
+    ':root .cx-stage .entry.open .ebody p,:root .cx-stage .k-entry.open p{text-wrap:pretty;hyphens:auto;-webkit-hyphens:auto}',
+    ':root .cx-stage .entry.open blockquote,:root .cx-stage .k-entry.open blockquote{hanging-punctuation:first allow-end}',
+    '.cx-nat-hright,.cx-nat-frac,.cx-tile-ref,.stat,.k-stat,.k-ago{font-variant-numeric:tabular-nums}',
+    '@media (min-width:1080px){' +
+      ':root .cx-stage .entry.open .ec:last-child,:root .cx-stage .k-entry.open .k-ecol-analog{' +
+        'border-left:1px solid color-mix(in srgb,var(--line,#d9cbae) 78%,var(--gilt,#866a2a) 22%)}' +
+    '}',
+
+    /* 9. iPad Safari & touch ergonomics (mobile-native + apple-design HIG) */
+    '.cx-nat-sec,.entry,.k-entry{scroll-margin-top:84px}',
+    '@media (pointer:coarse){' +
+      '.k-tabs button,.tabs button,.cx-rail-nav,.cx-stage-nav button,.k-ctl button,.ctl button,' +
+      '.k-ctl select,.ctl select,.theme-btn,button.open,a.open{' +
+        'min-height:44px;touch-action:manipulation}' +
+      'input,select,textarea{font-size:16px}' +
+    '}',
+
+    /* 10. Reduced-transparency accessibility fallback (WCAG AA contrast guard) */
+    '@media (prefers-reduced-transparency:reduce){' +
+      '.cursus-fab-popover,.cursus-fab-menu,.k-sticky,.sticky,.vol,.cx-nat-sec,.entry,.k-entry{' +
+        '-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--panel)!important}' +
+    '}',
+
+    /* 11. Lethielleux pre-1955 print study-sheet stylesheet */
+    '@media print{' +
+      '#cursus-fab-dock,#cursus-fab-pop,.cursus-fab-dock,.cursus-fab-popover,#cx-constellation-trigger,' +
+      '#cx-scholar-bar,#cx-scholar-modal,#cx-scholar-toast,.cx-rail-nav,.k-sticky,.sticky,.theme-btn{' +
+        'display:none!important}' +
+      'body{background:#fff!important;color:#111!important;font-family:var(--serif)!important;font-size:11pt!important;line-height:1.5!important}' +
+      '.cx-nat-sec,.entry.open,.k-entry.open{break-inside:avoid;box-shadow:none!important;border-color:#999!important}' +
+      'h1,h2,h3,h4{break-after:avoid}' +
+    '}',
+
     /* Reduced motion: no fades on the step-back */
     ':root[data-motion="reduced"] .cx-nat-sec.has-open .cx-tile{transition:none}',
     '@media (prefers-reduced-motion:reduce){.cx-nat-sec.has-open .cx-tile{transition:none}}'

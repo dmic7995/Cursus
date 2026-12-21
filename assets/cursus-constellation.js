@@ -113,8 +113,9 @@
           var stEl = tile.querySelector(".cx-tile-st-lbl");
           var stText = stEl ? stEl.textContent.trim().toLowerCase() : "";
           var status = "todo";
-          if (stText.indexOf("review") !== -1) status = "rev2";
-          else if (stText.indexOf("done") !== -1 || stText.indexOf("complete") !== -1) status = "done";
+          if (stText.indexOf("master") !== -1) status = "master";
+          else if (stText.indexOf("review") !== -1) status = "rev2";
+          else if (stText.indexOf("done") !== -1 || stText.indexOf("class") !== -1 || stText.indexOf("complete") !== -1) status = "done";
           else if (stText.indexOf("prog") !== -1) status = "prog";
           else if (tile.classList.contains("cx-tile-sk")) status = "skip";
 
@@ -187,6 +188,7 @@
   var state = {
     open: false,
     mode: "constellation", /* "constellation" | "pointcloud" */
+    statusFilter: "all",   /* "all" | "prog" | "done" | "rev2" | "master" */
     rotY: 0.4, rotX: 0.28,
     velY: 0.0022, velX: 0,
     zoom: 1.0, targetZoom: 1.0,
@@ -194,14 +196,17 @@
     graph: null,
     cloud: null,
     selected: null,
+    hovered: null,
+    lastFocus: null,
     projected: []
   };
 
   function statusColor(st) {
+    if (st === "master") return cssVar("--master", "#c49be6");
     if (st === "rev2") return cssVar("--rev2", "#6eb884");
-    if (st === "done") return cssVar("--gilt", "#d4ae5a");
+    if (st === "done") return cssVar("--water", "#69b6c2");
     if (st === "prog") return cssVar("--rubric", "#e05a5d");
-    if (st === "unit") return cssVar("--ink", "#efe6d5");
+    if (st === "unit") return cssVar("--gilt", "#d4ae5a");
     return cssVar("--mute", "#afa08b");
   }
 
@@ -216,8 +221,13 @@
     modal.setAttribute("aria-label", "Cursus 3D Treatise Constellation");
     modal.innerHTML =
       '<div class="cx-con-bar">' +
-        '<div class="cx-con-title">✦ CURSUS CONSTELLATION</div>' +
+        '<div class="cx-con-title" id="cx-con-title">✦ Cursus Constellation</div>' +
         '<div class="cx-con-ctls">' +
+          '<button type="button" class="cx-con-btn active" data-cfilter="all">All</button>' +
+          '<button type="button" class="cx-con-btn" data-cfilter="prog">In Progress</button>' +
+          '<button type="button" class="cx-con-btn" data-cfilter="done">Done in Class</button>' +
+          '<button type="button" class="cx-con-btn" data-cfilter="rev2">Reviewed</button>' +
+          '<button type="button" class="cx-con-btn" data-cfilter="master">Mastered</button>' +
           '<button type="button" class="cx-con-btn active" data-cmode="constellation">Constellation</button>' +
           '<button type="button" class="cx-con-btn" data-cmode="pointcloud">Point Cloud</button>' +
           '<button type="button" class="cx-con-btn" data-cact="reset">Reset Orbit</button>' +
@@ -227,11 +237,12 @@
       '<div class="cx-con-stage">' +
         '<canvas></canvas>' +
         '<div class="cx-con-hud">' +
-          '<div class="cx-con-card" id="cx-con-info"><b>Drag to orbit · Scroll/Pinch to zoom</b><span>Tap any node to inspect or jump directly to that treatise module.</span></div>' +
+          '<div class="cx-con-card" id="cx-con-info"><b>Drag to orbit · Scroll/Pinch to zoom</b><span>Hover or tap any node to inspect, or filter by study status above.</span></div>' +
           '<div class="cx-con-legend">' +
             '<span><i class="cx-con-dot" style="background:var(--rubric,#e05a5d)"></i>In Progress</span>' +
-            '<span><i class="cx-con-dot" style="background:var(--gilt,#d4ae5a)"></i>Done</span>' +
+            '<span><i class="cx-con-dot" style="background:var(--water,#69b6c2)"></i>Done in Class</span>' +
             '<span><i class="cx-con-dot" style="background:var(--rev2,#6eb884)"></i>Reviewed</span>' +
+            '<span><i class="cx-con-dot" style="background:var(--master,#c49be6)"></i>Mastered</span>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -244,6 +255,13 @@
     modal.addEventListener("click", function (e) {
       var btn = e.target && e.target.closest ? e.target.closest("button") : null;
       if (!btn) return;
+      var f = btn.getAttribute("data-cfilter");
+      if (f) {
+        state.statusFilter = f;
+        var fall = modal.querySelectorAll("[data-cfilter]");
+        for (var fi = 0; fi < fall.length; fi++) fall[fi].classList.toggle("active", fall[fi] === btn);
+        return;
+      }
       var m = btn.getAttribute("data-cmode");
       if (m) {
         state.mode = m;
@@ -271,7 +289,20 @@
       stage.setPointerCapture && stage.setPointerCapture(e.pointerId);
     });
     stage.addEventListener("pointermove", function (e) {
-      if (!dragging) return;
+      if (!dragging) {
+        if (e.pointerType === "mouse") {
+          var r = canvas.getBoundingClientRect();
+          var px = e.clientX - r.left, py = e.clientY - r.top;
+          var hit = null, bestD = 18;
+          for (var hi = 0; hi < state.projected.length; hi++) {
+            var hp = state.projected[hi];
+            var hd = Math.hypot(hp.sx - px, hp.sy - py);
+            if (hd < bestD) { bestD = hd; hit = hp.node; }
+          }
+          state.hovered = hit;
+        }
+        return;
+      }
       var dx = e.clientX - lx, dy = e.clientY - ly;
       if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
       lx = e.clientX; ly = e.clientY;
@@ -396,40 +427,55 @@
     }
     ctx.globalAlpha = 1;
 
-    /* Painter's-order sorted nodes */
+    /* Painter's-order sorted nodes (Grey + 1 accent spotlighting when status filter active) */
     var sorted = projNodes.slice().sort(function (u, v) { return v.z - u.z; });
+    var sf = state.statusFilter;
     for (var k = 0; k < sorted.length; k++) {
       var item = sorted[k];
       var nd = item.node;
       var rad = Math.max(2.5, nd.r * item.s * 1.15);
       var isSel = state.selected && state.selected.id === nd.id;
+      var isHov = state.hovered && state.hovered.id === nd.id;
+      var matches = (sf === "all") || (nd.status === sf) || (nd.status === "unit");
+      ctx.globalAlpha = (matches || isSel || isHov) ? (nd.status === "unit" && sf !== "all" ? 0.55 : 1.0) : 0.14;
       ctx.fillStyle = statusColor(nd.status);
       ctx.beginPath();
-      ctx.arc(item.sx, item.sy, isSel ? rad * 1.45 : rad, 0, Math.PI * 2);
+      ctx.arc(item.sx, item.sy, (isSel || isHov) ? rad * 1.45 : rad, 0, Math.PI * 2);
       ctx.fill();
 
-      if (isSel || nd.status === "unit") {
-        ctx.strokeStyle = isSel ? cssVar("--rubric", "#e05a5d") : "rgba(212,174,90,0.55)";
-        ctx.lineWidth = isSel ? 2 : 1;
+      if (isSel || isHov || nd.status === "unit") {
+        ctx.strokeStyle = isSel ? cssVar("--rubric", "#e05a5d") : (isHov ? cssVar("--ink", "#efe6d5") : "rgba(212,174,90,0.55)");
+        ctx.lineWidth = (isSel || isHov) ? 2 : 1;
         ctx.beginPath();
-        ctx.arc(item.sx, item.sy, (isSel ? rad * 1.45 : rad) + 3.5, 0, Math.PI * 2);
+        ctx.arc(item.sx, item.sy, ((isSel || isHov) ? rad * 1.45 : rad) + 3.5, 0, Math.PI * 2);
         ctx.stroke();
       }
-      if (nd.status === "unit" || isSel) {
+      if (nd.status === "unit" || isSel || isHov) {
         ctx.font = "600 11px system-ui, -apple-system, sans-serif";
         ctx.fillStyle = cssVar("--ink", "#efe6d5");
-        ctx.fillText(nd.label.slice(0, 28), item.sx + rad + 6, item.sy + 4);
+        ctx.fillText(nd.label.slice(0, 30), item.sx + rad + 6, item.sy + 4);
       }
     }
+    ctx.globalAlpha = 1;
 
     state.raf = requestAnimationFrame(renderFrame);
   }
 
   function open() {
+    state.lastFocus = document.activeElement;
     var modal = ensureModal();
     state.graph = collectLiveGraph();
     state.cloud = buildPointCloud(state.graph.nodes);
     state.selected = null;
+    state.hovered = null;
+    state.statusFilter = "all";
+    var fall = modal.querySelectorAll("[data-cfilter]");
+    for (var fi = 0; fi < fall.length; fi++) fall[fi].classList.toggle("active", fall[fi].getAttribute("data-cfilter") === "all");
+    var titleEl = modal.querySelector("#cx-con-title");
+    if (titleEl) {
+      var modCnt = state.graph.nodes.filter(function (n) { return n.status !== "unit"; }).length;
+      titleEl.textContent = "✦ Cursus Constellation · n = " + (modCnt || state.graph.nodes.length);
+    }
     state.open = true;
     modal.classList.add("open");
     if (!state.raf) state.raf = requestAnimationFrame(renderFrame);
@@ -437,9 +483,14 @@
 
   function close() {
     state.open = false;
+    state.hovered = null;
     if (state.raf) { cancelAnimationFrame(state.raf); state.raf = 0; }
     var modal = document.getElementById(OVERLAY_ID);
     if (modal) modal.classList.remove("open");
+    if (state.lastFocus && typeof state.lastFocus.focus === "function") {
+      try { state.lastFocus.focus(); } catch (e) {}
+    }
+    state.lastFocus = null;
   }
 
   document.addEventListener("visibilitychange", function () {
