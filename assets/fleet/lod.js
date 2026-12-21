@@ -8,8 +8,8 @@
            parts, plumes and glows stay separate, so everything that moved still moves. A craft gets it
            only while it is larger than NEAR_PX on screen.
      far   one light mesh: round parts with fewer sides, parts too small to see left out, colours,
-           metalness and glow kept per vertex. All far craft of a design are one instanced draw, and all
-           their glows together are one more.
+           metalness and glow kept per vertex. A still lighter one serves craft of a few pixels. All
+           far craft of a design and size are one instanced draw, and all their glows together are one.
 
    Designs are baked a few milliseconds at a time after the page has opened, so opening does not wait.
 
@@ -20,7 +20,7 @@
   "use strict";
 
   const NEAR_PX = 8, FAR_PX = 6.5;       // radius in CSS px: larger than NEAR_PX gets the near model, smaller than FAR_PX gives it up
-  const MIN_PART = 0.035;                // far model: leave out parts smaller than this share of the craft's radius
+  const SPECK_PX = 2.4;                  // radius below which the lightest model serves
   const BUDGET_MS = 7;                   // baking time per frame
   const EMIS_MAX = 2;                    // far emissive colours are stored as bytes over this range
 
@@ -97,6 +97,10 @@
       };
     }
     /* the same primitive with fewer sides, where three.js kept its parameters */
+    const TIERS = [
+      { minPart: 0.035, k: 1 },          // far: leaves out parts smaller than this share of the craft's radius
+      { minPart: 0.10, k: 0.55 }         // speck
+    ];
     const CAPS = {
       CylinderGeometry: { radialSegments: 8, heightSegments: 1 }, ConeGeometry: { radialSegments: 8, heightSegments: 1 },
       SphereGeometry: { widthSegments: 10, heightSegments: 6 }, TorusGeometry: { radialSegments: 4, tubularSegments: 20 },
@@ -104,13 +108,15 @@
       TubeGeometry: { tubularSegments: 14, radialSegments: 4 }, CapsuleGeometry: { capSegments: 3, radialSegments: 8 }
     };
     const simple = new Map();
-    function simplify(geo) {
+    function simplify(geo, k) {
       const type = geo.type.replace("BufferGeometry", "Geometry"), cap = CAPS[type], p = geo.parameters;
       if (!cap || !p || !THREE[type]) return geo;
-      if (simple.has(geo.uuid)) return simple.get(geo.uuid);
+      const id = geo.uuid + k;
+      if (simple.has(id)) return simple.get(id);
       let out = geo;
-      try { out = new THREE[type](...Object.keys(p).map(k => (cap[k] !== undefined && p[k] > cap[k]) ? cap[k] : p[k])); } catch (e) { out = geo; }
-      simple.set(geo.uuid, out);
+      const top = n => n < 3 ? n : Math.max(/Torus|Tube/.test(type) ? 3 : 4, Math.round(n * k));
+      try { out = new THREE[type](...Object.keys(p).map(q => (cap[q] !== undefined && p[q] > top(cap[q])) ? top(cap[q]) : p[q])); } catch (e) { out = geo; }
+      simple.set(id, out);
       return out;
     }
     const farMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 1, roughness: 1, side: THREE.DoubleSide });
@@ -122,13 +128,13 @@
         .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vSurf.x;")
         .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += vEmis;");
     };
-    function bakeFar(parts, radius) {    // parts: [{ geo, matrix, mat }]
+    function bakeFar(parts, radius, tier) {    // parts: [{ geo, matrix, mat }]
       const keep = parts.filter(p => {
         if (!p.geo.boundingSphere) p.geo.computeBoundingSphere();
-        return _s.copy(p.geo.boundingSphere).applyMatrix4(p.matrix).radius >= radius * MIN_PART;
+        return _s.copy(p.geo.boundingSphere).applyMatrix4(p.matrix).radius >= radius * tier.minPart;
       });
       if (!keep.length) return null;
-      const low = keep.map(p => ({ geo: simplify(p.geo), matrix: p.matrix, mat: p.mat }));
+      const low = keep.map(p => ({ geo: simplify(p.geo, tier.k), matrix: p.matrix, mat: p.mat }));
       const g = merge(low), nv = g.attributes.position.count;
       const col = new Uint8Array(nv * 4), em = new Uint8Array(nv * 4), sf = new Uint8Array(nv * 4), nr = new Int8Array(nv * 4), N = g.attributes.normal.array;
       const b = x => Math.max(0, Math.min(255, Math.round(x * 255)));
@@ -191,9 +197,13 @@
       box.getBoundingSphere(_s);
       d.radius = _s.radius + _s.center.length();
       d.glows = glows;
-      const farGeo = bakeFar(all, d.radius);
-      d.far = farGeo ? new THREE.InstancedMesh(farGeo, farMaterial, d.crafts.length) : null;
-      if (d.far) { d.far.count = 0; d.far.frustumCulled = false; d.far.instanceMatrix.setUsage(THREE.DynamicDrawUsage); d.far.name = "far:" + d.key; scene.add(d.far); }
+      d.far = TIERS.map((tier, i) => {
+        const geo = bakeFar(all, d.radius, tier); if (!geo) return null;
+        const m = new THREE.InstancedMesh(geo, farMaterial, d.crafts.length);
+        m.count = 0; m.visible = false; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.name = "far" + i + ":" + d.key;
+        scene.add(m);
+        return m;
+      });
       d.frames = frames;                 // near geometry is merged the first time a craft of this design comes near
       d.merged = false;
       d.ready = true; d.born = performance.now();
@@ -250,14 +260,14 @@
       collectSpin: (mesh, axis, speed) => { pendingSpins.push({ mesh, axis, speed }); },
       craft(key, build) {
         let d = designs.get(key);
-        if (!d) { designs.set(key, d = { key, build, crafts: [], ready: false, radius: 0, n: 0 }); queue.push(d); }
+        if (!d) { designs.set(key, d = { key, build, crafts: [], ready: false, radius: 0, far: [], n: [0, 0] }); queue.push(d); }
         const g = new THREE.Group(), c = { g, d, near: null, on: false };
         d.crafts.push(c); crafts.push(c);
         return g;
       },
       get ready() { return !queue.length; },
       stats() {
-        let near = 0, far = 0, tris = 0; crafts.forEach(c => { if (c.on) near++; }); designs.forEach(d => { if (d.far) { far += d.far.count; tris += d.far.count * d.far.geometry.index.count / 3; } });
+        let near = 0, far = 0, tris = 0; crafts.forEach(c => { if (c.on) near++; }); designs.forEach(d => d.far.forEach(m => { if (m) { far += m.count; tris += m.count * m.geometry.index.count / 3; } }));
         return { crafts: crafts.length, designs: designs.size, queued: queue.length, near, far, farTriangles: Math.round(tris), glows: glowPts ? glowPts.geometry.drawRange.count : 0 };
       },
       update(tSec) {
@@ -266,7 +276,7 @@
         camera.updateMatrixWorld();
         _frustum.setFromProjectionMatrix(_pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
         const eye = _s.center; let glowN = 0, merges = 0; const need = [];
-        designs.forEach(d => { d.n = 0; });
+        designs.forEach(d => { d.n[0] = d.n[1] = 0; });
         for (let i = 0; i < crafts.length; i++) {
           const c = crafts[i], g = c.g, d = c.d;
           if (!d.ready) continue;
@@ -286,10 +296,11 @@
           eye.copy(g.position); _s.radius = r * 1.6;
           if (!_frustum.intersectsSphere(_s)) continue;
           g.updateMatrix();
-          if (d.far) d.far.setMatrixAt(d.n++, g.matrix);
+          const tier = size < SPECK_PX ? 1 : 0;
+          if (d.far[tier]) d.far[tier].setMatrixAt(d.n[tier]++, g.matrix);
           need.push(c); glowN += d.glows.length;
         }
-        designs.forEach(d => { if (d.far) { d.far.visible = d.n > 0; d.far.count = d.n; if (d.n) d.far.instanceMatrix.needsUpdate = true; } });
+        designs.forEach(d => d.far.forEach((m, i) => { if (!m) return; m.visible = d.n[i] > 0; m.count = d.n[i]; if (d.n[i]) m.instanceMatrix.needsUpdate = true; }));
         const pts = glowCloud(glowN), P = pts.geometry.attributes.position.array, C = pts.geometry.attributes.aCol.array, S = pts.geometry.attributes.aSize.array;
         let k = 0;
         for (let i = 0; i < need.length; i++) {
@@ -310,7 +321,35 @@
     return api;
   }
 
-  const api = { createLod: createLod };
+  /* Planet spheres have up to 30,000 triangles, which show only close by. For every sphere of more
+     than 3,200 triangles under `rootObj`, update() uses a 48 x 32 copy while its radius is under
+     SPHERE_PX on screen; there the two differ by less than a sixth of a pixel. */
+  const SPHERE_PX = 40;
+  function createSphereLod(THREE, rootObj, camera, viewHeight) {
+    const list = [], low = new Map(), p = new THREE.Vector3(), s = new THREE.Vector3();
+    rootObj.traverse(o => {
+      const g = o.isMesh && o.geometry;
+      if (!g || !/^Sphere(Buffer)?Geometry$/.test(g.type) || !g.index || g.index.count < 9600 || !g.parameters) return;
+      const a = g.attributes.position, R = g.parameters.radius;       // a sphere reshaped after it was made keeps its own geometry
+      for (let i = 0; i < a.count; i += 97) if (Math.abs(p.fromBufferAttribute(a, i).length() - R) > R * 1e-3) return;
+      const q = Object.assign({}, g.parameters, { widthSegments: 48, heightSegments: 32 }), key = JSON.stringify(q);
+      if (!low.has(key)) low.set(key, new THREE.SphereGeometry(q.radius, q.widthSegments, q.heightSegments, q.phiStart, q.phiLength, q.thetaStart, q.thetaLength));
+      list.push({ o, full: g, low: low.get(key), R });
+    });
+    return {
+      count: list.length,
+      update() {
+        const px = viewHeight() / (2 * Math.tan(camera.fov * Math.PI / 360));
+        for (let i = 0; i < list.length; i++) {
+          const e = list[i]; p.setFromMatrixPosition(e.o.matrixWorld); s.setFromMatrixScale(e.o.matrixWorld);
+          const d = p.distanceTo(camera.position) - e.R * s.x;
+          e.o.geometry = d > 0 && e.R * s.x * px / d < SPHERE_PX ? e.low : e.full;
+        }
+      }
+    };
+  }
+
+  const api = { createLod: createLod, createSphereLod: createSphereLod };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (root) root.CursusFleetLod = api;
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));

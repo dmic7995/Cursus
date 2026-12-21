@@ -4,8 +4,8 @@
       - Removes the 2.5s Box3.setFromObject(trafficGroup) freeze inside render().
       - Removes the MSAA-reallocating DRS setPixelRatio flap during motion/scroll.
       - Removes the single-flag skipNext rAF wrapper that desynced multi-loop frames.
-   2. Caps DPR cleanly (<= 1.5 desktop / <= 1.25 mobile), disables multi-pass WebGL
-      shadow maps, and pauses all rAF loops cleanly when hidden/inactive.
+   2. Caps DPR (<= 1.5 desktop / <= 1.25 mobile), pauses all rAF loops cleanly when
+      hidden/inactive, and lets a scene nobody touches come to rest.
    3. Unblocks vertical scrolling over Ship Preview cards, eliminates backdrop-filter
       blur over live WebGL canvases, and applies Apple HIG touch/focus/motion floors
       alongside the full Cursus Rubricated Liturgical Printing palette. */
@@ -17,7 +17,9 @@
   var IS_MOBILE=/iPad|iPhone|iPod|Android/i.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
   var MAX_DPR=Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.25 : 1.5);
 
-  /* 1. Clamp window.devicePixelRatio early (covers ES module & UMD Three.js) */
+  /* 1. Clamp window.devicePixelRatio early (covers ES module & UMD Three.js). The screen's own value
+        stays readable for a page that has measured it can afford it. */
+  window.__perf3dScreenDPR=window.devicePixelRatio || 1;
   try{
     Object.defineProperty(window, "devicePixelRatio", {
       configurable: true,
@@ -25,36 +27,9 @@
     });
   }catch(e){}
 
-  /* 2. Patch Three.js WebGLRenderer: stable capped DPR + disable multi-pass shadow maps */
-  function patchThree(T){
-    if(!T || !T.WebGLRenderer || !T.WebGLRenderer.prototype || T.WebGLRenderer.prototype.__cxPatched) return;
-    var proto=T.WebGLRenderer.prototype;
-    var origPR=proto.setPixelRatio;
-    proto.setPixelRatio=function(r){
-      return origPR.call(this, Math.min(r || 1, MAX_DPR));
-    };
-    var origRender=proto.render;
-    proto.render=function(scene, camera){
-      if(this.shadowMap && this.shadowMap.enabled){
-        this.shadowMap.enabled=false;
-      }
-      return origRender.call(this, scene, camera);
-    };
-    proto.__cxPatched=true;
-  }
-
-  if(window.THREE){
-    patchThree(window.THREE);
-  } else {
-    var _threeVal;
-    try{
-      Object.defineProperty(window, "THREE", {
-        configurable: true,
-        get: function(){ return _threeVal; },
-        set: function(v){ _threeVal=v; patchThree(v); }
-      });
-    }catch(e){}
-  }
+  /* 2. (Removed.) This used to patch WebGLRenderer.prototype to cap the pixel ratio and switch shadow maps
+     off. It never took effect: three.js r128 puts those methods on each renderer, not on the prototype,
+     and window.THREE was still empty when it was set. Each page now sets its own resolution and shadows. */
 
   /* 3. Pause all rAF loops cleanly when hidden/inactive or scrolling an overlay drawer
         (no global skipNext desync) */

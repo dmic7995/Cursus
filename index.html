@@ -235,6 +235,8 @@ mark{background:var(--rubric-bg);color:var(--rubric);padding:0 2px;border-radius
   display:flex;align-items:center;gap:10px;
 }
 body.room-cosmos #desk-fab-top{display:none!important}
+/* Cosmos has its own controls in the bottom left corner; the two floating pills covered them */
+body.room-cosmos #cx-constellation-trigger,body.room-cosmos .cx-sync:not(.warn){display:none!important}
 .cursus-fab-pop-sep{height:1px;background:var(--line);margin:6px 4px}
 .cursus-fab-pop-theme{width:100%;display:flex;align-items:center;gap:8px;text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:500 .82rem var(--sans);cursor:pointer;margin-top:4px;transition:border-color .15s ease,color .15s ease,background-color .15s ease}
 .cursus-fab-pop-theme:hover{border-color:var(--rubric);color:var(--rubric);background:var(--rubric-bg)}

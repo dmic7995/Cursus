@@ -836,6 +836,21 @@ html{scroll-behavior:smooth}
 :root[data-theme="light"] #top-bar,:root[data-theme="light"] .panel,:root[data-theme="light"] #inspector,:root[data-theme="light"] #bottom-dock,:root[data-theme="light"] #legend-bar,:root[data-theme="light"] .card,:root[data-theme="light"] .drawer,:root[data-theme="light"] header{background:rgba(251, 247, 237, 0.94)!important;color:#22190f!important;border-color:rgba(161, 26, 30, 0.35)!important}
 :root[data-theme="light"] button,:root[data-theme="light"] select,:root[data-theme="light"] input{color:#22190f}
 :root[data-theme="light"] .title,:root[data-theme="light"] h1,:root[data-theme="light"] h2{color:#22190f}
+/* Light theme: many text colours in this page were picked for dark panels and all but vanished on paper.
+   Ink for what is read, the muted ink for secondary lines, and paper under the bars that had stayed dark. */
+:root[data-theme="light"] :is(.brand-title,.insp-title,.schema-title,.guide-q,.branch-latin,.schema-latin,.schema-detail-latin,.schema-detail-text,.schema-match-line,.insp-desc,.verbatim-body,.verbatim-body strong,.guide-a,.proc-step-text,.astro-grid span strong,.insp-metrics span){color:var(--ink,#22190f)!important}
+:root[data-theme="light"] :is(.insp-latin,.astro-head){color:var(--water,#1e5c6b)!important}
+:root[data-theme="light"] .insp-latin{border-left-color:var(--water,#1e5c6b)}
+:root[data-theme="light"] .astro-grid{color:var(--mute,#6b5d4e)}
+:root[data-theme="light"] :is(.astro-telemetry,.sens-ctl,.zoom-hint){background:var(--card,#fbf7ed)}
+:root[data-theme="light"] .astro-telemetry{border-color:var(--line,#d9cbae)}
+:root[data-theme="light"] .stage-footer{background:var(--card,#fbf7ed)}
+:root[data-theme="light"] :is(.schema-branch-head,.schema-item){background:var(--panel-alt)}
+:root[data-theme="light"] .schema-item:hover{background:var(--panel-hover)}
+:root[data-theme="light"] .schema-header-card{background:var(--panel-alt)}
+:root[data-theme="light"] :is(.badge,.match-chip,.guide-tag,.astro-badge,.exam-pill:not(.is-active)){color:var(--ink,#22190f)}
+/* the gradient cards end in a dark tone; in the dark theme keep it dark from the start */
+:root[data-theme="dark"] .schema-header-card{background:var(--panel-alt)}
 </style>
 </head>
 <body>
@@ -1053,9 +1068,9 @@ html{scroll-behavior:smooth}
               <div class="section-label">Render Resolution (Supersampling)</div>
               <div class="control-group">
                 <div class="btn-grid" id="res-presets">
-                  <button type="button" class="btn" data-res="native">Native HD</button>
+                  <button type="button" class="btn is-active" data-res="native">Native HD</button>
                   <button type="button" class="btn" data-res="4k">4K UHD</button>
-                  <button type="button" class="btn is-active" data-res="8k">8K Ultra</button>
+                  <button type="button" class="btn" data-res="8k">8K Ultra</button>
                   <button type="button" class="btn" data-res="16k">16K Master</button>
                 </div>
                 <div id="res-readout" style="font-family:var(--mono);font-size:10px;color:var(--muted);text-align:center;">
@@ -1133,20 +1148,21 @@ html{scroll-behavior:smooth}
       logarithmicDepthBuffer: !IS_IOS,
       powerPreference: IS_IOS ? 'default' : 'high-performance'
     });
-    if (!IS_IOS) {
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    }
+    /* No shadow passes: with a point light they draw the whole scene seven more times for a slightly darker
+       crown on the lower bodies. (assets/perf-3d.js meant to switch them off, but could not; see there.) */
+    renderer.shadowMap.enabled = false;
     const GL = renderer.getContext();
     const MAX_TEX = IS_IOS ? 1024 : Math.min(2048, renderer.capabilities.maxTextureSize || 2048);
     const MAX_RB = IS_IOS ? 4096 : Math.min(8192, GL ? GL.getParameter(GL.MAX_RENDERBUFFER_SIZE) : 4096);
     const MAX_ANISO = IS_IOS ? 4 : Math.min(16, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 8);
-    let renderQuality = IS_IOS ? 'native' : '4k'; // 'native' | '4k' | '8k' | '16k'
+    /* 'native' draws one pixel for each screen pixel (at most 2 per CSS pixel). The larger sizes draw more
+       than the screen can show and scale down; on integrated graphics 4K took 3 times as long a frame. */
+    let renderQuality = 'native'; // 'native' | '4k' | '8k' | '16k'
 
     function applyRenderResolution() {
       const w = Math.max(1, host.clientWidth);
       const h = Math.max(1, host.clientHeight);
-      const baseDpr = window.devicePixelRatio || 1;
+      const baseDpr = IS_IOS ? (window.devicePixelRatio || 1) : Math.min(2, window.__perf3dScreenDPR || window.devicePixelRatio || 1);
       let targetDpr = baseDpr;
       if (!IS_IOS) {
         if (renderQuality === '4k') targetDpr = Math.max(baseDpr, 3840 / Math.max(w, h));
@@ -1381,7 +1397,7 @@ html{scroll-behavior:smooth}
     scene.add(new THREE.HemisphereLight(0x8aa8e8, 0x05070e, 0.17));
     const ensLight = new THREE.PointLight(0xdcefff, 2.3, 48, 1.15);
     ensLight.position.set(0, 7.6, 0);
-    ensLight.castShadow = !IS_IOS;
+    ensLight.castShadow = false;
     ensLight.shadow.mapSize.set(1024, 1024);
     ensLight.shadow.bias = -0.0005;
     ensLight.shadow.camera.near = 0.5;
@@ -1390,7 +1406,7 @@ html{scroll-behavior:smooth}
 
     const sunLight = new THREE.DirectionalLight(0xfff1d6, 1.35);
     sunLight.position.set(16, 22, 14);
-    sunLight.castShadow = true;
+    sunLight.castShadow = false;
     sunLight.shadow.mapSize.set(IS_IOS ? 1024 : 2048, IS_IOS ? 1024 : 2048);
     sunLight.shadow.camera.left = -22;
     sunLight.shadow.camera.right = 22;
@@ -5010,6 +5026,7 @@ ${entry.a}`;
     applyProcessStep();
 
     const moonHolderSet = new Set(moonHolders.map(m => m.holder));
+    const sphereLod = window.CursusFleetLod.createSphereLod(THREE, scene, camera, () => Math.max(1, host.clientHeight));
     let _lastAnimMs = performance.now();
     function animate() {
       requestAnimationFrame(animate);
@@ -5058,6 +5075,7 @@ ${entry.a}`;
         }
       }
       controls.update(_dt);
+      sphereLod.update();
       if (ambientAudio.on && ambientAudio.filter && ambientAudio.ctx) {
         // Gently open filter sheen when zooming closer to celestial bodies
         const proximity = Math.max(0, Math.min(1, 1 - (controls.spherical.radius - 1) / 36));
