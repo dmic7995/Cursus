@@ -234,6 +234,8 @@ mark{background:var(--rubric-bg);color:var(--rubric);padding:0 2px;border-radius
   z-index:95;
   display:flex;align-items:center;gap:10px;
 }
+.rig-slot{margin:1.8rem 0 0}
+.rig-slot.is-waiting{min-height:min(620px,96vw)}
 body.room-cosmos #desk-fab-top{display:none!important}
 /* Cosmos has its own controls in the bottom left corner; the two floating pills covered them */
 body.room-cosmos #cx-constellation-trigger,body.room-cosmos .cx-sync:not(.warn){display:none!important}
@@ -451,6 +453,7 @@ body.room-cosmos #cx-constellation-trigger,body.room-cosmos .cx-sync:not(.warn){
     </div>
     <div class="dpanel" id="p-vols" role="tabpanel" aria-labelledby="t-vols">
     <ol class="vols" id="vols"></ol>
+    <div class="rig-slot" id="rig-slot" hidden></div>
     <section class="aids-sec" aria-labelledby="aids-heading">
       <div class="aids-head">
         <h2 class="aids-title" id="aids-heading">Interactive Learning Aids</h2>
@@ -1011,6 +1014,30 @@ window.addEventListener("message",function(ev){
   }).then(function(r){ reply({result:r===undefined?null:r}); },function(e){ reply({error:errOf(e)}); });
 });
 
+/* The coring rig (tools/rig, assets/coring-rig.js): progress in both volumes as two wells. Its files are
+   fetched only when its place on the dashboard comes near, or when Mensura asks for them. The one-file
+   backup does not have them, so there its place stays empty. */
+var rigFiles=null, rigHere=null;
+window.__CURSUS_RIG_READY=function(){
+  if(location.protocol==="file:"||!window.__CURSUS_LOAD) return Promise.reject(new Error("no rig files here"));
+  function js(src){ return new Promise(function(ok,no){ var s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=function(){ s.remove(); no(new Error(src)); }; document.head.appendChild(s); }); }
+  function json(u){ return fetch(u,{cache:"no-cache"}).then(function(r){ if(!r.ok) throw new Error(u+": HTTP "+r.status); return r.json(); }); }
+  return rigFiles=rigFiles||Promise.all([js("assets/mensura-model.js"),js("assets/coring-rig.js"),json("data/mensura/index.json"),json("data/progress/logic-tracker.json"),json("data/progress/natphil.json")])
+    .then(function(v){ return {rig:window.__CURSUS_RIG,model:window.__MENSURA_MODEL,index:v[2],seed:{s:v[3],e:v[4]}}; },function(e){ rigFiles=null; throw e; });
+};
+function placeRig(){
+  var slot=$("#rig-slot"); if(!slot||!window.IntersectionObserver||!window.__CURSUS_LOAD||location.protocol==="file:") return;
+  slot.hidden=false; slot.classList.add("is-waiting");
+  var io=new IntersectionObserver(function(es){
+    if(!es.some(function(e){ return e.isIntersecting; })) return; io.disconnect();
+    window.__CURSUS_RIG_READY().then(function(r){
+      slot.classList.remove("is-waiting");
+      rigHere=r.rig.mount(slot,{index:r.index,model:r.model,seeds:{logic:r.seed,natural:r.seed},open:openEntry});
+    }).catch(function(){ slot.hidden=true; });
+  },{rootMargin:"300px 0px"});
+  io.observe(slot);
+}
+
 /* Open one entry of a tracker from another page. The tracker may still be loading, so the request is
    repeated until it answers "opened" (assets/fab-nav.js), for at most 20 seconds. */
 var wantEntry=null;
@@ -1357,6 +1384,7 @@ function hydrateLiveProgress(){
   }
 }
 function boot(){
+  placeRig();
   hydrateLiveProgress();
   var h=""; try{ h=location.hash.slice(1); }catch(e){}
   show(h);

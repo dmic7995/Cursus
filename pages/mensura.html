@@ -51,6 +51,7 @@ p{margin:0}
 
 .bar{display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden}
 .bar i{display:block;min-width:2px;background:var(--track)}
+#rig{margin-top:1.2rem;min-height:2px}
 .f-read{background:var(--water)!important}
 .f-prog{background:var(--oil)!important}
 .f-skip{background:repeating-linear-gradient(135deg,var(--oil) 0 2px,var(--panel) 2px 5px)!important}
@@ -115,6 +116,7 @@ summary{display:inline-flex;align-items:center;min-height:32px;cursor:pointer;fo
   </header>
   <div class="vols" id="vols" role="group" aria-label="Choose a volume"></div>
   <div class="grid" id="grid"></div>
+  <div id="rig" hidden></div>
 </main>
 <div class="tip" id="tip" hidden></div>
 <script>"@@CURSUS:raw:assets/mensura-model.js@@"</script>
@@ -368,6 +370,21 @@ else window.addEventListener("resize",draw);
 window.addEventListener("storage",function(e){ if(e.key===MM.KEYS.logic||e.key===MM.KEYS.natural) refresh(); });
 window.addEventListener("message",function(ev){ var m=ev.data; if(m&&m.__cursus===1&&m.op==="active"&&m.active) refresh(); });
 window.__MENSURA={data:data,analyse:analyse,index:INDEX};
+/* Both volumes as two wells: the shell holds the figure (index.html, __CURSUS_RIG_READY) and it is drawn
+   here from the same figures as the charts above. Not in the one-file backup. */
+(function(){
+  var up=null, slot=$("#rig"); try{ up=window.parent!==window&&window.parent.__CURSUS_RIG_READY; }catch(e){}
+  if(!up||!window.IntersectionObserver) return;
+  slot.hidden=false;
+  var io=new IntersectionObserver(function(es){
+    if(!es.some(function(e){ return e.isIntersecting; })) return; io.disconnect();
+    window.parent.__CURSUS_RIG_READY().then(function(r){
+      var seed=window.__SEED;
+      window.__RIG=r.rig.mount(slot,{index:INDEX,model:MM,seeds:{logic:seed,natural:seed},open:function(id,entry){ window.parent.postMessage({__cursus:1,op:"nav",id:id,entry:entry},"*"); }});
+    }).catch(function(){ slot.hidden=true; });
+  },{rootMargin:"300px 0px"});
+  io.observe(slot);
+})();
 })();
 </script>
 </body>

@@ -11,6 +11,7 @@ Usage: python3 -I tools/verify_cursus.py [repo_dir] [--against ORIGINAL.html]
      reads Logica and Natural Philosophy), each stay under 1.5 MB gzipped and 40 files
   6. data/mensura/index.json matches the entries (tools/build_mensura_index.py)
   7. data/study: citations point at real entries, every petroleum source has a bibliographic record
+  8. assets/coring-rig.js was built from the current entry counts and tools/rig sources (tools/rig/build.mjs)
   --against: also check that the build without progress equals ORIGINAL.html
 """
 import gzip, json, os, re, sys
@@ -140,6 +141,17 @@ def main(root, against=None):
     have_ix = L.read(root, M.OUT) if os.path.isfile(os.path.join(root, M.OUT)) else None
     if have_ix != M.text(root):
         fail("%s is out of date: run python3 -I tools/build_mensura_index.py" % M.OUT)
+
+    try:
+        rig = L.read(root, "assets/coring-rig.js")
+        geo = json.loads(rig[rig.index("var GEO=") + 8:rig.index(";\nvar ART=")])
+        idx = json.loads(L.read(root, "data/mensura/index.json"))
+        want = [[sum(len(u["ids"]) if "ids" in u else u["n"] for u in p["units"]) for p in v["parts"]]
+                for vid in ("logic", "natural") for v in idx["volumes"] if v["id"] == vid]
+        if geo["n"] != want or L.read(root, "tools/rig/live.js").strip() not in rig:
+            fail("assets/coring-rig.js is out of date: run node tools/rig/build.mjs --kit <anatomy kit folder>")
+    except Exception as e:
+        fail("assets/coring-rig.js unreadable: %s" % e)
 
     # Repetitio: citations point at real entries, every petroleum source has a record, data sets exist
     try:
