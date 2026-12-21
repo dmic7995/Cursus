@@ -5532,6 +5532,13 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       if (!f || App.state.readMode) return null;
       const spread = document.getElementById("bookSpread");
       if (!spread || spread.hidden) return null;
+      /* Asked for the other way while the leaf is still turning: the same leaf goes back from where it is. */
+      const going = this._turn;
+      if (going && !interactive && going.leafEl) {
+        const back = Math.abs(going.targetAngle) < 90;
+        if (delta === -going.delta && !back) { this.animateTurnTo(0); return going; }
+        if (delta === going.delta && back) { this.animateTurnTo(going.delta > 0 ? -180 : 180); return going; }
+      }
       const fromIdx = App.state.openIndex;
       const toIdx = Math.max(0, Math.min(f.slips.length, fromIdx + delta));
       if (toIdx === fromIdx) return null;
