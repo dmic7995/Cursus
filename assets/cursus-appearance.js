@@ -593,6 +593,7 @@
         "background:radial-gradient(50% 45% at 32% 24%,color-mix(in srgb,var(--gilt,#866a2a) 20%,transparent) 0%,transparent 72%);" +
         "animation:cxLightSweep 18s ease-in-out infinite;" +
       "}" +
+      "#cx-art-stage[data-rest] .cx-art-light{animation-play-state:paused}" +
       ":root[data-art=\"static\"] #cx-art-stage .cx-art-light," +
       ":root[data-motion=\"reduced\"] #cx-art-stage .cx-art-light{animation:none!important;opacity:.36}" +
 
@@ -1059,6 +1060,21 @@
       pillPause.setAttribute("aria-label", userPaused ? "Resume artwork slideshow" : "Pause artwork slideshow");
     }
 
+    /* The painting drifts on the dashboard only. While a page is open it holds still where it is,
+       and goes on from there when the page is closed; the pause button holds it too. The slideshow
+       itself (one painting fading into the next) keeps its own rhythm. */
+    function atRest() {
+      if (userPaused || !canRunSlideshow()) return true;
+      if (surface !== "desk") return true;
+      var deskEl = document.getElementById("desk");
+      return !!(deskEl && deskEl.hidden);
+    }
+    function syncDrift() {
+      var rest = atRest();
+      stage.toggleAttribute("data-rest", rest);
+      if (activeAnim) { try { if (rest) activeAnim.pause(); else activeAnim.play(); } catch (e) {} }
+    }
+
     function stopTimer() {
       if (timer) { clearTimeout(timer); timer = null; }
     }
@@ -1101,11 +1117,17 @@
 
       var commitLayer = function () {
         inImg.style.objectPosition = plate.pos || "50% 42%";
-        if (activeAnim) { try { activeAnim.cancel(); } catch (e) {} activeAnim = null; }
+        if (activeAnim) {
+          /* keep the outgoing painting where the drift had taken it, or it would jump as it fades */
+          try { outImg.style.transform = getComputedStyle(outImg).transform; } catch (e) {}
+          try { activeAnim.cancel(); } catch (e) {}
+          activeAnim = null;
+        }
 
         var aMode = document.documentElement.getAttribute("data-art");
         if (!coarseDevice && aMode !== "static" && !isMotionReduced()) {
           activeAnim = startDetailTour(inImg, plate, slideDuration() * 1.45);
+          syncDrift();
         } else {
           inImg.style.transform = (plate.tour && plate.tour[0]) || "scale(1.12)";
         }
@@ -1143,6 +1165,7 @@
     }
 
     function syncActiveDeck(forceShow) {
+      syncDrift();
       var target = resolveShellDeck();
       var hideAll = (target === "3d");
       stage.hidden = hideAll;
@@ -1170,6 +1193,7 @@
       else if (act === "pause") {
         userPaused = !userPaused;
         syncPauseBtn();
+        syncDrift();
         scheduleNext();
       }
     });
@@ -1213,7 +1237,7 @@
 
     artController = {
       refresh: function () {
-        if (!canRunSlideshow()) { stopTimer(); return; }
+        if (!canRunSlideshow()) { stopTimer(); syncDrift(); return; }
         syncActiveDeck(false);
       }
     };

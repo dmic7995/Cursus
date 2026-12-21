@@ -83,9 +83,38 @@
      page gets about 15 frames a second instead of 60; any input restores the full rate at once.
      Animations stay correct because they are timed by the clock, not by frame count. */
   var lastInput=(window.performance&&performance.now())||0, lastFrame=0, IDLE_AFTER=6000, IDLE_GAP=66;
-  ["pointerdown","pointermove","wheel","keydown","touchstart"].forEach(function(t){
-    window.addEventListener(t,function(){ lastInput=performance.now(); },{passive:true,capture:true});
+
+  /* Rest: after 30 s without input (4 s when the reader asks for reduced motion) the scene comes to
+     rest and nothing is drawn or computed. Any input, scroll, resize or theme change wakes it on the
+     next frame. A page says when it may rest with window.__perf3dRestOK(). The time spent resting is
+     kept in window.__perf3dRested (ms), so a page that moves by the clock can leave it out and go on
+     from where it stopped instead of jumping. */
+  var REST_AFTER=30000, REST_REDUCED=4000, restFrom=0;
+  window.__perf3dRested=0;
+  function motionReduced(){
+    try{
+      if(document.documentElement.getAttribute("data-motion")==="full") return false;
+      return document.documentElement.getAttribute("data-motion")==="reduced" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    }catch(e){ return false; }
+  }
+  function shouldRest(now){
+    if(restFrom) return true;
+    if(now-lastInput < (motionReduced() ? REST_REDUCED : REST_AFTER)) return false;
+    try{ if(typeof window.__perf3dRestOK!=="function" || !window.__perf3dRestOK()) return false; }catch(e){ return false; }
+    restFrom=now;
+    return true;
+  }
+  function wake(){
+    lastInput=performance.now();
+    if(!restFrom) return;
+    window.__perf3dRested+=lastInput-restFrom;
+    restFrom=0;
+    flushParked();
+  }
+  ["pointerdown","pointermove","wheel","keydown","touchstart","resize","focusin"].forEach(function(t){
+    window.addEventListener(t,wake,{passive:true,capture:true});
   });
+  document.addEventListener("scroll",wake,{passive:true,capture:true});
   function throttled(now){
     var ok=false;
     try{ ok=typeof window.__perf3dIdleOK==="function" && !!window.__perf3dIdleOK(); }catch(e){}
@@ -94,7 +123,7 @@
   }
 
   function flushParked(){
-    if(!checkVisible()) return;
+    if(!checkVisible() || restFrom) return;
     var ids=parkedOrder.splice(0);
     for(var i=0;i<ids.length;i++){
       var id=ids[i], cb=parked[id];
@@ -104,14 +133,14 @@
   }
 
   window.requestAnimationFrame=function(cb){
-    if(!checkVisible()){
+    if(restFrom || !checkVisible()){
       var fid=-(++nextFakeId);
       parked[fid]=cb;
       parkedOrder.push(fid);
       return fid;
     }
     var wrapped=function(ts){
-      if(!checkVisible()){
+      if(!checkVisible() || shouldRest(performance.now())){
         var fid=-(++nextFakeId);
         parked[fid]=cb;
         parkedOrder.push(fid);
@@ -134,13 +163,14 @@
   window.addEventListener("message", function(ev){
     var m=ev.data;
     if(!m || m.__cursus!==1) return;
-    if(m.op==="active"){ active=!!m.active; if(active) flushParked(); }
-    if(m.op==="theme"){ applyThemeAttr(m.theme); }
+    if(m.op==="active"){ active=!!m.active; if(active){ wake(); flushParked(); } }
+    if(m.op==="theme"){ applyThemeAttr(m.theme); wake(); }
   });
   document.addEventListener("visibilitychange", function(){
-    if(!document.hidden) flushParked();
+    if(!document.hidden){ wake(); flushParked(); }
   });
   window.addEventListener("focus", function(){
+    wake();
     if(checkVisible()) flushParked();
   });
 
