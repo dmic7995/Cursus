@@ -899,6 +899,7 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
   <script>"@@CURSUS:raw:assets/fleet/stations.js@@"</script>
   <script>"@@CURSUS:raw:assets/fleet/satellites.js@@"</script>
   <script>"@@CURSUS:raw:assets/fleet/index.js@@"</script>
+  <script>"@@CURSUS:raw:assets/fleet/lod.js@@"</script>
   <script>
     const ANATOMY_PLATES = Object.assign(
       {},
@@ -949,7 +950,12 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
     })();
 
     const animatedParts = [];
-    function spin(mesh, axis, speed) { animatedParts.push({ mesh, axis, speed }); }
+    /* A card shows its craft whole, so the parts are merged by material (assets/fleet/lod.js): about 15
+       draws instead of up to 490. The workbench still builds the full model, whose parts come apart. */
+    const fleetLod = window.CursusFleetLod.createLod(THREE, {});
+    let merging = false;
+    function spin(mesh, axis, speed) { if (merging) fleetLod.collectSpin(mesh, axis, speed); else animatedParts.push({ mesh, axis, speed }); }
+    function mergedModel(build) { merging = true; try { return fleetLod.merged(build, animatedParts); } finally { merging = false; } }
 
     const FLEET = window.CursusFleet.create(THREE, {
       renderer: renderer,
@@ -1135,15 +1141,12 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
         const fillL = new THREE.DirectionalLight(0x88ccff, 1.95); fillL.position.set(-3.5, 1.5, 2.8); sc.add(fillL);
         const rimL = new THREE.DirectionalLight(0xf3d49b, 1.65); rimL.position.set(-2.5, -1.8, -3.5); sc.add(rimL);
 
-        let mesh;
-        if (it.cat === "station") {
-          mesh = it.id === "hyperjump" ? FLEET.hyperjumpGateModel(it.accent)
+        const mesh = mergedModel(() => {
+          if (it.cat === "station") return it.id === "hyperjump" ? FLEET.hyperjumpGateModel(it.accent)
                : (it.id === "carrier" ? FLEET.carrierFerryModel(it.accent) : FLEET.stationModel(it.accent, it.id));
-        } else if (it.cat === "ship") {
-          mesh = FLEET.shipModel(it.id, it.accent);
-        } else {
-          mesh = FLEET.satelliteModel(it.id, it.accent);
-        }
+          if (it.cat === "ship") return FLEET.shipModel(it.id, it.accent);
+          return FLEET.satelliteModel(it.id, it.accent);
+        });
 
         const box = new THREE.Box3().setFromObject(mesh);
         const size = box.getSize(new THREE.Vector3());

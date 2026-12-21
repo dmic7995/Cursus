@@ -1,4 +1,4 @@
-/* Cursus Fleet, level of detail (used by pages/cosmos.html)
+/* Cursus Fleet, level of detail (pages/cosmos.html) and merged models (pages/ships.html)
 
    The fleet builders make a craft from 80 to 490 small meshes. Cosmos flies about 1,080 craft, most of
    them a few pixels wide, so drawing every part of every craft cost some 45,000 draw calls a frame.
@@ -15,7 +15,10 @@
 
    craft(key, build) returns an empty Group to place like the model itself. The page tells the LOD what
    it used to write into the model: userData.beaconOp (beacon brightness) and userData.dep (0 none,
-   1 dependency, 2 direct link: the highlight glow). Call update() after the craft have been placed. */
+   1 dependency, 2 direct link: the highlight glow). Call update() after the craft have been placed.
+
+   merged(build, spins) returns one near model on its own, for a page that shows each craft large; its
+   spinning parts are pushed to spins as { mesh, axis, speed }. */
 (function (root) {
   "use strict";
 
@@ -159,9 +162,11 @@
       if (!m.isMeshBasicMaterial) return m.uuid;
       return ["b", m.color.getHex(), m.opacity, m.transparent, m.blending, m.side, m.depthWrite, m.map ? m.map.uuid : ""].join();
     }
-    function bake(d) {
+    /* Take a freshly built model apart: static meshes by material, per spinning part; glows, plumes and
+       lines on their own. */
+    function analyse(build) {
       pendingSpins.length = 0;
-      const proto = d.build();
+      const proto = build();
       const spinOf = new Map(pendingSpins.map(s => [s.mesh, s])); pendingSpins.length = 0;
       proto.position.set(0, 0, 0); proto.quaternion.set(0, 0, 0, 1); proto.scale.set(1, 1, 1); proto.updateMatrixWorld(true);
       const rootFrame = { inv: new THREE.Matrix4(), parent: null, spin: null, buckets: new Map(), extras: [] };
@@ -195,7 +200,11 @@
         o.children.forEach(ch => visit(ch, frame));
       })(proto, rootFrame);
       box.getBoundingSphere(_s);
-      d.radius = _s.radius + _s.center.length();
+      return { frames, all, glows, radius: _s.radius + _s.center.length() };
+    }
+    function bake(d) {
+      const { frames, all, glows, radius } = analyse(d.build);
+      d.radius = radius;
       d.glows = glows;
       d.far = TIERS.map((tier, i) => {
         const geo = bakeFar(all, d.radius, tier); if (!geo) return null;
@@ -263,6 +272,12 @@
         if (!d) { designs.set(key, d = { key, build, crafts: [], ready: false, radius: 0, far: [], n: [0, 0] }); queue.push(d); }
         const g = new THREE.Group(), c = { g, d, near: null, on: false };
         d.crafts.push(c); crafts.push(c);
+        return g;
+      },
+      merged(build, spins) {
+        const near = makeNear({ frames: analyse(build).frames, merged: false }), g = new THREE.Group();
+        near.top.forEach(o => g.add(o)); g.updateMatrixWorld(true);
+        near.spins.forEach(s => spins.push(s));
         return g;
       },
       get ready() { return !queue.length; },
