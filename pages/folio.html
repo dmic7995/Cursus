@@ -2165,24 +2165,21 @@ html.in-cursus .tray-wrap { margin-bottom: 0; }
 }
 .shelf-acc.is-collapsed .shelf-acc-inner { opacity: 0; transition-delay: 0ms; }
 
+/* Reduced motion. The site's own Motion setting decides: "Dynamic (Full)" keeps the motion whatever the
+   system says, "Reduced" removes it, "Match OS" follows the system. */
+:root[data-motion="reduced"] .undo-ring-svg, :root[data-motion="reduced"] .hold-fill, :root[data-motion="reduced"] .gliding-pill { display: none; }
+:root[data-motion="reduced"] .undo-cd-text { display: inline; }
+:root[data-motion="reduced"] .shelf-acc { transition: none; }
+:root[data-motion="reduced"] .shelf-acc-inner { transition: opacity 140ms ease; }
+:root[data-motion="reduced"] *, :root[data-motion="reduced"] *::before, :root[data-motion="reduced"] *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+:root[data-motion="reduced"] .tray-slip.is-error-shake { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  .undo-ring-svg { display: none; }
-  .undo-cd-text { display: inline; }
-  .hold-fill { display: none; }
-  .gliding-pill { display: none; }
-  .shelf-acc { transition: none; }
-  .shelf-acc-inner { transition: opacity 140ms ease; }
-}
-
-/* Reduced motion honours */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-  .tray-slip.is-error-shake { animation: none !important; }
+  :root:not([data-motion="full"]) .undo-ring-svg, :root:not([data-motion="full"]) .hold-fill, :root:not([data-motion="full"]) .gliding-pill { display: none; }
+  :root:not([data-motion="full"]) .undo-cd-text { display: inline; }
+  :root:not([data-motion="full"]) .shelf-acc { transition: none; }
+  :root:not([data-motion="full"]) .shelf-acc-inner { transition: opacity 140ms ease; }
+  :root:not([data-motion="full"]) *, :root:not([data-motion="full"]) *::before, :root:not([data-motion="full"]) *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  :root:not([data-motion="full"]) .tray-slip.is-error-shake { animation: none !important; }
 }
 
 @media print {
@@ -2194,6 +2191,13 @@ html.in-cursus .tray-wrap { margin-bottom: 0; }
 </style>
 </head>
 <body>
+<script>
+/* the site's Motion setting first, then the system's */
+function motionReduced() {
+  const m = document.documentElement.getAttribute("data-motion");
+  return m === "reduced" || (m !== "full" && !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches));
+}
+</script>
 
 <header class="running-head" id="runningHead">
   <div class="rh-left">
@@ -2987,7 +2991,7 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       const targetPct = Fit.stopPct(stop);
       if (window.FoliaApp) window.FoliaApp.updateSceneIndicators(stop === "composing" ? "compositio" : "lectio");
 
-      const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const reduced = motionReduced();
       if (!animate || reduced || Math.abs(targetPct - prevPct) < 0.005) {
         Fit.measure();
         this.onSettleVisuals();
@@ -3268,7 +3272,7 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
   const Motion = {
     enabled: true,
     get reduce() {
-      return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      return motionReduced();
     },
     effects: {},
     _undoBars: [],
@@ -4574,7 +4578,7 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
         try { localStorage.setItem("cursus-theme", next); } catch (e) {}
         if (window.__CURSUS_APPEARANCE) window.__CURSUS_APPEARANCE.apply(window.__CURSUS_APPEARANCE.get());
       };
-      if (document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (document.startViewTransition && !motionReduced()) {
         document.startViewTransition(apply);
       } else {
         apply();
@@ -5576,7 +5580,7 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       if (turn.rafId) cancelAnimationFrame(turn.rafId);
       turn.targetAngle = targetAngle;
 
-      const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const reduced = motionReduced();
       const finishTurn = () => {
         const App = window.FoliaApp;
         if (turn.rafId) cancelAnimationFrame(turn.rafId);

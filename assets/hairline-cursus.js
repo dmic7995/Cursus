@@ -420,8 +420,13 @@ var HL = (() => {
       raf = requestAnimationFrame(frame);
     }
   }
+  /* the site's Motion setting first, then the system's */
+  var siteReduced = () => {
+    const m = document.documentElement.getAttribute("data-motion");
+    return m === "reduced" || m !== "full" && !!rm?.matches;
+  };
   var onMotion = () => {
-    setReducedMotion(!!rm?.matches);
+    setReducedMotion(siteReduced());
     boards.forEach(wake);
   };
   function start() {
@@ -437,7 +442,7 @@ var HL = (() => {
       }
     }, { rootMargin: "80px" });
     rm = matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(rm.matches);
+    onMotion();
     rm.addEventListener("change", onMotion);
   }
   function stop() {
@@ -744,7 +749,7 @@ var HL = (() => {
       ".chl-foot{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-height:18px;padding:4px 2px 0;border-top:1px solid var(--line,#d9cbae);overflow:hidden}"+
       ".chl-read{font:500 .78rem var(--sans,system-ui,sans-serif);color:var(--ink,#22190f);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"+
       ".chl-hint{font:400 .72rem var(--serif,Georgia,serif);font-style:italic;color:var(--mute,#6b5d4e);white-space:nowrap;flex:none}"+
-      "@media (prefers-reduced-motion:reduce){.chl-stage path{transition:none}}";
+      "@media (prefers-reduced-motion:reduce){:root:not([data-motion=\"full\"]) .chl-stage path{transition:none}}:root[data-motion=\"reduced\"] .chl-stage path{transition:none}";
     (document.head||document.documentElement).appendChild(s);
   }
 

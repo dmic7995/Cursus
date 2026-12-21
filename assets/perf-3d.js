@@ -66,12 +66,14 @@
      from where it stopped instead of jumping. */
   var REST_AFTER=30000, REST_REDUCED=4000, restFrom=0;
   window.__perf3dRested=0;
+  /* The site's Motion setting first (the shell has it before this page's own copy is set), then the system's. */
   function motionReduced(){
-    try{
-      if(document.documentElement.getAttribute("data-motion")==="full") return false;
-      return document.documentElement.getAttribute("data-motion")==="reduced" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    }catch(e){ return false; }
+    var m=document.documentElement.getAttribute("data-motion");
+    try{ m=m || window.parent.document.documentElement.getAttribute("data-motion"); }catch(e){}
+    if(m==="full") return false;
+    try{ return m==="reduced" || window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){ return false; }
   }
+  window.__perf3dMotionReduced=motionReduced;
   function shouldRest(now){
     if(restFrom) return true;
     if(now-lastInput < (motionReduced() ? REST_REDUCED : REST_AFTER)) return false;
@@ -264,8 +266,9 @@
         "input[type=\"search\"],input[type=\"text\"],select,textarea{font-size:16px!important}" +
       "}" +
       "@media (prefers-reduced-motion:reduce){" +
-        "*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}" +
-      "}";
+        ":root:not([data-motion=\"full\"]) *,:root:not([data-motion=\"full\"]) *::before,:root:not([data-motion=\"full\"]) *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}" +
+      "}" +
+      ":root[data-motion=\"reduced\"] *,:root[data-motion=\"reduced\"] *::before,:root[data-motion=\"reduced\"] *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}";
 
     if(!isShips){
       css+=

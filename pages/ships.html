@@ -812,7 +812,8 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
 .cursus-fab-pop-item:hover,.cursus-fab-pop-item.active{background:var(--rubric-bg,#f4e5e0);color:var(--rubric,#a11a1e);border-color:var(--rubric-soft,#cb847d)}
 .cursus-fab-pop-dot{width:7px;height:7px;transform:rotate(45deg);flex:none;background:var(--line,#d9cbae)}
 .cursus-fab-pop-item.active .cursus-fab-pop-dot,.cursus-fab-pop-item:hover .cursus-fab-pop-dot{background:var(--rubric,#a11a1e)}
-@media (prefers-reduced-motion: reduce){.it,.cursus-fab-btn,.cursus-fab-popover{transition-duration:.01ms!important}}
+:root[data-motion="reduced"] :is(.it,.cursus-fab-btn,.cursus-fab-popover){transition-duration:.01ms!important}
+@media (prefers-reduced-motion: reduce){:root:not([data-motion="full"]) :is(.it,.cursus-fab-btn,.cursus-fab-popover){transition-duration:.01ms!important}}
 </style>
 </head>
 <body class="iso">
@@ -1815,7 +1816,7 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
 
     /* ==================== GLOBAL HEADER CONTROLS ==================== */
     /* off to begin with for readers who ask for reduced motion; the button still turns it on */
-    let turntable = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let turntable = !(window.__perf3dMotionReduced && window.__perf3dMotionReduced());
     if (!turntable) {
       const b = document.getElementById("btn-turntable");
       b.classList.remove("is-active"); b.textContent = "Turntable: OFF";

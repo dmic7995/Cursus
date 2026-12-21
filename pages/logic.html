@@ -130,7 +130,7 @@ body.k-hdr-collapsed .k-navrow{margin-top:0}
 .lg th{font:600 .86rem var(--sans);color:var(--muted)}
 .lg .eq{font-family:var(--sans);white-space:nowrap}
 .lg footer{margin-top:3rem;color:var(--muted);font-size:.88rem;border-top:1px solid var(--rule);padding-top:1rem}
-@media (prefers-reduced-motion:reduce){.lg .layer{transition:none}}
+@media (prefers-reduced-motion:reduce){:root:not([data-motion="full"]) .lg .layer{transition:none}}
 .lg .toc{display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0 0;padding:0;list-style:none}
 .lg .toc a{display:block;font:500 .9rem var(--sans);color:var(--ink);text-decoration:none;border:1.5px solid var(--rule);border-radius:6px;padding:.3rem .6rem}
 .lg .toc a:hover{border-color:var(--construct)}
@@ -165,7 +165,7 @@ body.k-hdr-collapsed .k-navrow{margin-top:0}
 .lg .tree ul{margin:.3rem 0 .4rem;padding-left:1.1rem;font-size:.96rem}
 .lg .tree li{margin:.3rem 0}
 .lg .tree b{font-style:italic;font-weight:600}
-@media (prefers-reduced-motion:reduce){.lg .bar span{transition:none}}
+@media (prefers-reduced-motion:reduce){:root:not([data-motion="full"]) .lg .bar span{transition:none}}
 .lg .companions{font-size:.92rem}
 .lg .companions a{color:var(--construct)}
 .lg .tray{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:.9rem;margin:1.2rem 0}
@@ -375,7 +375,7 @@ body.k-hdr-collapsed .k-navrow{margin-top:0}
 .lg th{font:600 .86rem var(--sans);color:var(--muted)}
 .lg .eq{font-family:var(--sans);white-space:nowrap}
 .lg footer{margin-top:3rem;color:var(--muted);font-size:.88rem;border-top:1px solid var(--rule);padding-top:1rem}
-@media (prefers-reduced-motion:reduce){.lg .layer{transition:none}}
+@media (prefers-reduced-motion:reduce){:root:not([data-motion="full"]) .lg .layer{transition:none}}
 .lg .toc{display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0 0;padding:0;list-style:none}
 .lg .toc a{display:block;font:500 .9rem var(--sans);color:var(--ink);text-decoration:none;border:1.5px solid var(--rule);border-radius:6px;padding:.3rem .6rem}
 .lg .toc a:hover{border-color:var(--construct)}
@@ -410,7 +410,7 @@ body.k-hdr-collapsed .k-navrow{margin-top:0}
 .lg .tree ul{margin:.3rem 0 .4rem;padding-left:1.1rem;font-size:.96rem}
 .lg .tree li{margin:.3rem 0}
 .lg .tree b{font-style:italic;font-weight:600}
-@media (prefers-reduced-motion:reduce){.lg .bar span{transition:none}}
+@media (prefers-reduced-motion:reduce){:root:not([data-motion="full"]) .lg .bar span{transition:none}}
 .lg .span{color:var(--muted);font-size:.92rem;margin-top:-.3rem}
 .lg .stop{margin:1.6rem 0 0;padding:.2rem 0 .2rem 1rem;border-left:2px solid var(--rule)}
 .lg .stop h3{margin-top:.2rem}
@@ -558,7 +558,7 @@ form.k-add input,form.k-add select,form.k-add textarea{padding:8px;border:1px so
 @media (max-width:620px){ .k-log{gap:1px} .k-row{grid-template-columns:2.7rem 1fr;gap:4px} .k-row .k-rl{font-size:.56rem} .k-cells{height:6px;border-width:0 1px} .k-logmeta{margin-top:3px;font-size:.72rem} .k-tabs{margin-top:5px} .k-tabs button{padding:5px 8px;font-size:.84rem} html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 150px)} .k-unit,.k-entry{scroll-margin-top:150px} }
 @media (max-width:520px){ .k-tbar{grid-template-columns:1fr} .k-tbar .k-ctl{width:100%;grid-template-columns:1fr 1fr} }
 @media (min-width:700px){ .k-top h1{font-size:2.2rem} .k-wrap{padding:0 24px 90px} .k-cells{height:11px} }
-@media (prefers-reduced-motion:no-preference){ html{scroll-behavior:smooth} }
+:root[data-motion="full"]{scroll-behavior:smooth} @media (prefers-reduced-motion:no-preference){ html:not([data-motion="reduced"]){scroll-behavior:smooth} }
 .k-flash{animation:kfl 1.6s ease-out}
 @keyframes kfl{from{box-shadow:0 0 0 4px var(--light)}to{box-shadow:0 0 0 0 transparent}}
 .lg .lbl.qm{color:var(--master)}

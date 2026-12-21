@@ -3556,7 +3556,7 @@ ${entry.a}`;
       if (!schemaGroup.visible) setSchemaFocus(false);
     });
     /* off to begin with for readers who ask for reduced motion; the button still turns it on */
-    let celestialMotion = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let celestialMotion = !(window.__perf3dMotionReduced && window.__perf3dMotionReduced());
     if (!celestialMotion) {
       const b = document.getElementById('btn-motion');
       b.classList.remove('is-active'); b.textContent = 'Celestial Motion: OFF';

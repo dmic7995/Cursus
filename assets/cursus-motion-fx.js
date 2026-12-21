@@ -373,8 +373,8 @@
 
       /* Accessibility */
       "@media (prefers-reduced-motion:reduce){" +
-        ".cx-fx-folio,.cx-jump-halo,.cx-status-breath,#" + RUBRIC_ID + "{animation:none!important;transform:none!important}" +
-        ".cx-nat-sec,.cx-tile,.vol,.rf-card{transition:none!important}" +
+        ":root:not([data-motion=\"full\"]) :is(.cx-fx-folio,.cx-jump-halo,.cx-status-breath,#" + RUBRIC_ID + "){animation:none!important;transform:none!important}" +
+        ":root:not([data-motion=\"full\"]) :is(.cx-nat-sec,.cx-tile,.vol,.rf-card){transition:none!important}" +
       "}" +
       ":root[data-motion=\"reduced\"] .cx-fx-folio," +
       ":root[data-motion=\"reduced\"] .cx-jump-halo," +

@@ -165,7 +165,7 @@ table{border-collapse:collapse;font-size:.85rem;width:100%}
 .tw{overflow-x:auto}
 td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 @media (min-width:700px){ h1{font-size:2.2rem} .wrap{padding:0 24px 80px} }
-@media (prefers-reduced-motion:no-preference){ html{scroll-behavior:smooth} }
+:root[data-motion="full"]{scroll-behavior:smooth} @media (prefers-reduced-motion:no-preference){ html:not([data-motion="reduced"]){scroll-behavior:smooth} }
 
 /* fit: fill the screen on every device, text scaled proportionately to the screen */
 html{font-size:clamp(16px,calc(13.5px + .36vw),21.5px);-webkit-text-size-adjust:100%;text-size-adjust:100%}
