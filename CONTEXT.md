@@ -14,12 +14,16 @@ assets/manifest.json               "pages": page id -> page file (logic, natural
 assets/transitions.js              #cx-veil shell/room fade transitions, iframe active-state pause, first-paint dashboard snapshot, SW registration
 assets/cursus-appearance.js        Pre-1955 palettes, typography, Liquid Glass housing, pointer illumination (--lg-x/--lg-y), full-bleed art slideshow
 assets/cursus-progress-ui.js       Big-tile section cards (.cx-nat-sec), horizontal sub-tile rails (.cx-rail/.cx-tile), open reading stage (.cx-stage), Undo toast
-assets/cursus-motion-fx.js         Hardware-calibrated motion engine: GPU clip-path stage fold, touch swipe Prev/Next & pull-to-close, scroll rubric/parallax, folio fan-in
+assets/cursus-motion-fx.js         Motion engine: touch swipe Prev/Next & pull-to-close, scroll rubric/parallax, folio fan-in. A module's opening is moved once, by cursus-progress-ui.js (STAGE_TIME)
 assets/cursus-system.js            Presentation-only refinement layer for every page (Latin glyphs, full-width facing reading stage, serif reading prose, label style, rail-arrow gutter); see DESIGN.md §6
 assets/cursus-constellation.js     Lazy-loaded 60-120fps 3D Treatise Constellation & Citation Point-Cloud modal reading live DOM progress
 assets/fab-nav.js                  Bottom-right floating navigation dock and section switcher
 assets/hairline-cursus.js          Ecclesiastical hairline rules and typographic framing for Logica & Natural Philosophy
-assets/perf-3d.js                  WebGL/3D frame-pausing and backdrop-filter guards for Cosmos & Ships
+assets/perf-3d.js                  Cosmos & Ships: pauses hidden pages, 15 fps when idle, full rest after 30 s untouched (window.__perf3dRestOK, __perf3dRested); three.js r128 methods sit on each renderer, so never patch its prototype
+assets/mensura-model.js            The one place progress figures are worked out (covered, pace, forecast); used by Mensura and the coring rig
+assets/coring-rig.js               Generated: the two-well coring rig (Fig 2). Edit tools/rig/{build.mjs,live.js,rig.css}, then node tools/rig/build.mjs --kit <anatomy kit folder>; also after data/mensura/index.json changes
+assets/fleet/lod.js                Cosmos & Ships: craft by level of detail and merged models. Place craft as before; set userData.beaconOp and userData.dep instead of touching their parts
+.agents/ui-motion.yml              The saved motion choice; read it before any motion work
 sw.js                              Offline Service Worker (network-first with cache fallback; pre-caches shell, pages, assets, and data/**)
 .agents/skills/manifest.yml        Repo-scoped AI skill routing manifest (cursus-library-map, cursus-ui-verify, cursus-design-guard)
 pages/logic.html                   Logica tracker: markup, CSS, all interactive JS
@@ -126,7 +130,7 @@ Stored in `cursus-repetitio-v1`, account record `review`, file `data/progress/re
 3. **Keep data files valid JSON.** Do not wrap them in `const X=` and do not add comments. The page supplies the `const X=` around the placeholder.
 4. **Never change or remove a placeholder string** unless you are moving data, and update the path when you do.
 5. **Do not change localStorage keys or record schemas.**
-   - Progress keys: `hugon-logica-merged-v1` (plus its `-offcopy` and `-sync` copies), `hugon-natphil-v1`, `hugon-logica-ui-v1`, and the legacy `hugon-tracker-v1`. Review: `cursus-repetitio-v1`.
+   - Progress keys: `hugon-logica-merged-v1` (plus its `-offcopy` and `-sync` copies), `hugon-natphil-v1`, `hugon-logica-ui-v1`, and the legacy `hugon-tracker-v1`. Review: `cursus-repetitio-v1`. The rig's note of what it last showed: `cursus-rig-v1` (this browser only, not synced).
    - Other keys: `cursus-theme`, `cursus-dash-v1`, `logica-hdr-collapsed`, `natphil-hdr-collapsed`, `arbor-*`.
    - Account record names: `tracker`, `edits`, `tracker-v1` (Logica), `natphil` (Natural Philosophy) and `review` (Repetitio); `metaphys` is reserved.
    - Account sync needs the page to run on claude.ai (`window.claude`). On GitHub Pages the trackers save to the browser, starting from the snapshot.

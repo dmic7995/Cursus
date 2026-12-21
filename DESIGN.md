@@ -63,7 +63,7 @@ Implemented globally via **`assets/cursus-appearance.js`** (`data-glass="on" | "
 3. **Keyboard Focus:** Every interactive element (`button`, `a`, `select`, `input`, `summary`) exposes a crisp `:focus-visible { outline: 2px solid var(--rubric); outline-offset: 2px; }`.
 4. **Hover Gating:** Wrap hover-only visual shifts in `@media (hover: hover)` so touch taps never leave sticky hover states.
 5. **Safe Areas:** Fixed bars, floating docks, and toasts respect `env(safe-area-inset-top/right/bottom/left)`.
-6. **Motion & Transparency:** Honor `@media (prefers-reduced-motion: reduce)` and `@media (prefers-reduced-transparency: reduce)`.
+6. **Motion & Transparency:** The site's Motion setting (`data-motion`: `full`, `reduced`, `system`) decides before the system does: write `:root[data-motion="reduced"] …` and `@media (prefers-reduced-motion: reduce){ :root:not([data-motion="full"]) … }`, and check both in scripts. Honor `@media (prefers-reduced-transparency: reduce)`.
 7. **Reversible Bulk Actions:** Any section-wide status or skip mutation must expose an inline non-blocking **Undo** toast (`role="status"`, `aria-live="polite"`).
 
 ---
@@ -73,6 +73,7 @@ Implemented globally via **`assets/cursus-appearance.js`** (`data-glass="on" | "
 * **The Object Is the Explanation:** Physical analogies and cosmological/nautical diagrams are built as concrete bench instruments (e.g., `assets/anatomy/thomist-orrery-plate.html`) driven by one pure JS state model—never abstract boxes-and-arrows or statistical charts.
 * **Shading & Depth:** Solid paper-filled isometric geometry painted back-to-front in four-tone shading (`lo` base, `mid` structure, `hi` subject, `lit` single focal element) with zero floating leader lines.
 * **Framing:** Every plate sits inside an instrument card (`Fig n` top-left, short title top-right, interaction hint bottom-left, live numeric/state readout bottom-right).
+* **Fig 2, the two-well coring rig** (`tools/rig`): the pattern for figures that read progress. Still paths are built once with the Anatomy kit; only what depends on progress is drawn live, from the same model as the charts; every colour is a palette token; it moves once, by what is new, and is still otherwise.
 * **Dual Theme & Budget:** Every standalone plate supports both **Mensura** (light parchment/crimson/gilt) and **Nocturne** (deep sanctuary navy/ivory/azure/gold), stays under **400 KB** (`< 500 KB` repo ceiling), degrades cleanly under `prefers-reduced-motion`, and loads on demand without inflating `Hugon_s_Cursus_Tracker.html`.
 
 ---
