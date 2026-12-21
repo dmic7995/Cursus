@@ -124,7 +124,7 @@ Budgets every stage must keep, checked by the verifier where possible:
 - **Copy citation** in Chicago style down to the printed line: 994 of 1,066 passages to the line, 50 to the page, 22 to a page range.
 - **Checked:** a query takes 2 to 18 ms (up to 58 ms with the CPU slowed four times); the queue survives a two-device sync round-trip with a conflict; all 457 library references match `lib.json`; every line citation confirmed by a second method, and 22 random ones compared with the printed page by eye.
 - **Not checked:** Safari and the iPad itself.
-- **Found on the way:** the article page ranges in Logica (`pages`) are approximate, and 11 of them start on the wrong page (for example Tract. III, Q. I, Art. IV of the *Logica Major* begins on p. 397, not p. 400). The exact ranges are in `data/study/cites.json` under `u`; the trackers still show their own.
+- **Found on the way:** the article page ranges in Logica (`pages`) are approximate, and 11 of them started on the wrong page. Those 11, three opening sections and eight neighbouring ends were corrected from the printed headings (for example Tract. III, Q. I, Art. IV of the *Logica Major*: pp. 397–406, not 400–407). Exact ranges for every article are in `data/study/cites.json` under `u`.
 
 ### Stage 4: Craft, motion and figures
 - **Motion options:** settle the saved choice in `.agents/ui-motion.yml` (the catalog suggests Preset A, Quiet Polish, and advises against M1, M3 and D5). Apply it to the Logica and Natural tiles with the `cursus-motion` chain.
