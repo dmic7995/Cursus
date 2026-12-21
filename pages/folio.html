@@ -2037,31 +2037,129 @@ html.in-cursus .tray-wrap { margin-bottom: 0; }
   animation: letterDissolve 180ms ease forwards;
 }
 
-/* Undo Toast (slides up from dock on spring) */
-.undo-toast {
+/* Undo Stack (bottom center, above dock & --bottom-clear, glass material, max 3 visible) */
+.undo-stack {
   position: fixed;
   left: 50%;
-  bottom: 4.8rem;
+  bottom: calc(var(--bottom-clear, 76px) + 0.45rem);
+  transform: translateX(-50%);
   z-index: 95;
-  transform: translateX(-50%) translateY(20px);
-  opacity: 0;
+  display: grid;
+  justify-items: center;
+  align-items: end;
   pointer-events: none;
+  width: min(26rem, calc(100vw - 2rem));
+}
+.undo-bar {
+  grid-area: 1 / 1;
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.55rem 0.95rem;
+  gap: 0.65rem;
+  padding: 0.5rem 0.85rem;
   border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--panel);
+  border: var(--hair, 1px) solid color-mix(in srgb, var(--line) 90%, transparent);
+  background: var(--lg-surface-float, color-mix(in srgb, var(--panel) 88%, transparent));
+  backdrop-filter: blur(var(--lg-blur, 14px)) saturate(1.18);
+  -webkit-backdrop-filter: blur(var(--lg-blur, 14px)) saturate(1.18);
   color: var(--ink);
   box-shadow: var(--shadow-lift);
-  font-size: 0.9rem;
-  transition: transform 280ms var(--stage-ease-open), opacity 200ms ease;
+  font-size: 0.88rem;
+  will-change: transform, opacity;
+  touch-action: pan-y;
 }
-.undo-toast.is-open {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translateX(-50%) translateY(0);
+.undo-ring-svg { width: 20px; height: 20px; flex-shrink: 0; transform: rotate(-90deg); }
+.undo-ring-bg { fill: none; stroke: color-mix(in srgb, var(--line) 65%, transparent); stroke-width: 2; }
+.undo-ring-fg { fill: none; stroke: var(--rubric); stroke-width: 2; stroke-linecap: round; }
+.undo-cd-text { display: none; font-variant-numeric: oldstyle-nums; font-size: 0.78rem; color: var(--mute); }
+
+/* Velocity tilt & lift shadow pseudo-element */
+.tray-slip, .desk-card { position: relative; will-change: transform; }
+.tray-slip::after, .desk-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--shadow-lift);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+.tray-slip.is-tilting::after, .desk-card.is-tilting::after { opacity: 1; }
+
+/* Hold-to-confirm button fill */
+.hold-confirm-wrap {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.hold-fill {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--rubric) 22%, transparent);
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+
+/* Thumb scrub floating detent label */
+.thumb-scrub-tip {
+  position: fixed;
+  z-index: 90;
+  pointer-events: none;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: var(--rubric);
+  color: var(--panel);
+  font-family: var(--serif);
+  font-variant-numeric: oldstyle-nums;
+  font-size: 0.82rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-soft);
+  opacity: 0;
+  transform: translate(-115%, -50%) scale(0.9);
+  transition: opacity 120ms ease;
+}
+.thumb-scrub-tip.is-visible { opacity: 1; transform: translate(-115%, -50%) scale(1); }
+
+/* Gliding pill for desk palette & lens switch */
+.desk-palette, .lens-switch { position: relative; }
+.gliding-pill {
+  position: absolute;
+  top: 0; left: 0;
+  border-radius: 999px;
+  background: var(--rubric-bg);
+  border: var(--hair, 1px) solid color-mix(in srgb, var(--rubric) 45%, transparent);
+  pointer-events: none;
+  z-index: 0;
+  transform-origin: left center;
+  will-change: transform;
+  opacity: 0;
+}
+.desk-palette > *, .lens-switch > * { position: relative; z-index: 1; }
+
+/* Accordion for shelf section collapse (grid-template-rows 0fr -> 1fr) */
+.shelf-acc {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 220ms ease-out;
+}
+.shelf-acc.is-collapsed { grid-template-rows: 0fr; }
+.shelf-acc-inner {
+  overflow: hidden;
+  transition: opacity 160ms ease 60ms;
+}
+.shelf-acc.is-collapsed .shelf-acc-inner { opacity: 0; transition-delay: 0ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .undo-ring-svg { display: none; }
+  .undo-cd-text { display: inline; }
+  .hold-fill { display: none; }
+  .gliding-pill { display: none; }
+  .shelf-acc { transition: none; }
+  .shelf-acc-inner { transition: opacity 140ms ease; }
 }
 
 /* Reduced motion honours */
@@ -2139,7 +2237,7 @@ html.in-cursus .tray-wrap { margin-bottom: 0; }
       </div>
       <div class="scene-actions">
         <button type="button" class="glass-btn" id="btnBackupLibrary">Back up</button>
-        <label class="glass-btn" style="cursor:pointer">Restore<input type="file" id="restoreLibraryInput" accept="application/json" hidden></label>
+        <label class="glass-btn hold-confirm-wrap" id="btnRestoreLabel" style="cursor:pointer" tabindex="0" role="button" aria-describedby="holdConfirmDesc"><span class="hold-fill" aria-hidden="true"></span><span class="hold-lbl">Restore</span><input type="file" id="restoreLibraryInput" accept="application/json" hidden></label><span id="holdConfirmDesc" hidden>Hold to confirm</span>
       </div>
     </div>
     <div class="bookcase-frame">
@@ -2342,7 +2440,9 @@ html.in-cursus .tray-wrap { margin-bottom: 0; }
   </div>
 </div>
 
-<div class="undo-toast" id="undoToast" role="status" aria-live="polite">
+<div class="undo-stack" id="undoStack" role="status" aria-live="polite"></div>
+<div class="thumb-scrub-tip" id="thumbScrubTip" aria-hidden="true"></div>
+<div class="undo-toast" id="undoToast" role="status" aria-live="polite" hidden>
   <span id="undoToastMsg"></span>
   <button type="button" class="glass-btn" id="undoToastBtn" hidden style="min-height:28px;padding:0.15rem 0.65rem">Undo</button>
 </div>
@@ -2804,6 +2904,42 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
   };
   window.FoliaFit = Fit;
 
+  // Shared fixed-1/120s-step spring (critically damped by default; optional damping for <=4% overshoot)
+  const FoliaSpring = {
+    run({ from = 0, to = 1, vel = 0, stiffness = 322, damping = null, precision = 0.0015, velPrecision = 0.005, onUpdate, onComplete }) {
+      const k = stiffness;
+      const d = damping != null ? damping : 2 * Math.sqrt(k);
+      let pos = from, v = vel, acc = 0, last = performance.now(), raf = 0, stopped = false;
+      const dt = 1 / 120;
+      const tick = (now) => {
+        if (stopped) return;
+        const elapsed = Math.min(0.05, Math.max(0, (now - last) / 1000));
+        last = now;
+        acc += elapsed;
+        while (acc >= dt) {
+          const force = -k * (pos - to) - d * v;
+          v += force * dt;
+          pos += v * dt;
+          acc -= dt;
+        }
+        if (onUpdate) onUpdate(pos, v);
+        if (Math.abs(pos - to) < precision && Math.abs(v) < velPrecision) {
+          stopped = true;
+          if (onUpdate) onUpdate(to, 0);
+          if (onComplete) onComplete();
+          return;
+        }
+        raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+      return {
+        stop() { stopped = true; if (raf) cancelAnimationFrame(raf); },
+        current() { return { pos, vel: v }; }
+      };
+    }
+  };
+  window.FoliaSpring = FoliaSpring;
+
   const Carrel = {
     _springRaf: 0,
     _springState: null,
@@ -2838,42 +2974,30 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
     },
 
     animateSpring(startPct, startVel, targetPct) {
-      if (this._springRaf) cancelAnimationFrame(this._springRaf);
-      const k = 322, d = 2 * Math.sqrt(k); // ~0.35s critically damped
-      let pos = startPct, vel = startVel;
-      let last = performance.now();
-      let acc = 0;
-      const dt = 1 / 120;
+      if (this._springHandle) this._springHandle.stop();
       const spread = document.getElementById("bookSpread");
       const baseSpreadW = Fit.state.spreadW || 600;
-
-      const tick = (now) => {
-        const elapsed = Math.min(0.05, (now - last) / 1000);
-        last = now;
-        acc += elapsed;
-        while (acc >= dt) {
-          const force = -k * (pos - targetPct) - d * vel;
-          vel += force * dt;
-          pos += vel * dt;
-          acc -= dt;
-        }
-        this._springState = { pos, vel, targetPct };
-        Fit.measure(pos);
-        if (spread && baseSpreadW > 0) {
-          const sc = Math.max(0.75, Math.min(1.25, (Fit.state.spreadW || baseSpreadW) / baseSpreadW));
-          spread.style.transform = `scale(${sc.toFixed(4)})`;
-        }
-        if (Math.abs(pos - targetPct) < 0.0015 && Math.abs(vel) < 0.005) {
+      this._springHandle = FoliaSpring.run({
+        from: startPct,
+        to: targetPct,
+        vel: startVel,
+        stiffness: 322,
+        onUpdate: (pos, vel) => {
+          this._springState = { pos, vel, targetPct };
+          Fit.measure(pos);
+          if (spread && baseSpreadW > 0) {
+            const sc = Math.max(0.75, Math.min(1.25, (Fit.state.spreadW || baseSpreadW) / baseSpreadW));
+            spread.style.transform = `scale(${sc.toFixed(4)})`;
+          }
+        },
+        onComplete: () => {
           if (spread) spread.style.transform = "";
           this._springState = null;
-          this._springRaf = 0;
+          this._springHandle = null;
           Fit.measure();
           this.onSettleVisuals();
-          return;
         }
-        this._springRaf = requestAnimationFrame(tick);
-      };
-      this._springRaf = requestAnimationFrame(tick);
+      });
     },
 
     onSettleVisuals() {
@@ -2904,6 +3028,7 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       this.syncIndicators();
       const bibEl = document.getElementById("sceneBibliotheca");
       if (next && bibEl) {
+        if (window.FoliaMotion) window.FoliaMotion.staggerGroup(document.getElementById("bookcaseBody"), ".spine-wrap", 6);
         const firstFocus = bibEl.querySelector(".spine-btn, button, [tabindex]");
         if (firstFocus) setTimeout(() => firstFocus.focus({ preventScroll: true }), 40);
       } else if (!next) {
@@ -2936,9 +3061,9 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       let drag = null;
       div.addEventListener("pointerdown", ev => {
         if (ev.button !== 0 && ev.pointerType === "mouse") return;
-        if (this._springRaf) {
-          cancelAnimationFrame(this._springRaf);
-          this._springRaf = 0;
+        if (this._springHandle) {
+          this._springHandle.stop();
+          this._springHandle = null;
         }
         const isPort = Fit.state.arr === "portrait";
         const rect = panes.getBoundingClientRect();
@@ -3116,6 +3241,655 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
   };
   window.FoliaCarrel = Carrel;
 
+  /* ─── FoliaMotion: 9 quiet, interruptible micro-interactions ─── */
+  const Motion = {
+    enabled: true,
+    get reduce() {
+      return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    },
+    effects: {},
+    _undoBars: [],
+    _lastTriggerEl: null,
+    _morphSourceEl: null,
+
+    init() {
+      const installers = [
+        ["velocityTilt", () => this.installVelocityTilt()],
+        ["flipMorph", () => this.installFlipMorph()],
+        ["undoStack", () => this.installUndoStack()],
+        ["holdConfirm", () => this.installHoldConfirm()],
+        ["thumbDetents", () => this.installThumbDetents()],
+        ["staggerEntry", () => this.installStaggerEntry()],
+        ["glidingHighlights", () => this.installGlidingHighlights()],
+        ["sheetOrigins", () => this.installSheetOrigins()],
+        ["successMorph", () => this.installSuccessMorph()],
+      ];
+      installers.forEach(([name, fn]) => {
+        try {
+          fn();
+          this.effects[name] = true;
+        } catch (err) {
+          this.effects[name] = false;
+          console.warn(`FoliaMotion.${name} failed:`, err);
+        }
+      });
+    },
+
+    // 3.1 Velocity tilt on dragged slips and cards (8px hysteresis, 80ms velocity window, <=4% overshoot only if >600px/s)
+    installVelocityTilt() {
+      let drag = null;
+      const clamp = (lo, v, hi) => Math.max(lo, Math.min(hi, v));
+
+      document.addEventListener("pointerdown", ev => {
+        if (ev.button !== 0 && ev.pointerType === "mouse") return;
+        const card = ev.target.closest(".tray-slip, .desk-card");
+        if (!card || ev.target.closest("button:not(.tray-slip), a, input, .desk-pet-line")) return;
+        if (card._tiltSpring) { card._tiltSpring.stop(); card._tiltSpring = null; }
+        drag = {
+          el: card,
+          id: ev.pointerId,
+          startX: ev.clientX,
+          startY: ev.clientY,
+          samples: [{ x: ev.clientX, t: performance.now() }],
+          active: false,
+          angle: 0,
+          vx: 0
+        };
+      }, { passive: true });
+
+      document.addEventListener("pointermove", ev => {
+        if (!drag || ev.pointerId !== drag.id) return;
+        const dx = ev.clientX - drag.startX;
+        const dy = ev.clientY - drag.startY;
+        if (!drag.active) {
+          if (Math.hypot(dx, dy) < 8) return;
+          drag.active = true;
+          if (!this.reduce) {
+            drag.el.classList.add("is-tilting");
+            drag.el.style.zIndex = "40";
+          }
+        }
+        const now = performance.now();
+        drag.samples.push({ x: ev.clientX, t: now });
+        drag.samples = drag.samples.filter(s => now - s.t <= 80);
+        if (drag.samples.length >= 2) {
+          const first = drag.samples[0], last = drag.samples[drag.samples.length - 1];
+          const dt = Math.max(0.01, (last.t - first.t) / 1000);
+          drag.vx = (last.x - first.x) / dt;
+        }
+        if (this.reduce) return;
+        const targetDeg = clamp(-5, drag.vx * 0.008, 5);
+        drag.angle += (targetDeg - drag.angle) * 0.35;
+        drag.el.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(1.02) rotate(${drag.angle.toFixed(2)}deg)`;
+      }, { passive: true });
+
+      const release = ev => {
+        if (!drag || ev.pointerId !== drag.id) return;
+        const d = drag;
+        drag = null;
+        if (!d.active) return;
+
+        if (d.el.classList.contains("desk-card")) {
+          const rail = document.getElementById("shelfRail");
+          if (rail) {
+            const rr = rail.getBoundingClientRect();
+            if (ev.clientX >= rr.left && ev.clientX <= rr.right && ev.clientY >= rr.top && ev.clientY <= rr.bottom) {
+              const active = window.FoliaApp && window.FoliaApp.getActiveFolio();
+              if (active) {
+                const copy = { ...active, id: "prop-user-" + Date.now(), reason: "filed from desk" };
+                window.FoliaApp.state.proposed.unshift(copy);
+                window.FoliaApp.state.proposed = window.FoliaApp.state.proposed.slice(0, 4);
+                Carrel.renderRail();
+                if (window.FoliaBibliotheca) window.FoliaBibliotheca.render();
+                window.FoliaApp.showToast(`Filed “${active.title}” in Proposed`);
+              }
+            }
+          }
+        }
+
+        d.el.classList.remove("is-tilting");
+        if (this.reduce) {
+          d.el.style.transform = "";
+          d.el.style.zIndex = "";
+          return;
+        }
+        const fastDrop = Math.abs(d.vx) > 600;
+        const k = 950;
+        const damp = fastDrop ? 0.72 * 2 * Math.sqrt(k) : 2 * Math.sqrt(k);
+        const startX = ev.clientX - d.startX;
+        const startY = ev.clientY - d.startY;
+        const startAng = d.angle;
+        d.el._tiltSpring = FoliaSpring.run({
+          from: 1, to: 0, vel: 0, stiffness: k, damping: damp,
+          onUpdate: (t) => {
+            const sc = 1 + 0.02 * Math.max(0, t);
+            d.el.style.transform = `translate(${(startX * t).toFixed(1)}px, ${(startY * t).toFixed(1)}px) scale(${sc.toFixed(4)}) rotate(${(startAng * t).toFixed(2)}deg)`;
+          },
+          onComplete: () => {
+            d.el.style.transform = "";
+            d.el.style.zIndex = "";
+            d.el._tiltSpring = null;
+          }
+        });
+      };
+      document.addEventListener("pointerup", release);
+      document.addEventListener("pointercancel", release);
+    },
+
+    // 3.2 Shared-element FLIP morph (desk card -> peekSheet, tray slip -> lectern spread)
+    installFlipMorph() {
+      this._morphHandles = new WeakMap();
+    },
+
+    flipMorph(srcEl, destEl, reverse = false) {
+      if (!srcEl || !destEl) return;
+      const prev = this._morphHandles && this._morphHandles.get(destEl);
+      if (prev) prev.stop();
+      if (this.reduce) {
+        destEl.style.opacity = reverse ? "0" : "1";
+        return;
+      }
+      const sr = srcEl.getBoundingClientRect();
+      const dr = destEl.getBoundingClientRect();
+      if (!sr.width || !dr.width) return;
+      const dx = (sr.left + sr.width / 2) - (dr.left + dr.width / 2);
+      const dy = (sr.top + sr.height / 2) - (dr.top + dr.height / 2);
+      const sx = Math.max(0.25, sr.width / dr.width);
+      const sy = Math.max(0.25, sr.height / dr.height);
+
+      const inner = destEl.querySelector("#peekSheetBody, .page-recto-scroll, .analogia-body") || destEl;
+      const h = FoliaSpring.run({
+        from: reverse ? 0 : 1,
+        to: reverse ? 1 : 0,
+        stiffness: 385,
+        onUpdate: (t) => {
+          const curX = dx * t;
+          const curY = dy * t;
+          const curSx = 1 + (sx - 1) * t;
+          const curSy = 1 + (sy - 1) * t;
+          destEl.style.transform = `translate(${curX.toFixed(1)}px, ${curY.toFixed(1)}px) scale(${curSx.toFixed(4)}, ${curSy.toFixed(4)})`;
+          if (inner !== destEl) {
+            const textOp = t > 0.6 ? Math.max(0, 1 - (t - 0.6) / 0.4) : 1;
+            inner.style.opacity = textOp.toFixed(2);
+          }
+        },
+        onComplete: () => {
+          destEl.style.transform = "";
+          if (inner !== destEl) inner.style.opacity = "";
+          if (this._morphHandles) this._morphHandles.delete(destEl);
+        }
+      });
+      if (this._morphHandles) this._morphHandles.set(destEl, h);
+    },
+
+    // 3.3 Stackable Undo bar (6s SVG ring countdown, pause on hover/focus, flick >=500px/s dismiss, Ctrl/Cmd+Z, Esc)
+    installUndoStack() {
+      document.addEventListener("keydown", e => {
+        if (!this._undoBars.length) return;
+        if (e.key === "Escape") {
+          const top = this._undoBars[0];
+          if (top) this.dismissUndoBar(top.id);
+        } else if ((e.ctrlKey || e.metaKey) && (e.key === "z" || e.key === "Z")) {
+          e.preventDefault();
+          const top = this._undoBars[0];
+          if (top && top.onUndo) {
+            const fn = top.onUndo;
+            this.dismissUndoBar(top.id);
+            fn();
+          }
+        }
+      });
+    },
+
+    pushUndo(msg, onUndo) {
+      const stack = document.getElementById("undoStack");
+      if (!stack) return;
+      if (!onUndo) {
+        this._spawnBar("notice-" + Date.now(), msg, null, 3200);
+        return;
+      }
+      const id = "undo-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+      this._spawnBar(id, msg, onUndo, 6000);
+    },
+
+    _spawnBar(id, msg, onUndo, durationMs) {
+      const stack = document.getElementById("undoStack");
+      if (!stack) return;
+      const r = 8, circ = 2 * Math.PI * r;
+      const bar = document.createElement("div");
+      bar.className = "undo-bar";
+      bar.dataset.undoId = id;
+      bar.innerHTML = `
+        <svg class="undo-ring-svg" viewBox="0 0 20 20" aria-hidden="true">
+          <circle class="undo-ring-bg" cx="10" cy="10" r="${r}"/>
+          <circle class="undo-ring-fg" cx="10" cy="10" r="${r}" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="0"/>
+        </svg>
+        <span class="undo-cd-text">${Math.ceil(durationMs / 1000)} s</span>
+        <span>${window.FoliaApp ? window.FoliaApp.esc(msg) : msg}</span>
+        ${onUndo ? `<button type="button" class="glass-btn" style="min-height:26px;padding:0.12rem 0.6rem;font-size:0.8rem">Undo</button>` : ""}`;
+
+      stack.prepend(bar);
+      const fg = bar.querySelector(".undo-ring-fg");
+      const cdTxt = bar.querySelector(".undo-cd-text");
+      const undoBtn = bar.querySelector("button");
+      const entry = { id, el: bar, onUndo, remaining: durationMs, total: durationMs, paused: false, lastT: performance.now(), raf: 0 };
+      this._undoBars.unshift(entry);
+      if (this._undoBars.length > 3) {
+        const dropped = this._undoBars.pop();
+        if (dropped) {
+          cancelAnimationFrame(dropped.raf);
+          dropped.el.remove();
+        }
+      }
+      this._layoutUndoStack();
+
+      if (undoBtn) {
+        undoBtn.addEventListener("click", () => {
+          this.dismissUndoBar(id);
+          if (onUndo) onUndo();
+        });
+      }
+
+      bar.addEventListener("mouseenter", () => { entry.paused = true; });
+      bar.addEventListener("mouseleave", () => { entry.paused = false; entry.lastT = performance.now(); });
+      bar.addEventListener("focusin", () => { entry.paused = true; });
+      bar.addEventListener("focusout", () => { entry.paused = false; entry.lastT = performance.now(); });
+
+      let drag = null;
+      bar.addEventListener("pointerdown", ev => {
+        if (ev.target.closest("button")) return;
+        drag = { id: ev.pointerId, startX: ev.clientX, samples: [{ x: ev.clientX, t: performance.now() }], dx: 0 };
+        try { bar.setPointerCapture(ev.pointerId); } catch (e) {}
+      });
+      bar.addEventListener("pointermove", ev => {
+        if (!drag || ev.pointerId !== drag.id) return;
+        drag.dx = ev.clientX - drag.startX;
+        const now = performance.now();
+        drag.samples.push({ x: ev.clientX, t: now });
+        drag.samples = drag.samples.filter(s => now - s.t <= 80);
+        bar.style.transform = `translateX(${drag.dx.toFixed(1)}px)`;
+      });
+      const endFlick = ev => {
+        if (!drag || ev.pointerId !== drag.id) return;
+        const d = drag;
+        drag = null;
+        let vx = 0;
+        if (d.samples.length >= 2) {
+          const f = d.samples[0], l = d.samples[d.samples.length - 1];
+          vx = (l.x - f.x) / Math.max(0.01, (l.t - f.t) / 1000);
+        }
+        if (Math.abs(vx) > 500) {
+          const dir = vx > 0 ? 1 : -1;
+          FoliaSpring.run({
+            from: d.dx, to: dir * 320, vel: vx, stiffness: 450,
+            onUpdate: x => { bar.style.transform = `translateX(${x.toFixed(1)}px)`; bar.style.opacity = String(Math.max(0, 1 - Math.abs(x) / 300)); },
+            onComplete: () => this.dismissUndoBar(id)
+          });
+        } else {
+          FoliaSpring.run({
+            from: d.dx, to: 0, stiffness: 450,
+            onUpdate: x => { bar.style.transform = `translateX(${x.toFixed(1)}px)`; },
+            onComplete: () => this._layoutUndoStack()
+          });
+        }
+      };
+      bar.addEventListener("pointerup", endFlick);
+      bar.addEventListener("pointercancel", endFlick);
+
+      const tick = (now) => {
+        if (!this._undoBars.includes(entry)) return;
+        if (!entry.paused) {
+          entry.remaining -= (now - entry.lastT);
+          const ratio = Math.max(0, Math.min(1, entry.remaining / entry.total));
+          if (fg) fg.setAttribute("stroke-dashoffset", ((1 - ratio) * circ).toFixed(2));
+          if (cdTxt) cdTxt.textContent = `${Math.ceil(entry.remaining / 1000)} s`;
+          if (entry.remaining <= 0) {
+            this.dismissUndoBar(id);
+            return;
+          }
+        }
+        entry.lastT = now;
+        entry.raf = requestAnimationFrame(tick);
+      };
+      entry.raf = requestAnimationFrame(tick);
+    },
+
+    _layoutUndoStack() {
+      this._undoBars.forEach((b, idx) => {
+        const sc = Math.pow(0.96, idx);
+        const ty = -idx * 6;
+        b.el.style.zIndex = String(10 - idx);
+        b.el.style.transform = `translateY(${ty}px) scale(${sc.toFixed(3)})`;
+        b.el.style.opacity = idx === 0 ? "1" : String(Math.max(0.75, 1 - idx * 0.12));
+      });
+    },
+
+    dismissUndoBar(id) {
+      const idx = this._undoBars.findIndex(b => b.id === id);
+      if (idx < 0) return;
+      const [b] = this._undoBars.splice(idx, 1);
+      if (b.raf) cancelAnimationFrame(b.raf);
+      b.el.remove();
+      this._layoutUndoStack();
+    },
+
+    // 3.4 Hold to confirm (1.2s fill, 2x drain on early release, press-again within 3s fallback)
+    installHoldConfirm() {
+      const lbl = document.getElementById("btnRestoreLabel");
+      const inp = document.getElementById("restoreLibraryInput");
+      if (!lbl || !inp) return;
+      const fill = lbl.querySelector(".hold-fill");
+      const txt = lbl.querySelector(".hold-lbl");
+      let progress = 0, raf = 0, holding = false, last = 0, pressPromptAt = 0, armed = false;
+
+      const triggerRestore = () => {
+        armed = false;
+        pressPromptAt = 0;
+        if (txt) txt.textContent = "Restore";
+        if (fill) fill.style.transform = "scaleX(0)";
+        inp.click();
+      };
+
+      const step = (now) => {
+        const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+        last = now;
+        if (holding) {
+          progress = Math.min(1, progress + dt / 1.2);
+        } else {
+          progress = Math.max(0, progress - (dt * 2) / 1.2);
+        }
+        if (fill) fill.style.transform = `scaleX(${progress.toFixed(3)})`;
+        if (progress >= 1) {
+          holding = false;
+          raf = 0;
+          triggerRestore();
+          return;
+        }
+        if (!holding && progress <= 0) {
+          raf = 0;
+          return;
+        }
+        raf = requestAnimationFrame(step);
+      };
+
+      const startHold = (ev) => {
+        if (ev.target === inp) return;
+        ev.preventDefault();
+        if (this.reduce) {
+          const now = performance.now();
+          if (armed && now - pressPromptAt <= 3000) {
+            triggerRestore();
+          } else {
+            armed = true;
+            pressPromptAt = now;
+            if (txt) txt.textContent = "Press again to confirm";
+            setTimeout(() => { if (armed && performance.now() - pressPromptAt >= 2950) { armed = false; if (txt) txt.textContent = "Restore"; } }, 3000);
+          }
+          return;
+        }
+        holding = true;
+        last = performance.now();
+        if (!raf) raf = requestAnimationFrame(step);
+      };
+
+      const endHold = (ev) => {
+        if (ev.target === inp) return;
+        if (!holding) return;
+        const wasQuick = progress < 0.25;
+        holding = false;
+        if (wasQuick) {
+          const now = performance.now();
+          if (armed && now - pressPromptAt <= 3000) {
+            triggerRestore();
+          } else {
+            armed = true;
+            pressPromptAt = now;
+            if (txt) txt.textContent = "Press again to confirm";
+            setTimeout(() => { if (armed && performance.now() - pressPromptAt >= 2950) { armed = false; if (txt) txt.textContent = "Restore"; } }, 3000);
+          }
+        }
+      };
+
+      lbl.addEventListener("pointerdown", startHold);
+      lbl.addEventListener("pointerup", endHold);
+      lbl.addEventListener("pointercancel", endHold);
+      lbl.addEventListener("click", ev => { if (ev.target !== inp) ev.preventDefault(); });
+      lbl.addEventListener("keydown", ev => {
+        if (ev.key === " " || ev.key === "Enter") {
+          if (!ev.repeat) startHold(ev);
+        }
+      });
+      lbl.addEventListener("keyup", ev => {
+        if (ev.key === " " || ev.key === "Enter") endHold(ev);
+      });
+      inp.addEventListener("change", () => {
+        if (inp.files && inp.files.length && txt) {
+          txt.textContent = "✓ Restored";
+          setTimeout(() => { txt.textContent = "Restore"; }, 1500);
+        }
+      });
+    },
+
+    // 3.5 Spring detents on the fore-edge thumb index (8px vertical hysteresis, <=4% overshoot pulse, touch 6ms vibrate)
+    installThumbDetents() {
+      const thumb = document.getElementById("thumbIndex");
+      const tip = document.getElementById("thumbScrubTip");
+      if (!thumb) return;
+      let scrub = null;
+
+      thumb.addEventListener("pointerdown", ev => {
+        if (ev.button !== 0 && ev.pointerType === "mouse") return;
+        scrub = { id: ev.pointerId, startY: ev.clientY, active: false, lastIdx: null, isTouch: ev.pointerType === "touch" };
+      });
+
+      thumb.addEventListener("pointermove", ev => {
+        if (!scrub || ev.pointerId !== scrub.id) return;
+        if (!scrub.active) {
+          if (Math.abs(ev.clientY - scrub.startY) < 8) return;
+          scrub.active = true;
+          try { thumb.setPointerCapture(ev.pointerId); } catch (e) {}
+        }
+        const tabs = Array.from(thumb.querySelectorAll(".thumb-tab"));
+        let hit = null;
+        for (const t of tabs) {
+          const r = t.getBoundingClientRect();
+          if (ev.clientY >= r.top && ev.clientY <= r.bottom) { hit = t; break; }
+        }
+        if (!hit) return;
+        const idx = Number(hit.dataset.openIdx);
+        if (tip) {
+          tip.textContent = idx === 0 ? "Title" : `fol. ${idx}`;
+          tip.style.left = `${hit.getBoundingClientRect().left}px`;
+          tip.style.top = `${ev.clientY}px`;
+          tip.classList.add("is-visible");
+        }
+        if (idx !== scrub.lastIdx) {
+          scrub.lastIdx = idx;
+          if (window.FoliaApp && window.FoliaLectio) {
+            window.FoliaApp.state.openIndex = idx;
+            window.FoliaLectio.render();
+          }
+          if (scrub.isTouch && navigator.vibrate) {
+            try { navigator.vibrate(6); } catch (e) {}
+          }
+          if (!this.reduce) {
+            const k = 1400;
+            FoliaSpring.run({
+              from: 1.06, to: 1.0, stiffness: k, damping: 0.72 * 2 * Math.sqrt(k),
+              onUpdate: sc => { hit.style.transform = `scale(${sc.toFixed(4)})`; },
+              onComplete: () => { hit.style.transform = ""; }
+            });
+          }
+        }
+      });
+
+      const endScrub = ev => {
+        if (!scrub || ev.pointerId !== scrub.id) return;
+        const wasActive = scrub.active;
+        scrub = null;
+        if (tip) tip.classList.remove("is-visible");
+        if (wasActive && window.FoliaLectio) window.FoliaLectio.render();
+      };
+      thumb.addEventListener("pointerup", endScrub);
+      thumb.addEventListener("pointercancel", endScrub);
+    },
+
+    // 3.6 Staggered entry (35ms per item, capped at 280ms; interruptible on grab)
+    installStaggerEntry() {},
+
+    staggerGroup(container, selector, dirY = 6) {
+      if (!container) return;
+      const items = Array.from(container.querySelectorAll(selector));
+      if (!items.length) return;
+      if (this.reduce) {
+        container.style.opacity = "0";
+        requestAnimationFrame(() => {
+          container.style.transition = "opacity 140ms ease";
+          container.style.opacity = "1";
+          setTimeout(() => { container.style.transition = ""; }, 160);
+        });
+        return;
+      }
+      const stepMs = Math.min(35, Math.floor(280 / Math.max(1, items.length)));
+      items.forEach((el, i) => {
+        el.style.opacity = "0";
+        el.style.transform = `translateY(${dirY}px)`;
+        const cancel = () => {
+          el.style.transition = "";
+          el.style.opacity = "";
+          el.style.transform = "";
+        };
+        el.addEventListener("pointerdown", cancel, { once: true });
+        setTimeout(() => {
+          if (el.style.opacity === "") return;
+          el.style.transition = "opacity 180ms ease, transform 220ms var(--stage-ease-open)";
+          el.style.opacity = "1";
+          el.style.transform = "translateY(0)";
+          setTimeout(cancel, 240);
+        }, Math.min(280, i * stepMs));
+      });
+    },
+
+    // 3.7 Gliding selection highlight (leading edge moves first, trailing 60ms later)
+    installGlidingHighlights() {},
+
+    glidePill(container, pillClass, targetEl) {
+      if (!container || !targetEl || this.reduce) return;
+      let pill = container.querySelector(`.${pillClass}`);
+      if (!pill) {
+        pill = document.createElement("span");
+        pill.className = `gliding-pill ${pillClass}`;
+        pill.setAttribute("aria-hidden", "true");
+        container.prepend(pill);
+      }
+      const cr = container.getBoundingClientRect();
+      const tr = targetEl.getBoundingClientRect();
+      const toX = tr.left - cr.left;
+      const toY = tr.top - cr.top;
+      const toW = Math.max(12, tr.width);
+      const toH = Math.max(12, tr.height);
+      const curX = parseFloat(pill.dataset.x || toX);
+      const curW = parseFloat(pill.dataset.w || toW);
+      pill.style.height = `${toH}px`;
+      pill.style.top = `${toY}px`;
+      pill.style.opacity = "1";
+
+      if (pill._spring) pill._spring.stop();
+      const movingRight = toX >= curX;
+      const leadFrom = movingRight ? (curX + curW) : curX;
+      const leadTo = movingRight ? (toX + toW) : toX;
+      const trailFrom = movingRight ? curX : (curX + curW);
+      const trailTo = movingRight ? toX : (toX + toW);
+      let lead = leadFrom, trail = trailFrom;
+
+      const renderPill = () => {
+        const left = Math.min(lead, trail);
+        const w = Math.max(8, Math.abs(lead - trail));
+        pill.style.width = `${w.toFixed(1)}px`;
+        pill.style.transform = `translateX(${left.toFixed(1)}px)`;
+        pill.dataset.x = String(left);
+        pill.dataset.w = String(w);
+      };
+      renderPill();
+
+      const s1 = FoliaSpring.run({
+        from: leadFrom, to: leadTo, stiffness: 480,
+        onUpdate: v => { lead = v; renderPill(); }
+      });
+      setTimeout(() => {
+        FoliaSpring.run({
+          from: trailFrom, to: trailTo, stiffness: 480,
+          onUpdate: v => { trail = v; renderPill(); },
+          onComplete: () => { pill.style.opacity = "0"; }
+        });
+      }, 60);
+      pill._spring = s1;
+    },
+
+    // 3.8 Sheet origins & accordion
+    installSheetOrigins() {
+      document.addEventListener("pointerdown", ev => {
+        const btn = ev.target.closest("button, a, [data-peek-id]");
+        if (btn) this._lastTriggerEl = btn;
+      }, { passive: true, capture: true });
+    },
+
+    animateSheetOpen(sheetEl, opening) {
+      if (!sheetEl) return;
+      if (sheetEl._sheetSpring) { sheetEl._sheetSpring.stop(); sheetEl._sheetSpring = null; }
+      const trig = this._lastTriggerEl;
+      if (trig && trig.isConnected) {
+        const tr = trig.getBoundingClientRect();
+        const sr = sheetEl.getBoundingClientRect();
+        if (sr.width && sr.height) {
+          const ox = ((tr.left + tr.width / 2) - sr.left) / sr.width * 100;
+          const oy = ((tr.top + tr.height / 2) - sr.top) / sr.height * 100;
+          sheetEl.style.transformOrigin = `${Math.max(0, Math.min(100, ox)).toFixed(1)}% ${Math.max(0, Math.min(100, oy)).toFixed(1)}%`;
+        }
+      }
+      if (this.reduce) {
+        sheetEl.style.opacity = opening ? "1" : "0";
+        return;
+      }
+      sheetEl._sheetSpring = FoliaSpring.run({
+        from: opening ? 0 : 1,
+        to: opening ? 1 : 0,
+        stiffness: 650,
+        onUpdate: t => {
+          const sc = 0.96 + 0.04 * t;
+          sheetEl.style.opacity = t.toFixed(3);
+          sheetEl.style.transform = `translate(-50%, -50%) scale(${sc.toFixed(4)})`;
+        },
+        onComplete: () => {
+          sheetEl.style.opacity = "";
+          sheetEl.style.transform = "";
+          sheetEl._sheetSpring = null;
+        }
+      });
+    },
+
+    // 3.9 Success confirmation morph (fixed min-width, check scale 0.9->1 for 1.4s)
+    installSuccessMorph() {},
+
+    flashSuccess(btn) {
+      if (!btn) return;
+      if (btn._origHtml == null) btn._origHtml = btn.innerHTML;
+      const w = Math.ceil(btn.getBoundingClientRect().width);
+      if (w > 0) btn.style.minWidth = `${w}px`;
+      btn.innerHTML = `<span style="display:inline-flex;align-items:center;gap:0.3em;transform:scale(0.9);transition:transform 160ms var(--stage-ease-open)">${window.FoliaApp ? window.FoliaApp.SVG_ICONS.check : "✓"}</span>`;
+      requestAnimationFrame(() => {
+        const sp = btn.firstElementChild;
+        if (sp) sp.style.transform = "scale(1)";
+      });
+      clearTimeout(btn._succTimer);
+      btn._succTimer = setTimeout(() => {
+        if (btn._origHtml != null) btn.innerHTML = btn._origHtml;
+        btn.style.minWidth = "";
+      }, 1400);
+    }
+  };
+  window.FoliaMotion = Motion;
+
   const App = {
     SVG_ICONS,
     esc,
@@ -3184,6 +3958,10 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       this.initAppearance();
       this.renderAll();
       if (window.FoliaCarrel) window.FoliaCarrel.init();
+      if (window.FoliaMotion) {
+        window.FoliaMotion.init();
+        window.FoliaMotion.staggerGroup(document.getElementById("deskTrayStrip"), ".tray-slip", 6);
+      }
 
       // Hash routing (#bibliotheca, #lectio, #compositio, #sceneBibliotheca, #sceneLectio, #sceneCompositio)
       const h = (location.hash || "").replace("#", "").toLowerCase();
@@ -3763,7 +4541,9 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       const seg = document.getElementById("dockSeg");
       if (seg) {
         seg.dataset.idx = String(idx);
-        seg.querySelectorAll(".seg-btn").forEach((b, i) => b.classList.toggle("is-active", i === idx));
+        const btns = seg.querySelectorAll(".seg-btn");
+        btns.forEach((b, i) => b.classList.toggle("is-active", i === idx));
+        if (window.FoliaMotion && btns[idx]) window.FoliaMotion.glidePill(seg, "dock-glide-pill", btns[idx]);
       }
       document.querySelectorAll(".rail-node").forEach(n => {
         n.classList.toggle("is-active", n.dataset.scene === sceneName);
@@ -3771,6 +4551,10 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
     },
 
     showToast(msg, onUndo) {
+      if (window.FoliaMotion && window.FoliaMotion.effects.undoStack) {
+        window.FoliaMotion.pushUndo(msg, onUndo);
+        return;
+      }
       const toast = document.getElementById("undoToast");
       const txt = document.getElementById("undoToastMsg");
       const btn = document.getElementById("undoToastBtn");
@@ -3796,9 +4580,21 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       if (scrim) scrim.classList.add("is-open");
       if (sheetId === "composeSheet") this.populateComposeSheet();
       if (sheetId === "loomSheet") this.renderLoomSheet();
+      if (s && window.FoliaMotion) {
+        if (sheetId === "peekSheet" && window.FoliaMotion._morphSourceEl) {
+          window.FoliaMotion.flipMorph(window.FoliaMotion._morphSourceEl, s, false);
+        } else {
+          window.FoliaMotion.animateSheetOpen(s, true);
+        }
+      }
     },
 
     closeAllSheets() {
+      const peek = document.getElementById("peekSheet");
+      if (peek && peek.classList.contains("is-open") && window.FoliaMotion && window.FoliaMotion._morphSourceEl) {
+        window.FoliaMotion.flipMorph(window.FoliaMotion._morphSourceEl, peek, true);
+        window.FoliaMotion._morphSourceEl = null;
+      }
       document.querySelectorAll(".glass-sheet.is-open").forEach(el => el.classList.remove("is-open"));
       const scrim = document.getElementById("sceneScrim");
       if (scrim) scrim.classList.remove("is-open");
@@ -4018,6 +4814,7 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
           this.state.openIndex = built.kind === "reservoir" ? 0 : 1;
           this.saveShelf();
         }
+        if (window.FoliaMotion) window.FoliaMotion.flashSuccess(applyCompose);
         this.closeAllSheets();
         this.renderAll();
         this.goToScene("lectio", true);
@@ -4412,6 +5209,7 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
           const a = document.createElement("a");
           a.href = url; a.download = "folia-library-backup.json"; a.click();
           setTimeout(() => URL.revokeObjectURL(url), 1000);
+          if (window.FoliaMotion) window.FoliaMotion.flashSuccess(expBtn);
           App.showToast("Library backup downloaded");
         });
       }
@@ -5234,17 +6032,39 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
         });
       });
 
-      // Bind Logica Lens switcher (200ms crossfade, session remembered)
+      // Bind Logica Lens switcher (gliding pill + 24px directional slide)
       recto.querySelectorAll("[data-lens]").forEach(btn => {
         btn.addEventListener("click", () => {
           const next = btn.dataset.lens;
           if (next === App.state.lens) return;
+          const order = ["petroleum", "physics", "games"];
+          const dir = order.indexOf(next) > order.indexOf(App.state.lens) ? -1 : 1;
           App.state.lens = next;
           try { sessionStorage.setItem("cursus-folia-lens-v7", next); } catch (e) {}
+          const sw = recto.querySelector(".lens-switch");
+          if (sw && window.FoliaMotion) window.FoliaMotion.glidePill(sw, "lens-pill", btn);
           const body = document.getElementById("analogiaBody");
-          if (body) {
+          if (body && !(window.FoliaMotion && window.FoliaMotion.reduce)) {
+            body.style.transition = "transform 160ms ease, opacity 160ms ease";
+            body.style.transform = `translateX(${dir * 24}px)`;
+            body.style.opacity = "0";
+            setTimeout(() => {
+              this.renderSpread(folio, this._renderSeq).then(() => {
+                const b2 = document.getElementById("analogiaBody");
+                if (b2) {
+                  b2.style.transform = `translateX(${-dir * 24}px)`;
+                  b2.style.opacity = "0";
+                  requestAnimationFrame(() => {
+                    b2.style.transition = "transform 200ms var(--stage-ease-open), opacity 180ms ease";
+                    b2.style.transform = "";
+                    b2.style.opacity = "1";
+                  });
+                }
+              });
+            }, 150);
+          } else if (body) {
             body.classList.add("is-fading");
-            setTimeout(() => this.renderSpread(folio, this._renderSeq), 180);
+            setTimeout(() => this.renderSpread(folio, this._renderSeq), 150);
           } else {
             this.renderSpread(folio, this._renderSeq);
           }
@@ -5540,18 +6360,28 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
             const fid = btn.dataset.bindSlip;
             const idx = folio.slips.indexOf(fid);
             if (idx >= 0) {
-              if (folio.slips.length > 1) folio.slips.splice(idx, 1);
+              if (folio.slips.length > 1) {
+                folio.slips.splice(idx, 1);
+                App.saveShelf();
+                App.renderAll();
+                App.showToast("Slip removed", () => {
+                  folio.slips.splice(idx, 0, fid);
+                  App.saveShelf();
+                  App.renderAll();
+                });
+              }
             } else {
               folio.slips.push(fid);
+              App.saveShelf();
+              App.renderAll();
             }
-            App.saveShelf();
-            App.renderAll();
           });
         });
 
         grid.querySelectorAll("[data-peek-id]").forEach(el => {
           el.addEventListener("click", async () => {
             const fid = el.dataset.peekId;
+            if (window.FoliaMotion) window.FoliaMotion._morphSourceEl = el.closest(".desk-card") || el;
             const e = App.entryMap.get(fid);
             const { detail, lib } = await App.ensureEntryDetail(fid);
             const body = document.getElementById("peekSheetBody");
@@ -5739,6 +6569,10 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
           f.slips = App.topoSortIds(f.slips);
           App.saveShelf();
           App.renderAll();
+          if (window.FoliaMotion) {
+            window.FoliaMotion.flashSuccess(deskColBtn);
+            window.FoliaMotion.staggerGroup(document.getElementById("deskTrayStrip"), ".tray-slip", 6);
+          }
           App.showToast("Collated desk tray in Hugon’s order");
         });
       }
@@ -5756,15 +6590,29 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       }
       if (gridBtn && !gridBtn._bound) {
         gridBtn._bound = true;
-        gridBtn.addEventListener("click", () => { App.state.deskLayout = "grid"; this.render(); });
+        gridBtn.addEventListener("click", () => {
+          App.state.deskLayout = "grid";
+          if (window.FoliaMotion) window.FoliaMotion.glidePill(gridBtn.parentElement, "desk-pill", gridBtn);
+          this.render();
+          if (window.FoliaMotion) window.FoliaMotion.staggerGroup(document.getElementById("deskGrid"), ".desk-card", 6);
+        });
       }
       if (splitBtn && !splitBtn._bound) {
         splitBtn._bound = true;
-        splitBtn.addEventListener("click", () => { App.state.deskLayout = "split"; this.render(); });
+        splitBtn.addEventListener("click", () => {
+          App.state.deskLayout = "split";
+          if (window.FoliaMotion) window.FoliaMotion.glidePill(splitBtn.parentElement, "desk-pill", splitBtn);
+          this.render();
+          if (window.FoliaMotion) window.FoliaMotion.staggerGroup(document.getElementById("deskGrid"), ".desk-card", 6);
+        });
       }
       if (rotaBtn && !rotaBtn._bound) {
         rotaBtn._bound = true;
-        rotaBtn.addEventListener("click", () => { App.state.deskLayout = "rota"; this.render(); });
+        rotaBtn.addEventListener("click", () => {
+          App.state.deskLayout = "rota";
+          if (window.FoliaMotion) window.FoliaMotion.glidePill(rotaBtn.parentElement, "desk-pill", rotaBtn);
+          this.render();
+        });
       }
       if (clearSel && !clearSel._bound) {
         clearSel._bound = true;
