@@ -32,7 +32,7 @@
   }
 
   function isScrollableRoom(id){
-    return id === "logic" || id === "natural";
+    return id === "logic" || id === "natural" || id === "mensura";
   }
 
   function postParent(msg){

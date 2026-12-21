@@ -101,28 +101,25 @@ Budgets every stage must keep, checked by the verifier where possible:
 - **Chain:** `animation-performance` → `fix-layout-shift` → `mobile-native` → `break-ui` → `axe-accessibility` (lead: local `cursus-ui-verify`).
 - **Done when:** every page's first view is ≤ 1.5 MB gzipped; hidden 3D pages draw nothing and Cosmos slows down when idle; every page works offline after one visit.
 
-### Stage 2: Study analytics
-- **Where the data comes from:** your records already hold the history.
-  - Logica has 626 timestamped events (`hx`), start and finish dates for 242 items (`dt`), and 195 items marked for review.
-  - Natural Philosophy has 288 events, dates for 127 items, and 78 items in review.
-- **Build the history.** `tools/build_progress_history.py` turns these into a daily series per tract (studied, finished, review backlog, quiz confidence). It runs in the existing GitHub Action after each sync commit and writes `data/progress/history.json`.
-- **A new page, "Mensura":**
-  - pace per tract;
-  - a finish-date forecast with an honest range, tested on earlier weeks (walk-forward);
-  - a calendar of study days;
-  - review backlog;
-  - quiz confidence;
-  - a notice when your pace changes.
-- **Drawing:** d3, already used by Cursus, drawn in the house palette.
-- **Chain** (`study-analytics`): `ml4t-validate-data` → `ml4t-calendar-ops` → `ml4t-walk-forward-cv` → `ml4t-drift-detection`, then `designing-data-visualizations` → `storytelling-with-data` → `dashboard-design` → `roast-my-chart` → `axe-accessibility`.
-- **Done when:**
-  - the forecast's error on past weeks is shown on the page;
-  - zero-day, one-day and gap cases render (`break-ui`);
-  - the page is within budget.
+### Stage 2: Study analytics (built: the "Mensura" page)
+- **Where the data comes from:** the trackers' own records: the date of each status or skip (`dt`), the change log (`hx`, which keeps only the last 800 changes) and the study-guide statuses (`qz`). Nothing new is stored.
+- **What it shows,** for each volume:
+  - entries covered (reviewed, mastered, or skipped in class) and a forecast of when the rest will be;
+  - weekly pace, and the last four weeks against the four before;
+  - days studied;
+  - progress by part;
+  - entries skipped in class and still not read, by article;
+  - study-guide questions by confidence.
+- **Changes from the plan:**
+  - _No `history.json` and no Action step._ The page works from the records in the browser, so it is current before a sync, works offline and adds no commits.
+  - _No d3._ Three small charts in plain SVG keep the first view at 140 KB gzipped.
+  - _No percentage range on the forecast._ An 80% range was tested on past weeks and held in only 2 of 6 checks (Logica) and 3 of 8 (Natural Philosophy). The page shows the average, slowest and fastest stretches so far instead, and lists how earlier forecasts did.
+  - _No pace-change alarm;_ the four-week comparison does that job.
+- **Correction:** `rev` in the records means **Reviewed**, one step below Mastered. Earlier drafts of this roadmap read it as "marked for review". The real backlog is what was skipped in class and not read: 63 entries in Logica and 55 in Natural Philosophy on 21 December.
 
 ### Stage 3: Reading and study features
 - **Search** across Hugon's Latin and English, the analogies and your notes. A prebuilt index is split into parts under 500 KB and loaded only when you search. Results open in place, or in Folia's lectern.
-- **Review queue** from the items marked `rev` and your quiz confidences, scheduled at growing intervals and stored under a new key. Existing keys and record shapes stay as they are.
+- **Review queue** from the entries already reviewed but not mastered (`rev`), the entries skipped in class, and your quiz confidences, scheduled at growing intervals and stored under a new key. Existing keys and record shapes stay as they are.
 - **Notes:** your notes (`nt`) shown beside their items, and exportable.
 - **Copy citation** in Chicago style for any item, quoting only the text and page numbers already in the data. Nothing is added about Hugon.
 - **Chain:** `study-tracker-builder` → `chicago-ish` → `impeccable` → `break-ui` → `axe-accessibility`.

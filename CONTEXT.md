@@ -10,7 +10,7 @@ The tracker used to be one 4.4 MB file. It is now split so every file stays unde
 index.html                         Dashboard shell: Volumes, Library referencing, Dashboard tabs, theme, account bridge, frame mounting
 assets/loader.js                   Builds pages on demand: __CURSUS_LOAD(id) fetches one page + its data, resolves placeholders, adds progress snapshot and shared scripts, fills window.__CURSUS_TPL[id]; first view loads only the page in the address (or both trackers for the dashboard), then calls __CURSUS_BOOT
 assets/sync.js                     Progress sync with this repo (idle timer, on leaving the page); off until a token is entered in that browser
-assets/manifest.json               "pages": page id -> page file (logic, natural, cosmos, ships); "progress": snapshot files per tracker
+assets/manifest.json               "pages": page id -> page file (logic, natural, cosmos, ships, folio, mensura); "progress": snapshot files per tracker
 assets/transitions.js              #cx-veil shell/room fade transitions, iframe active-state pause, first-paint dashboard snapshot, SW registration
 assets/cursus-appearance.js        Pre-1955 palettes, typography, Liquid Glass housing, pointer illumination (--lg-x/--lg-y), full-bleed art slideshow
 assets/cursus-progress-ui.js       Big-tile section cards (.cx-nat-sec), horizontal sub-tile rails (.cx-rail/.cx-tile), open reading stage (.cx-stage), Undo toast
@@ -29,6 +29,8 @@ pages/natural.html                 Philosophia Naturalis tracker: markup, CSS, J
 pages/cosmos.html                  Cosmos Model (three.js scene)
 pages/ships.html                   Ship Preview (fleet & station 3D)
 pages/folio.html                   Folia: bookcase, lectern (Hugon verso | analogy recto) and desk for gathering slips into folios. Graph from data/folio/; analogy and library text read from the trackers' own data via placeholders (never copied)
+pages/mensura.html                 Mensura: progress, pace, forecast and skipped entries per volume, drawn as SVG. Reads the trackers' own records (localStorage, or the synced snapshot when newer); never writes
+data/mensura/index.json            Generated outline (entry ids and study-guide sizes) Mensura counts against; rebuild with tools/build_mensura_index.py
 data/logica/content/_index.json    Logica content object: small tables (SRC, G, CATS, N, PQ, PQA, PARTS, TRI, LIFE, TE, QG, VG) + placeholders for U, HT, BANK
 data/logica/content/U/part-NN.json Units (articles): id, part, title, en, pages, entries[] (t, s, h, p, la, lav, lacj, q, vg), ...
 data/logica/content/HT/_index.json Hugon's text: front, fd, index, id, src + placeholder for segs
@@ -53,6 +55,7 @@ data/progress/logic-edits.json     Logica text edits (account record "edits"): e
 data/progress/natphil.json         Natural Philosophy progress (account record "natphil")
 data/progress/tracker-v1.json      Legacy Logica record, kept for reference only (not loaded)
 LIBRARY-REFERENCING.txt            How the library referencing system and its Claude skills work (the LIB data, the daily task, verification)
+tools/build_mensura_index.py       Rebuilds data/mensura/index.json; run after adding, removing or moving entries
 tools/build_single.py              Rebuilds Hugon_s_Cursus_Tracker.html from the modules + progress (run after every edit)
 tools/verify_cursus.py             Checker: sizes, links, JSON validity, backup in sync (run after every edit)
 tools/cursus_lib.py                Shared code for the two tools above (same rules as assets/loader.js)

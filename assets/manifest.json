@@ -5,7 +5,8 @@
     "logic": "pages/logic.html",
     "cosmos": "pages/cosmos.html",
     "ships": "pages/ships.html",
-    "folio": "pages/folio.html"
+    "folio": "pages/folio.html",
+    "mensura": "pages/mensura.html"
   },
   "progress": {
     "logic": {
@@ -17,6 +18,11 @@
       "mode": "newer",
       "key": "hugon-natphil-v1",
       "s": "data/progress/natphil.json"
+    },
+    "mensura": {
+      "mode": "seed",
+      "s": "data/progress/logic-tracker.json",
+      "e": "data/progress/natphil.json"
     }
   }
 }

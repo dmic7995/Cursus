@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<script>(function(){function applyT(t){document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");}try{applyT(localStorage.getItem("cursus-theme"));}catch(e){applyT("light");}window.addEventListener("message",function(ev){var m=ev.data;if(m&&m.__cursus===1&&m.op==="theme"){applyT(m.theme);if(window.__CURSUS_APPEARANCE)window.__CURSUS_APPEARANCE.apply(window.__CURSUS_APPEARANCE.get());}});try{if(window.parent&&window.parent!==window)window.parent.postMessage({__cursus:1,op:"alive",id:"mensura"},"*");}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mensura — Hugon’s Cursus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IBM+Plex+Sans:wght@400;500;600&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<style>
+/* Mensura: study pace, forecast and what was skipped. Tokens are DESIGN.md's; cursus-appearance.js
+   may replace them with another palette, so nothing below uses a raw colour. */
+:root{
+  --bg:#f7f0de; --panel:#fbf7ed; --tint:#f0e6cf; --ink:#22190f; --mute:#6b5d4e; --line:#d9cbae;
+  --rubric:#a11a1e; --rubric-soft:#cb847d; --oil:#866a2a; --water:#1e5c6b; --track:#e6dbc3;
+  --fraktur:"UnifrakturMaguntia","EB Garamond","Iowan Old Style",Georgia,serif;
+  --serif:"EB Garamond","Iowan Old Style",Georgia,serif;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#15110d; --panel:#1e1812; --tint:#272017; --ink:#efe6d5; --mute:#afa08b; --line:#3e3226;
+  --rubric:#e05a5d; --rubric-soft:#7d3436; --oil:#d8ae58; --water:#69b6c2; --track:#2d241b;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{font-size:clamp(16px,calc(13.5px + .36vw),21.5px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.6 var(--serif)}
+.wrap{max-width:104rem;margin:0 auto;padding:1.25rem max(clamp(14px,2.2vw,44px),env(safe-area-inset-right,0px)) 5rem max(clamp(14px,2.2vw,44px),env(safe-area-inset-left,0px))}
+h1{font:400 clamp(2rem,3.4vw,2.9rem)/1.1 var(--fraktur);color:var(--rubric);margin:0}
+h2{font:600 1.35rem/1.25 var(--serif);margin:0;text-wrap:balance}
+p{margin:0}
+.mc{background:var(--panel);border:1px solid var(--line);box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 4px color-mix(in srgb,var(--line) 60%,transparent);border-radius:2px;padding:clamp(1rem,1.5vw,1.6rem);min-width:0}
+.lede{max-width:78ch;margin-top:.35rem}
+.src,.note,.ax,.key,th,td.num,summary,.tip,.seg-t{font-family:var(--sans)}
+.src,.note{font-size:max(12px,.8rem);line-height:1.5;color:var(--mute)}
+.src{margin-top:.5rem}
+.note{max-width:70ch}
+
+/* volume chooser */
+.vols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:1rem;margin:1rem 0}
+.volb{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.volb[aria-pressed="true"]{border-color:var(--rubric);box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 4px var(--rubric)}
+.volb b{font:600 1.35rem/1.2 var(--serif);font-feature-settings:"locl" 0}
+.volb .cnt{display:block;font:500 max(13px,.88rem)/1.4 var(--sans);margin:.35rem 0 .55rem}
+.volb .end{display:block;margin-top:.6rem}
+@media (hover:hover){.volb:hover{border-color:var(--rubric-soft)}}
+.volb:active{transform:scale(.995)}
+:focus-visible{outline:2px solid var(--rubric);outline-offset:2px}
+
+.bar{display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden}
+.bar i{display:block;min-width:2px;background:var(--track)}
+.f-read{background:var(--water)!important}
+.f-prog{background:var(--oil)!important}
+.f-skip{background:repeating-linear-gradient(135deg,var(--oil) 0 2px,var(--panel) 2px 5px)!important}
+.f-can{background:color-mix(in srgb,var(--water) 62%,var(--panel))!important}
+.f-study{background:color-mix(in srgb,var(--water) 32%,var(--panel))!important}
+
+.key{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem;margin:.7rem 0 0;padding:0;list-style:none;font-size:max(12px,.8rem);line-height:1.5;color:var(--mute)}
+.key b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.key i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:.45em;vertical-align:baseline;background:var(--track)}
+.key i.ln{height:0;border-top:2px solid var(--rubric);border-radius:0;background:none;width:18px;vertical-align:middle}
+.key i.ln.dash{border-top-style:dashed}
+.key i.fan{background:color-mix(in srgb,var(--rubric) 16%,var(--panel))}
+
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1rem}
+.c12{grid-column:span 12}.c7{grid-column:span 7}.c5{grid-column:span 5}
+.stack{display:grid;gap:1rem;align-content:start;min-width:0}
+.top{align-self:start}
+@media (max-width:900px){.grid>*{grid-column:1/-1}}
+.fc{display:grid;grid-template-columns:minmax(0,1fr) minmax(15rem,20rem);gap:.5rem 2rem;align-items:start}
+@media (max-width:900px){.fc{grid-template-columns:minmax(0,1fr)}}
+.fc h2,.fc .take{grid-column:1/-1}
+.take{max-width:68ch}
+
+figure{margin:.6rem 0 0;min-width:0}
+figure svg{display:block;width:100%;overflow:visible;touch-action:pan-y}
+.ax{font-size:12px;fill:var(--mute)}
+.ax.s{fill:var(--ink);font-weight:500}
+.gr{stroke:var(--line);stroke-width:1}
+.hit{fill:transparent}
+.col:hover .m,.day:hover{filter:brightness(1.12)}
+
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+caption{text-align:left}
+th{font-size:max(12px,.76rem);font-weight:500;color:var(--mute);text-align:left;padding:.35rem .6rem .35rem 0;border-bottom:1px solid var(--line);vertical-align:bottom}
+td{padding:.45rem .6rem .45rem 0;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;white-space:nowrap}
+td.num{font-variant-numeric:tabular-nums;font-size:max(13px,.86rem)}
+td .bar{margin:.4rem 0 .2rem;height:8px}
+.scn td:first-child{font-family:var(--serif)}
+.scroll{overflow-x:auto}
+details{margin-top:.7rem}
+summary{display:inline-flex;align-items:center;min-height:32px;cursor:pointer;font-size:max(12px,.8rem);color:var(--mute);text-decoration:underline;text-underline-offset:3px}
+@media (pointer:coarse){summary,.go{min-height:44px!important}}
+.go{display:inline-flex;align-items:center;min-height:34px;margin-top:.8rem;padding:0 .95rem;border:1px solid var(--rubric);border-radius:2px;background:none;color:var(--rubric);font:500 .95rem var(--serif);cursor:pointer;touch-action:manipulation}
+@media (hover:hover){.go:hover{background:var(--rubric);color:var(--panel)}}
+.gd+.gd{margin-top:1.1rem}
+.gd h3{font:500 1rem/1.4 var(--serif);margin:0 0 .4rem}
+
+.tip{position:absolute;z-index:5;pointer-events:none;max-width:16rem;padding:.4rem .6rem;border:1px solid var(--line);border-radius:3px;background:var(--panel);box-shadow:0 6px 18px color-mix(in srgb,var(--ink) 16%,transparent);font-size:12.5px;line-height:1.45;color:var(--mute)}
+.tip b{display:block;color:var(--ink);font-weight:600}
+.tip[hidden]{display:none}
+@media (forced-colors:active){.bar i,.key i{forced-color-adjust:none}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="mc">
+    <h1>Mensura</h1>
+    <p class="lede">How far each volume has got, how fast it is going, and when it may be finished. An entry counts as covered once you have marked it reviewed or mastered, or skipped in class.</p>
+    <p class="src" id="src" role="status"></p>
+  </header>
+  <div class="vols" id="vols" role="group" aria-label="Choose a volume"></div>
+  <div class="grid" id="grid"></div>
+</main>
+<div class="tip" id="tip" hidden></div>
+<script>
+(function(){
+"use strict";
+/* Entry outline and study-guide sizes (tools/build_mensura_index.py). Progress is read from this
+   browser's own tracker records, or from the synced snapshot (window.__SEED, put in by the loader)
+   when that is newer. Nothing here writes to storage. */
+var INDEX="@@CURSUS:raw:data/mensura/index.json@@";
+var KEYS={logic:"hugon-logica-merged-v1",natural:"hugon-natphil-v1"};
+var DAY=864e5, MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+var $=function(s){return document.querySelector(s);};
+
+/* ---------- dates: whole local days, held as day numbers ---------- */
+function dayNo(iso){ var p=/^(\d{4})-(\d\d)-(\d\d)$/.exec(iso||""); return p?Math.round(Date.UTC(+p[1],p[2]-1,+p[3])/DAY):null; }
+function dayOf(ms){ var d=new Date(ms); return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY); }
+function dt(n){ return new Date(n*DAY); }
+function fmt(n,y){ var d=dt(n); return d.getUTCDate()+" "+MON[d.getUTCMonth()].slice(0,3)+(y===false?"":" "+d.getUTCFullYear()); }
+/* a forecast is never precise to the day, so it is given as early, mid or late in a month */
+function about(n){ var d=dt(n), k=d.getUTCDate(); return (k<=10?"early ":k<=20?"mid-":"late ")+MON[d.getUTCMonth()]+" "+d.getUTCFullYear(); }
+function per(x){ return x.toFixed(x<10?1:0); }
+function pl(n,w){ return n+" "+(n===1?w:(w==="entry"?"entries":w+"s")); }
+
+/* ---------- progress records ---------- */
+function record(id){
+  var seed=window.__SEED||{}, snap=(id==="logic"?seed.s:seed.e)||null, own=null;
+  try{ var r=JSON.parse(localStorage.getItem(KEYS[id])||"null"); own=id==="logic"?(r&&r.s):r; }catch(e){}
+  if(!own||!own.st) return {r:snap,from:"snapshot"};
+  if(snap&&(snap.t||0)>(own.t||0)) return {r:snap,from:"snapshot"};
+  return {r:own,from:"browser"};
+}
+
+/* The day an entry was first covered. The change log keeps the first review even if the entry is later
+   marked mastered; a date corrected by hand replaces it. The log is trimmed at 800 changes, so the
+   stored status date is used when the log has nothing. */
+function firstRead(rec){
+  var cur={};
+  (rec.hx||[]).forEach(function(h){
+    if(h.w==="s"){ if(h.b==="rev"||h.b==="done"){ if(cur[h.id]==null) cur[h.id]=dayOf(h.t); } else delete cur[h.id]; }
+    else if(h.w==="ds"&&dayNo(h.b)!=null) cur[h.id]=dayNo(h.b);
+  });
+  return cur;
+}
+
+function analyse(vol,rec,today){
+  rec=rec||{}; var st=rec.st||{}, sk=rec.sk||{}, dates=rec.dt||{}, first=firstRead(rec);
+  var out={id:vol.id,t:vol.t,total:0,read:0,mastered:0,prog:0,skip:0,undated:0,parts:[],missed:[],dated:[]};
+  vol.parts.forEach(function(p){
+    var P={t:p.t,n:0,read:0,prog:0,skip:0};
+    p.units.forEach(function(u){
+      var ids=u.ids?u.ids.slice():[]; if(!u.ids) for(var i=0;i<u.n;i++) ids.push(u.id+"-"+i);
+      (rec.cu||[]).forEach(function(c){ if(c.sec===u.id) ids.push(c.id); });
+      var miss=[];
+      ids.forEach(function(id){
+        var s=st[id], read=s==="rev"||s==="done", skipped=!!sk[id], d=dates[id]||{};
+        P.n++;
+        if(s==="done") out.mastered++;
+        if(read) P.read++; else if(skipped){ P.skip++; miss.push(dayNo(d.k)); } else if(s==="prog") P.prog++;
+        if(!read&&!skipped) return;
+        var a=read?(first[id]!=null?first[id]:dayNo(d.s)):null, b=skipped?dayNo(d.k):null;
+        var day=a==null?b:b==null?a:Math.min(a,b);
+        if(day==null||day>today) out.undated++;
+        else out.dated.push({day:day,skip:b!=null&&(a==null||b<a)});
+      });
+      if(miss.length) out.missed.push({t:u.t,p:p.t,n:miss.length,day:miss.reduce(function(m,x){ return x!=null&&(m==null||x>m)?x:m; },null)});
+    });
+    out.total+=P.n; out.read+=P.read; out.prog+=P.prog; out.skip+=P.skip; out.parts.push(P);
+  });
+  out.covered=out.read+out.skip; out.left=out.total-out.covered;
+  out.dated.sort(function(x,y){ return x.day-y.day; });
+
+  /* seven-day blocks counted back from today, so no block is ever half finished */
+  out.weeks=[]; out.today=today; out.start=out.dated.length?out.dated[0].day:null;
+  if(out.start!=null){
+    var n=Math.floor((today-out.start)/7)+1;
+    for(var w=0;w<n;w++) out.weeks.push({end:today-7*(n-1-w),read:0,skip:0});
+    out.dated.forEach(function(x){ out.weeks[n-1-Math.floor((today-x.day)/7)][x.skip?"skip":"read"]++; });
+    out.weeks.forEach(function(x){ x.n=x.read+x.skip; });
+  }
+  out.fc=forecast(out); out.checks=checks(out.weeks);
+
+  /* days with anything dated: entries, skips and study-guide questions */
+  out.days={}; function mark(n,k){ if(n==null||n>today) return; var o=out.days[n]=out.days[n]||{e:0,q:0}; o[k]++; }
+  out.dated.forEach(function(x){ mark(x.day,"e"); });
+  var qz=rec.qz||{}, qs=vol.id==="logic"?(qz.bank||{}):qz, qst=qs.st||{}, qdt=qs.dt||{};
+  Object.keys(qdt).forEach(function(k){ var v=qdt[k]; mark(dayNo(typeof v==="string"?v:v&&v.s),"q"); });
+  out.guides=vol.guides.map(function(g){
+    var o={t:g.t,n:g.n,conf:0,can:0,study:0};
+    Object.keys(qst).forEach(function(k){ if((g.pre?k.indexOf(g.pre)===0:true)&&o[qst[k]]!=null&&qst[k].length>1) o[qst[k]]++; });
+    o.none=Math.max(0,g.n-o.conf-o.can-o.study); return o;
+  });
+  return out;
+}
+
+function sum(a){ return a.reduce(function(s,x){ return s+x; },0); }
+/* Forecast: the entries left, at the average weekly pace since the start and at the slowest and fastest
+   stretch of up to eight weeks so far. These are scenarios, not odds: a bootstrap "80%" range was tried
+   on past weeks and held in fewer than half of them (docs/ROADMAP.md, Stage 2). */
+function forecast(o){
+  var w=o.weeks.map(function(x){ return x.n; }), n=w.length;
+  if(!o.left||n<4||sum(w)<10) return null;
+  var k=Math.min(8,Math.max(2,Math.floor(n*.6))), runs=[];
+  for(var i=0;i+k<=n;i++) runs.push(sum(w.slice(i,i+k))/k);
+  function at(rate){ return rate>0?{rate:rate,day:o.today+Math.ceil(o.left/rate*7)}:{rate:0,day:null}; }
+  return {k:k,avg:at(sum(w)/n),slow:at(Math.min.apply(null,runs)),fast:at(Math.max.apply(null,runs))};
+}
+/* What the average-pace forecast would have said at each earlier week, against the four weeks that followed. */
+function checks(weeks){
+  var w=weeks.map(function(x){ return x.n; }), out=[];
+  for(var i=4;i+4<=w.length;i++) out.push({end:weeks[i-1].end,f:Math.round(sum(w.slice(0,i))/i*4),a:sum(w.slice(i,i+4))});
+  return out;
+}
+
+/* ---------- small DOM and SVG helpers (text is always set as text) ---------- */
+function el(tag,attrs,kids){ return fill(document.createElement(tag),attrs,kids); }
+function sv(tag,attrs,kids){ return fill(document.createElementNS("http://www.w3.org/2000/svg",tag),attrs,kids); }
+function fill(e,attrs,kids){
+  Object.keys(attrs||{}).forEach(function(k){ if(attrs[k]!=null&&attrs[k]!==false) e.setAttribute(k,attrs[k]===true?"":attrs[k]); });
+  [].concat(kids==null?[]:kids).forEach(function(c){ if(c!=null) e.appendChild(typeof c==="object"?c:document.createTextNode(String(c))); });
+  return e;
+}
+function table(head,rows,cls){
+  return el("div",{class:"scroll"},el("table",{class:cls},[
+    el("thead",null,el("tr",null,head.map(function(h,i){ return el("th",{scope:"col",class:h.num?"num":null},h.t||h); }))),
+    el("tbody",null,rows.map(function(r){ return el("tr",null,r.map(function(c,i){ return el("td",{class:head[i].num?"num":null},c); })); }))]));
+}
+function more(label,node){ return el("details",null,[el("summary",null,label),node]); }
+function bar(segs,label){
+  return el("div",{class:"bar",role:"img","aria-label":label},segs.filter(function(s){ return s.n>0; }).map(function(s){ return el("i",{class:s.c,style:"flex:"+s.n+" 1 0"}); }));
+}
+function key(items){ return el("ul",{class:"key"},items.map(function(k){ return el("li",null,[el("i",{class:k.c}),k.n!=null?el("b",null,k.n):null,(k.n!=null?" ":"")+k.t]); })); }
+function segs(o){ return [{n:o.read,c:"f-read"},{n:o.prog,c:"f-prog"},{n:o.skip,c:"f-skip"},{n:(o.total||o.n)-o.read-o.prog-o.skip,c:""}]; }
+function segText(o){ return o.read+" read, "+(o.prog?o.prog+" in progress, ":"")+o.skip+" skipped and not read, "+((o.total||o.n)-o.read-o.prog-o.skip)+" not started, of "+(o.total||o.n); }
+
+var tip=$("#tip");
+function showTip(x,y,lines){
+  tip.textContent=""; lines.forEach(function(l,i){ tip.appendChild(i?el("div",null,l):el("b",null,l)); });
+  tip.hidden=false;
+  var w=tip.offsetWidth, h=tip.offsetHeight, W=document.documentElement.clientWidth;
+  tip.style.left=Math.max(8,Math.min(W-w-8,x-w/2))+"px"; tip.style.top=Math.max(4,y-h-12)+"px";
+}
+function hideTip(){ tip.hidden=true; }
+function tipOver(node,lines){ var b=node.getBoundingClientRect(); showTip(b.left+b.width/2+window.scrollX,b.top+window.scrollY,lines); }
+
+/* a chart that takes the keyboard: arrows step through its points, the same detail as pointing */
+function steppable(svg,count,focusAt,clear){
+  var i=-1;
+  svg.addEventListener("keydown",function(e){
+    var d={ArrowRight:1,ArrowLeft:-1,Home:-1e9,End:1e9}[e.key]; if(!d) { if(e.key==="Escape") clear(); return; }
+    e.preventDefault(); i=Math.max(0,Math.min(count-1,(i<0?(d>0?-1:count):i)+d)); focusAt(i);
+  });
+  svg.addEventListener("blur",function(){ i=-1; clear(); });
+}
+function niceStep(max,ticks){ var r=max/ticks, p=Math.pow(10,Math.floor(Math.log(r)/Math.LN10)), m=r/p; return Math.max(1,(m<=1?1:m<=2?2:m<=5?5:10)*p); }
+
+/* ---------- charts ---------- */
+function burnChart(o,W){
+  var H=W<520?260:340, L=40, R=14, T=26, B=30, f=o.fc;
+  var x0=o.start, x1=o.today+14;
+  if(f) x1=Math.min(Math.max(f.avg.day,f.slow.day||f.avg.day)+7,f.avg.day+Math.max(120,(f.avg.day-x0)*.6));
+  var X=function(d){ return L+(d-x0)/(x1-x0)*(W-L-R); }, Y=function(v){ return H-B-v/o.total*(H-T-B); };
+  var svg=sv("svg",{viewBox:"0 0 "+W+" "+H,height:H,role:"img",tabindex:0,"aria-label":"Entries covered in "+o.t+" since "+fmt(x0)+": "+o.covered+" of "+o.total+(f?". At the average pace the end comes about "+about(f.avg.day)+".":".")+" Use the arrow keys to step through the weeks."});
+  var step=niceStep(o.total,4);
+  for(var v=0;v<o.total*.94;v+=step){ svg.appendChild(sv("line",{class:"gr",x1:L,x2:W-R,y1:Y(v),y2:Y(v)})); svg.appendChild(sv("text",{class:"ax",x:L-8,y:Y(v)+4,"text-anchor":"end"},v)); }
+  svg.appendChild(sv("line",{x1:L,x2:W-R,y1:Y(o.total),y2:Y(o.total),stroke:"var(--mute)","stroke-width":1.5,"stroke-dasharray":"6 4"}));
+  svg.appendChild(sv("text",{class:"ax s",x:L,y:Y(o.total)-8},"All "+o.total+" entries"));
+  /* month ticks */
+  var d=dt(x0), y=d.getUTCFullYear(), m=d.getUTCMonth()+1, gap=W<520?56:64, mpx=30.4/(x1-x0)*(W-L-R), every=[1,2,3,4,6,12].filter(function(k){ return k*mpx>=gap; })[0]||12;
+  for(;;){ var n=Math.round(Date.UTC(y,m,1)/DAY); if(n>x1) break; var mm=dt(n).getUTCMonth(); if(mm%every===0&&X(n)<W-R-10&&X(n)>L+10){
+      svg.appendChild(sv("text",{class:"ax",x:X(n),y:H-8,"text-anchor":"middle"},MON[mm].slice(0,3)+(mm===0?" "+dt(n).getUTCFullYear():""))); svg.appendChild(sv("line",{class:"gr",x1:X(n),x2:X(n),y1:H-B,y2:H-B+5})); } m++; }
+  if(f){
+    /* the fan: clipped at the right edge when the slowest pace runs past it */
+    var far=f.slow.day&&f.slow.day<=x1?[[X(f.slow.day),Y(o.total)]]:[[X(x1),Y(o.total)],[X(x1),Y(o.covered+f.slow.rate*(x1-o.today)/7)]];
+    svg.appendChild(sv("polygon",{points:[[X(o.today),Y(o.covered)],[X(f.fast.day),Y(o.total)]].concat(far).map(function(p){ return p.map(function(q){ return q.toFixed(1); }).join(","); }).join(" "),fill:"var(--rubric)","fill-opacity":.13}));
+    svg.appendChild(sv("line",{x1:X(o.today),y1:Y(o.covered),x2:X(f.avg.day),y2:Y(o.total),stroke:"var(--rubric)","stroke-width":2,"stroke-dasharray":"6 5"}));
+  }
+  /* covered so far, stepped by day; undated entries are counted from the start */
+  var c=o.undated, path="M"+X(x0)+" "+Y(c), i=0;
+  while(i<o.dated.length){ var day=o.dated[i].day; while(i<o.dated.length&&o.dated[i].day===day){ c++; i++; } path+=" L"+X(day).toFixed(1)+" "+Y(c).toFixed(1); }
+  path+=" L"+X(o.today).toFixed(1)+" "+Y(c).toFixed(1);
+  svg.appendChild(sv("path",{d:path+" L"+X(o.today)+" "+Y(0)+" L"+X(x0)+" "+Y(0)+"Z",fill:"var(--rubric)","fill-opacity":.08}));
+  svg.appendChild(sv("path",{d:path,fill:"none",stroke:"var(--rubric)","stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round"}));
+  svg.appendChild(sv("circle",{cx:X(o.today),cy:Y(o.covered),r:5,fill:"var(--rubric)",stroke:"var(--panel)","stroke-width":2}));
+  svg.appendChild(sv("text",{class:"ax s",x:X(o.today)-10,y:Y(o.covered)-10,"text-anchor":"end"},"Today, "+o.covered));
+  /* crosshair on week ends */
+  var cum=[], run=o.undated; o.weeks.forEach(function(w){ run+=w.n; cum.push(run); });
+  var ch=sv("line",{y1:T,y2:H-B,stroke:"var(--mute)","stroke-width":1,visibility:"hidden"}), dot=sv("circle",{r:4,fill:"var(--rubric)",stroke:"var(--panel)","stroke-width":2,visibility:"hidden"});
+  svg.appendChild(ch); svg.appendChild(dot);
+  function at(k){ var w=o.weeks[k], x=X(Math.max(x0,w.end)); ch.setAttribute("x1",x); ch.setAttribute("x2",x); dot.setAttribute("cx",x); dot.setAttribute("cy",Y(cum[k])); ch.setAttribute("visibility","visible"); dot.setAttribute("visibility","visible");
+    var b=svg.getBoundingClientRect(), s=b.width/W; showTip(b.left+x*s+window.scrollX,b.top+Y(cum[k])*s+window.scrollY,[pl(cum[k],"entry")+" covered","by "+fmt(w.end),"+"+w.n+" that week"]); }
+  function off(){ ch.setAttribute("visibility","hidden"); dot.setAttribute("visibility","hidden"); hideTip(); }
+  svg.addEventListener("pointermove",function(e){ var b=svg.getBoundingClientRect(), px=(e.clientX-b.left)*W/b.width; if(px>X(o.today)+12){ off(); return; }
+    var best=0; o.weeks.forEach(function(w,k){ if(Math.abs(X(w.end)-px)<Math.abs(X(o.weeks[best].end)-px)) best=k; }); at(best); });
+  svg.addEventListener("pointerleave",off); steppable(svg,o.weeks.length,at,off);
+  return svg;
+}
+
+function weekChart(o,W){
+  var ws=o.weeks.slice(-Math.max(6,Math.floor((W-44)/26))), H=210, L=32, R=4, T=20, B=28, max=Math.max(5,Math.max.apply(null,ws.map(function(w){ return w.n; })));
+  var step=niceStep(max,3), top=Math.ceil(max/step)*step, band=(W-L-R)/ws.length, bw=Math.min(24,band*.7), Y=function(v){ return H-B-v/top*(H-T-B); };
+  var svg=sv("svg",{viewBox:"0 0 "+W+" "+H,height:H,role:"img",tabindex:0,"aria-label":"Entries covered in each seven days, "+o.t+". Use the arrow keys to step through the weeks."});
+  var pid="hatch-"+o.id;
+  svg.appendChild(sv("defs",null,sv("pattern",{id:pid,width:5,height:5,patternUnits:"userSpaceOnUse",patternTransform:"rotate(45)"},[sv("rect",{width:5,height:5,fill:"var(--panel)"}),sv("rect",{width:2,height:5,fill:"var(--oil)"})])));
+  for(var v=0;v<=top;v+=step){ svg.appendChild(sv("line",{class:"gr",x1:L,x2:W-R,y1:Y(v),y2:Y(v)})); svg.appendChild(sv("text",{class:"ax",x:L-7,y:Y(v)+4,"text-anchor":"end"},v)); }
+  var nodes=[], best=ws.reduce(function(b,w,i){ return w.n>ws[b].n?i:b; },0), lastX=1e9;
+  function rounded(x,y,w,h){ var r=Math.min(4,h,w/2); return "M"+x+" "+(y+h)+"V"+(y+r)+"Q"+x+" "+y+" "+(x+r)+" "+y+"H"+(x+w-r)+"Q"+(x+w)+" "+y+" "+(x+w)+" "+(y+r)+"V"+(y+h)+"Z"; }
+  for(var i=ws.length-1;i>=0;i--) (function(i){
+    var w=ws[i], cx=L+band*(i+.5), x=cx-bw/2, g=sv("g",{class:"col"}), gap=w.read&&w.skip?2:0;
+    if(w.read) g.appendChild(w.skip?sv("rect",{class:"m",x:x,y:Y(w.read),width:bw,height:Y(0)-Y(w.read),fill:"var(--water)"}):sv("path",{class:"m",d:rounded(x,Y(w.read),bw,Y(0)-Y(w.read)),fill:"var(--water)"}));
+    if(w.skip) g.appendChild(sv("path",{class:"m",d:rounded(x,Y(w.n),bw,Math.max(1,Y(w.read)-Y(w.n)-gap)),fill:"url(#"+pid+")",stroke:"var(--oil)","stroke-width":1}));
+    if(i===best||i===ws.length-1) g.appendChild(sv("text",{class:"ax s",x:cx,y:Y(w.n)-6,"text-anchor":"middle"},w.n));
+    g.appendChild(sv("rect",{class:"hit",x:L+band*i,y:T,width:band,height:H-T-B}));
+    if(lastX-cx>=54&&cx>L+16){ lastX=cx; g.appendChild(sv("text",{class:"ax",x:i===ws.length-1?W-R:cx,y:H-8,"text-anchor":i===ws.length-1?"end":"middle"},fmt(w.end,false))); if(i===ws.length-1) lastX=cx-10; }
+    var lines=[pl(w.n,"entry"),"seven days to "+fmt(w.end)]; if(w.n) lines.push(w.read+" read, "+w.skip+" skipped");
+    g.addEventListener("pointerenter",function(){ tipOver(g,lines); }); g.addEventListener("pointerleave",hideTip);
+    nodes[i]=function(){ tipOver(g,lines); }; svg.appendChild(g);
+  })(i);
+  steppable(svg,ws.length,function(i){ nodes[i](); },hideTip);
+  return svg;
+}
+
+function dayChart(o,W){
+  /* Monday-first columns, one per week */
+  var end=o.today, last=end-((end+3)%7), cols=Math.floor((Math.min(end,1e9)-(o.start-((o.start+3)%7)))/7)+1;
+  var L=34, T=20, gap=3, size=Math.min(24,Math.floor((W-L)/Math.min(cols,30))-gap); if(size<11){ size=11; } cols=Math.min(cols,Math.floor((W-L)/(size+gap)));
+  var firstMon=last-7*(cols-1), H=T+7*(size+gap), svg=sv("svg",{viewBox:"0 0 "+W+" "+H,height:H,role:"img",tabindex:0,"aria-label":"Days with study recorded in "+o.t+". Use the arrow keys to step through the days."});
+  var vals=Object.keys(o.days).map(function(k){ return o.days[k].e+o.days[k].q; }).sort(function(a,b){ return a-b; }), q=function(p){ return vals.length?vals[Math.min(vals.length-1,Math.floor(p*vals.length))]:1; };
+  var cut=[q(.25),q(.5),q(.75)], mix=[30,52,76,100], days=[];
+  [["Mon",0],["Wed",2],["Fri",4]].forEach(function(r){ svg.appendChild(sv("text",{class:"ax",x:L-8,y:T+r[1]*(size+gap)+size/2+4,"text-anchor":"end"},r[0])); });
+  var pm=-1, lx=-99;
+  for(var c=0;c<cols;c++) for(var r=0;r<7;r++){ (function(){
+    var n=firstMon+7*c+r; if(n>end||n<o.start) return;
+    var x=L+c*(size+gap), y=T+r*(size+gap), m=dt(n).getUTCMonth(), v=o.days[n], k=v?v.e+v.q:0;
+    if(m!==pm){ if(x-lx>=34&&!(pm<0&&dt(n+Math.ceil(34/(size+gap))*7).getUTCMonth()!==m)){ svg.appendChild(sv("text",{class:"ax",x:x,y:12},MON[m].slice(0,3))); lx=x; } pm=m; }
+    var lvl=k?(k<=cut[0]?0:k<=cut[1]?1:k<=cut[2]?2:3):-1;
+    var cell=sv("rect",{class:"day",x:x,y:y,width:size,height:size,rx:2,fill:lvl<0?"var(--track)":"color-mix(in srgb,var(--water) "+mix[lvl]+"%,var(--panel))"});
+    var lines=[k?(v.e?pl(v.e,"entry"):"")+(v.e&&v.q?", ":"")+(v.q?pl(v.q,"question"):""):"Nothing recorded",fmt(n)];
+    var go=function(){ tipOver(cell,lines); }; cell.addEventListener("pointerenter",go); cell.addEventListener("pointerleave",hideTip);
+    if(k) days.push(go); svg.appendChild(cell);
+  })(); }
+  steppable(svg,days.length,function(i){ days[i](); },hideTip);
+  return svg;
+}
+
+/* ---------- page ---------- */
+var data={}, chosen="logic", drawn=[];
+function chart(draw){ var f=el("figure"); drawn.push(function(){ var w=Math.floor(f.clientWidth); if(!w||w===f._w) return; f._w=w; f.textContent=""; f.appendChild(draw(w)); }); return f; }
+
+function endLine(o){
+  if(!o.left) return "Every entry is covered.";
+  return o.fc?"At your average pace, done about "+about(o.fc.avg.day):"Too little dated study so far for a forecast.";
+}
+function paintVols(){
+  var box=$("#vols"), had=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.vol:null; box.textContent="";
+  INDEX.volumes.forEach(function(v){
+    var o=data[v.id], b=el("button",{type:"button",class:"mc volb","data-vol":v.id,"aria-pressed":String(v.id===chosen)},[
+      el("b",{lang:"la"},v.t), el("span",{class:"cnt"},o.covered+" of "+o.total+" entries covered"), bar(segs(o),segText(o)), el("span",{class:"end"},endLine(o))]);
+    b.addEventListener("click",function(){ if(chosen===v.id) return; chosen=v.id; paint(); });
+    box.appendChild(b); if(had===v.id) b.focus({preventScroll:true});
+  });
+}
+
+function paint(){
+  hideTip(); paintVols(); drawn=[];
+  var o=data[chosen], f=o.fc, g=$("#grid"); g.textContent="";
+  function card(cls,kids){ g.appendChild(el("section",{class:"mc "+cls},kids)); }
+
+  if(o.start==null){ card("c12",[el("h2",null,"Nothing dated yet"),el("p",{class:"take"},"Mark an entry reviewed, or skipped in class, in the tracker and it is counted here.")]); }
+  else {
+    /* 1. progress and forecast */
+    var take=!o.left?"You have covered all "+o.total+" entries.":f?pl(o.left,"entry")+" left. At your average since "+fmt(o.start)+", "+per(f.avg.rate)+" a week, that takes until about "+about(f.avg.day)+".":pl(o.left,"entry")+" left. A forecast needs at least four weeks of dated study.";
+    var side=null;
+    if(f){
+      var row=function(name,s){ return [name,per(s.rate),s.day?about(s.day):"no end date"]; };
+      side=el("div",null,[table([{t:"At your"},{t:"A week",num:true},{t:"Finished about",num:true}],[row("fastest "+f.k+" weeks",f.fast),row("average so far",f.avg),row("slowest "+f.k+" weeks",f.slow)],"scn"),
+        el("p",{class:"note",style:"margin-top:.7rem"},"This counts every part of the volume, including any your class may pass over. Weeks off count as zero, so past breaks are in the average; breaks still to come are not known. "+trackLine(o)),
+        o.checks.length?more("How past forecasts did",el("div",null,[el("p",{class:"note"},"What the average pace promised for the next four weeks, and what happened."),
+          table([{t:"From"},{t:"Expected",num:true},{t:"Happened",num:true},{t:"Off by",num:true}],o.checks.map(function(c){ var d=c.a-c.f; return [fmt(c.end),c.f,c.a,(d>0?"+":d<0?"−":"")+Math.abs(d)]; }))])):null]);
+    }
+    card("c12 fc",[el("h2",null,"Progress and forecast"),el("p",{class:"take"},take),
+      el("div",null,[chart(function(w){ return burnChart(o,w); }),
+        key([{c:"ln",t:"covered"}].concat(f?[{c:"ln dash",t:"average pace"},{c:"fan",t:"between fastest and slowest"}]:[])),
+        o.undated?el("p",{class:"note",style:"margin-top:.4rem"},pl(o.undated,"entry")+" marked before dates were kept "+(o.undated===1?"is":"are")+" counted from the start."):null,
+        more("Show the numbers",table([{t:"Seven days to"},{t:"Read",num:true},{t:"Skipped",num:true},{t:"Covered in all",num:true}],
+          (function(){ var c=o.undated; return o.weeks.map(function(w){ c+=w.n; return [fmt(w.end),w.read,w.skip,c]; }).reverse(); })()))]),side]);
+
+    /* 2. weeks */
+    var n=o.weeks.length, four=function(a,b){ return sum(o.weeks.slice(a,b).map(function(w){ return w.n; })); };
+    card("c7",[el("h2",null,"Week by week"),
+      el("p",{class:"take"},n>=8?"Last four weeks: "+pl(four(n-4,n),"entry")+". The four before: "+four(n-8,n-4)+".":pl(four(0,n),"entry")+" in "+pl(n,"week")+"."),
+      chart(function(w){ return weekChart(o,w); }),
+      key([{c:"f-read",t:"read"},{c:"f-skip",t:"skipped in class"}])]);
+
+    /* 3. days */
+    var dn=Object.keys(o.days).length;
+    card("c5",[el("h2",null,"Days studied"),el("p",{class:"take"},pl(dn,"day")+" with study recorded since "+fmt(o.start)+"."),
+      chart(function(w){ return dayChart(o,w); }),
+      el("p",{class:"note",style:"margin-top:.6rem"},"The stronger the colour, the more entries and study-guide questions dated that day."),
+      more("Show the days",table([{t:"Day"},{t:"Entries",num:true},{t:"Questions",num:true}],Object.keys(o.days).map(Number).sort(function(a,b){ return b-a; }).map(function(d){ return [fmt(d),o.days[d].e,o.days[d].q]; })))]);
+  }
+
+  /* 4. parts, with the study guides under them */
+  var left=el("div",{class:"stack c7"}); g.appendChild(left);
+  left.appendChild(el("section",{class:"mc"},[el("h2",null,"By part"),el("div",{style:"margin-top:.5rem"},table([{t:"Part"},{t:"Covered",num:true},{t:"Left",num:true}],o.parts.map(function(p){
+      return [el("div",null,[p.t,bar(segs(p),segText(p))]),(p.read+p.skip)+" of "+p.n,p.n-p.read-p.skip]; }))),
+    key([{c:"f-read",n:o.read,t:"read"+(o.mastered?" ("+o.mastered+" mastered)":"")}].concat(o.prog?[{c:"f-prog",n:o.prog,t:"in progress"}]:[],[{c:"f-skip",n:o.skip,t:"skipped, not read"},{c:"",n:o.total-o.read-o.prog-o.skip,t:"not started"}]))]));
+
+  /* 5. skipped */
+  var miss=o.missed, open=el("button",{type:"button",class:"go"},"Open "+o.t);
+  open.addEventListener("click",function(){ try{ window.parent.postMessage({__cursus:1,op:"nav",id:o.id},"*"); }catch(e){} });
+  var rows=function(a){ return table([{t:"Article"},{t:"Skipped",num:true},{t:"Entries",num:true}],a.map(function(m){ return [el("span",null,[m.t,el("span",{class:"note",style:"display:block"},m.p)]),m.day!=null?fmt(m.day,false):"no date",m.n]; })); };
+  card("c5"+(miss.length?"":" top"),[el("h2",null,"Skipped and not yet read"),
+    el("p",{class:"take"},miss.length?pl(o.skip,"entry")+" passed over in class, in "+pl(miss.length,"article")+".":"Nothing skipped is waiting to be read.")].concat(miss.length?[el("div",{style:"margin-top:.4rem"},rows(miss.slice(0,8)))]:[],miss.length>8?[more("Show "+(miss.length-8)+" more",rows(miss.slice(8)))]:[],miss.length&&window.parent!==window?[open]:[]));
+
+  /* 6. study guides */
+  left.appendChild(el("section",{class:"mc"},[el("h2",null,"Study-guide questions")].concat(o.guides.map(function(q){
+    return el("div",{class:"gd",style:"margin-top:.8rem"},[el("h3",null,q.t),bar([{n:q.conf,c:"f-read"},{n:q.can,c:"f-can"},{n:q.study,c:"f-study"},{n:q.none,c:""}],q.conf+" confident, "+q.can+" can answer, "+q.study+" studying, "+q.none+" not studied, of "+q.n),
+      key([{c:"f-read",n:q.conf,t:"confident"},{c:"f-can",n:q.can,t:"can answer"},{c:"f-study",n:q.study,t:"studying"},{c:"",n:q.none,t:"not studied"}])]); }))));
+
+  draw();
+}
+function trackLine(o){
+  if(o.checks.length<2) return "";
+  var off=Math.round(sum(o.checks.map(function(c){ return Math.abs(c.a-c.f); }))/o.checks.length), typ=Math.round(sum(o.checks.map(function(c){ return c.a; }))/o.checks.length);
+  return "Take the dates loosely: over past four-week stretches this method was off by "+off+" entries on average, when about "+typ+" were covered.";
+}
+function draw(){ drawn.forEach(function(f){ f(); }); }
+
+function refresh(){
+  var today=dayOf(Date.now()), src={}, last=0;
+  INDEX.volumes.forEach(function(v){ var r=record(v.id); src[v.id]=r.from; last=Math.max(last,(r.r&&r.r.t)||0); data[v.id]=analyse(v,r.r,today); });
+  var where=src.logic===src.natural?(src.logic==="browser"?"this browser’s trackers":"the synced snapshot"):"this browser’s trackers and the synced snapshot";
+  $("#src").textContent="Read from "+where+(last?". Last change "+fmt(dayOf(last))+".":".");
+  paint();
+}
+refresh();
+if(typeof ResizeObserver==="function") new ResizeObserver(function(){ requestAnimationFrame(function(){ hideTip(); draw(); }); }).observe($("#grid"));
+else window.addEventListener("resize",draw);
+/* a change saved in a tracker, or coming back to this room, refreshes the figures */
+window.addEventListener("storage",function(e){ if(e.key===KEYS.logic||e.key===KEYS.natural) refresh(); });
+window.addEventListener("message",function(ev){ var m=ev.data; if(m&&m.__cursus===1&&m.op==="active"&&m.active) refresh(); });
+window.__MENSURA={data:data,analyse:analyse,index:INDEX};
+})();
+</script>
+</body>
+</html>
