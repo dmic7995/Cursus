@@ -110,7 +110,7 @@ summary{display:inline-flex;align-items:center;min-height:32px;cursor:pointer;fo
 <main class="wrap">
   <header class="mc">
     <h1>Mensura</h1>
-    <p class="lede">How far each volume has got, how fast it is going, and when it may be finished. An entry counts as covered once you have marked it reviewed or mastered, or skipped in class.</p>
+    <p class="lede">How far each volume has got, how fast it is going, and when it may be finished. An entry counts as covered once you have marked it done in class, reviewed or mastered, or skipped in class.</p>
     <p class="src" id="src" role="status"></p>
   </header>
   <div class="vols" id="vols" role="group" aria-label="Choose a volume"></div>
@@ -150,10 +150,12 @@ function record(id){
 /* The day an entry was first covered. The change log keeps the first review even if the entry is later
    marked mastered; a date corrected by hand replaces it. The log is trimmed at 800 changes, so the
    stored status date is used when the log has nothing. */
+/* "rev" is Done in Class, "rev2" Reviewed, "done" Mastered */
+function covers(s){ return s==="rev"||s==="rev2"||s==="done"; }
 function firstRead(rec){
   var cur={};
   (rec.hx||[]).forEach(function(h){
-    if(h.w==="s"){ if(h.b==="rev"||h.b==="done"){ if(cur[h.id]==null) cur[h.id]=dayOf(h.t); } else delete cur[h.id]; }
+    if(h.w==="s"){ if(covers(h.b)){ if(cur[h.id]==null) cur[h.id]=dayOf(h.t); } else delete cur[h.id]; }
     else if(h.w==="ds"&&dayNo(h.b)!=null) cur[h.id]=dayNo(h.b);
   });
   return cur;
@@ -169,7 +171,7 @@ function analyse(vol,rec,today){
       (rec.cu||[]).forEach(function(c){ if(c.sec===u.id) ids.push(c.id); });
       var miss=[];
       ids.forEach(function(id){
-        var s=st[id], read=s==="rev"||s==="done", skipped=!!sk[id], d=dates[id]||{};
+        var s=st[id], read=covers(s), skipped=!!sk[id], d=dates[id]||{};
         P.n++;
         if(s==="done") out.mastered++;
         if(read) P.read++; else if(skipped){ P.skip++; miss.push(dayNo(d.k)); } else if(s==="prog") P.prog++;
@@ -382,7 +384,7 @@ function paint(){
   var o=data[chosen], f=o.fc, g=$("#grid"); g.textContent="";
   function card(cls,kids){ g.appendChild(el("section",{class:"mc "+cls},kids)); }
 
-  if(o.start==null){ card("c12",[el("h2",null,"Nothing dated yet"),el("p",{class:"take"},"Mark an entry reviewed, or skipped in class, in the tracker and it is counted here.")]); }
+  if(o.start==null){ card("c12",[el("h2",null,"Nothing dated yet"),el("p",{class:"take"},"Mark an entry done in class, or skipped in class, in the tracker and it is counted here.")]); }
   else {
     /* 1. progress and forecast */
     var take=!o.left?"You have covered all "+o.total+" entries.":f?pl(o.left,"entry")+" left. At your average since "+fmt(o.start)+", "+per(f.avg.rate)+" a week, that takes until about "+about(f.avg.day)+".":pl(o.left,"entry")+" left. A forecast needs at least four weeks of dated study.";

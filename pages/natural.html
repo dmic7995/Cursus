@@ -719,7 +719,7 @@ function renderLog(){
   });
   $("#log").innerHTML=h;
   const c={}; let nsk=0; E.forEach(e=>{ const s=state.st[e.id]||""; c[s]=(c[s]||0)+1; if(state.sk[e.id]) nsk++; });
-  const covered=(c.rev||0)+(c.done||0);
+  const covered=(c.rev||0)+(c.rev2||0)+(c.done||0); /* rev2: "Reviewed", added by assets/cursus-progress-ui.js */
   const oids=Object.keys(OUTL), om=oids.filter(id=>state.st[id]||state.sk[id]).length;
   $("#count").textContent=`${covered} of ${E.length} reviewed or mastered, ${c.prog||0} in progress, ${nsk} skipped in class`+(oids.length?` · ${om} of ${oids.length} unmapped articles marked`:"");
 }
@@ -786,7 +786,7 @@ function natTractStats(){
       if(secTr[e.sec]!==t.name) return;
       total++;
       const s=state.st[e.id]||"";
-      if(s==="rev"||s==="done") done++;
+      if(s==="rev"||s==="rev2"||s==="done") done++;
     });
     return {name:t.name,short:t.short,label:t.label,done,total};
   });
@@ -824,7 +824,7 @@ function renderList(){
       return true;
     });
     if(!items.length) return;
-    const doneCnt=secAll.filter(e=>{ const s=state.st[e.id]||""; return s==="rev"||s==="done"; }).length;
+    const doneCnt=secAll.filter(e=>{ const s=state.st[e.id]||""; return s==="rev"||s==="rev2"||s==="done"; }).length;
     const fracCls=doneCnt>=secAll.length&&secAll.length?" all":doneCnt>0?" has":"";
     h+=`<h2 id="${S.id}"><span class="sec-head-row"><span lang="la">${esc(S.la)}</span><span class="sec-frac${fracCls}">${doneCnt}/${secAll.length}</span></span><small>${esc(S.ref)}, pp. ${esc(S.pg)}. ${esc(S.en)}</small></h2>`;
     h+=items.map(e=>entryHTML(e,m,g)).join("");
@@ -880,10 +880,10 @@ function renderDep(){
       <div class="deps">${lost.map(x=>`<button class="chip dead" data-go="${esc(x.id)}">${esc(x.ref)}: ${esc(x.la)}</button>`).join("")}</div></div>`;
   }
   $("#dinfo").innerHTML=info;
-  const ok=id=>["rev","done"].includes(state.st[id]||"")||!!state.sk[id];
+  const ok=id=>["rev","rev2","done"].includes(state.st[id]||"")||!!state.sk[id];
   const ready=g.E.filter(e=>!ok(e.id)&&g.up[e.id].every(ok));
   $("#ready").innerHTML=ready.map(e=>`<button class="chip" data-go="${esc(e.id)}">${esc(e.ref)}: ${esc(e.la)}</button>`).join("")||'<span class="note">Everything mapped so far is covered.</span>';
-  const kc={}; g.E.forEach(e=>{ const k=kc[e.kind]=kc[e.kind]||{n:0,d:0,s:0}; k.n++; if(["rev","done"].includes(state.st[e.id]||"")) k.d++; if(state.sk[e.id]) k.s++; });
+  const kc={}; g.E.forEach(e=>{ const k=kc[e.kind]=kc[e.kind]||{n:0,d:0,s:0}; k.n++; if(["rev","rev2","done"].includes(state.st[e.id]||"")) k.d++; if(state.sk[e.id]) k.s++; });
   $("#kinds").innerHTML=`<tr><th>Kind</th><th>Meaning</th><th>Entries</th><th>Reviewed or mastered</th><th>Skipped in class</th></tr>`+Object.keys(kc).map(k=>`<tr><td lang="la">${esc(KINDS[k]||k)}</td><td>${esc(KIND_EN[k]||"")}</td><td>${kc[k].n}</td><td>${kc[k].d}</td><td>${kc[k].s}</td></tr>`).join("");
   $("#shut").textContent=sel&&shut.has(sel)?"Restore this term":"Shut in this term";
 }
@@ -951,7 +951,7 @@ document.addEventListener("change",ev=>{
   if(t.dataset.st){ const id=t.dataset.st, old=state.st[id]||"", v=t.value;
     if(v) state.st[id]=v; else delete state.st[id];
     if(v!==old){ setDate(id,"s",v?today():""); logHx(id,"s",old,v); }
-    const art=t.closest(".entry"); if(art){ ["prog","rev","done"].forEach(x=>art.classList.remove("s-b-"+x)); if(v) art.classList.add("s-b-"+v); }
+    const art=t.closest(".entry"); if(art){ ["prog","rev","rev2","done"].forEach(x=>art.classList.remove("s-b-"+x)); if(v) art.classList.add("s-b-"+v); }
     refreshCtl(id,"#st-"+CSS.escape(id));
     queueSave(); renderLog(); renderDep(); renderDates(); return; }
   if(t.dataset.dt){ const id=t.dataset.dt, f=t.dataset.f, old=getDate(id,f), v=okDate(t.value)?t.value:"";
@@ -998,7 +998,7 @@ const sgIn=(n,id)=>{ const s=sgSetOf(id); return !s||(n>=s.from&&n<=s.to); };
 const sgPlain=h=>String(h).replace(/<[^>]+>/g," ").replace(/&[a-z]+;/g," ");
 function sgPool(){ const q=SGZ.q.trim().toLowerCase(); return SG.qs.filter(x=>sgIn(x.n,SGZ.set)&&(!q||String(x.n)===q.replace(/^q/,"")||(sgPlain(x.q)+" "+sgPlain(x.a)+" "+(sgS().nt[x.n]||"")).toLowerCase().includes(q))).map(x=>x.n); }
 const sgAtt=n=>sgS().att.filter(a=>a.n===n);
-const sgDone=id=>{ const s=state.st[id]; return s==="rev"||s==="done"; };
+const sgDone=id=>{ const s=state.st[id]; return s==="rev"||s==="rev2"||s==="done"; };
 const sgReady=q=>q.ids.length?q.ids.filter(sgDone).length/q.ids.length:0;
 const qStatLabel=v=>(QSTAT.find(x=>x[0]===v)||QSTAT[0])[1];
 function sgSetStat(n,v){ const o=sgS(), old=o.st[n]||""; if(v===old) return; if(v){ o.st[n]=v; o.dt[n]=today(); } else { delete o.st[n]; delete o.dt[n]; } logHx("sg:"+n,"qs",old,v); }

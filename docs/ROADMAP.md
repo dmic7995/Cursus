@@ -115,7 +115,7 @@ Budgets every stage must keep, checked by the verifier where possible:
   - _No d3._ Three small charts in plain SVG keep the first view at 140 KB gzipped.
   - _No percentage range on the forecast._ An 80% range was tested on past weeks and held in only 2 of 6 checks (Logica) and 3 of 8 (Natural Philosophy). The page shows the average, slowest and fastest stretches so far instead, and lists how earlier forecasts did.
   - _No pace-change alarm;_ the four-week comparison does that job.
-- **Correction:** `rev` in the records means **Reviewed**, one step below Mastered. Earlier drafts of this roadmap read it as "marked for review". The real backlog is what was skipped in class and not read: 63 entries in Logica and 55 in Natural Philosophy on 21 December.
+- **Correction:** `rev` in the records is shown as **Done in Class**, and `rev2` as **Reviewed**; both sit below Mastered and both count as covered. Earlier drafts of this roadmap read it as "marked for review". The real backlog is what was skipped in class and not read: 63 entries in Logica and 55 in Natural Philosophy on 21 December.
 
 ### Stage 3: Reading and study features (built: the "Repetitio" page)
 - **Search** across Hugon's Latin and English, the analogies, your library passages and your notes, with or without accents (`æ` = `ae`, `j` = `i`, `v` = `u`), phrases in quotation marks, and `p. 75` for a printed page. It reads the trackers' own data when the page opens, instead of the separate index first planned, so there is no second copy to go out of date. Results open in place or in the tracker.
