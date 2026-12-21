@@ -1,0 +1,167 @@
+# Cursus roadmap: taking the site to its limit
+
+_Written 21 December 2026 from the commit history, the seven pull requests, measurements of `main` (commit 7f0d549) in Chromium, and the hardware it must run on. Each stage below is one pull request. Every stage names its skill chain from [`HIERARCHY.md`](https://github.com/dmic7995/ai-skills-library/blob/main/HIERARCHY.md) in `ai-skills-library` (PR #6), and keeps to the five-skill session cap by running the chain in parts._
+
+## 1. What the history says
+
+194 commits on `main` since November:
+
+| Kind | Commits |
+| :--- | ---: |
+| Features and other work | 86 |
+| Automatic one-file backup rebuilds | 57 |
+| Fixes | 34 |
+| Automatic progress syncs | 11 |
+| Pull request merges | 6 |
+
+The fixes cluster in four places:
+
+- **Logica modules not opening or closing: 11 fixes, 15–18 December.** Each one patched the symptom in a different place (`runAll`, `.k-utl`, `[data-open]`, rail order, header anchoring).
+- **iPad Safari reloading or crashing the tab: 14 December.** The fixes lightened `backdrop-filter`, reduced GPU memory on `#natural` and added explicit touch bindings.
+- **Flashes on first paint and tab switch: four fixes, 17 December.** The fix was a veil held until the target frame is ready.
+- **3D lag in Cosmos and Ships: 27 November and 14 December.** The fixes covered DPR, shadows, blur, adaptive rAF, a `Box3` stall and an MSAA flap.
+
+Two files changed far more often than anything else: `assets/cursus-progress-ui.js` (26 commits) and `assets/transitions.js` (15). Next come `cursus-appearance.js` (14) and `sw.js` (12).
+
+**The trend.** Every new visual layer (Liquid Glass housing, the art slideshow, 3D fleets, motion engines) has been followed within days by fixes for lag or memory on the iPad. The site has had no performance budget, so each feature spends what the last one saved. Pushing further therefore has to start with a budget and with loading less, and only then add features.
+
+## 2. What `main` measures today
+
+Measured at 1440×900 in headless Chromium, with service workers blocked and 9 seconds after load:
+
+| Page | Requests | Files, uncompressed | DOM nodes (browser total) | JS heap | Main-thread work |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Dashboard | 63 | 7.3 MB | 516 | 120 MB | 0.6 s |
+| Logica | 62 | 7.3 MB | 102,136 | 32 MB | 1.9 s |
+| Natural Philosophy | 62 | 7.3 MB | 71,577 | 89 MB | 1.2 s |
+| Folia | 62 | 7.3 MB | 2,188 | 90 MB | 0.7 s |
+| Cosmos | 60 | 7.3 MB | 6,306 | 255 MB | 8.7 s |
+| Ships | 62 | 7.3 MB | 8,970 | 148 MB | 8.8 s |
+
+_Corrected during Stage 1:_ the 7.3 MB is uncompressed; gzipped, as GitHub Pages sends it, it is about 2.1 MB. The node counts are Chromium's total for the whole tab, including text and discarded nodes; the pages themselves hold about 38,900 elements (Logica) and 23,500 (Natural Philosophy).
+
+Logica with the CPU slowed 4× (a rough stand-in for a busy iPad): 113,800 nodes and 6.0 s of main-thread work.
+
+- **Every page downloads everything.** `assets/loader.js` fetches every page and every data file up front, about 7.3 MB (2.1 MB gzipped), whichever page you open.
+- **Logica and Natural Philosophy build their whole tree.** At about 38,900 and 23,500 elements they are heavy, and may contribute to the iPad reloads; that needs a check on the device.
+- **Cosmos and Ships keep the main thread busy** for most of the 9 seconds measured. The headless browser draws WebGL in software, so the real figure on the Mac is lower, but the loop never sleeps.
+- **The one-file backup is 11.1 MB.**
+
+## 3. The hardware budget
+
+- **The Mac:** a 2020 13-inch MacBook Pro.
+  - CPU: Intel Core i7-1068NG7, 8 threads, AVX2/AVX-512.
+  - Memory: 16 GB (4.7 GB free when measured).
+  - Graphics: integrated Intel Iris Plus only.
+- **The iPad:** Safari. WebKit reloads a tab that uses too much memory, and translucent layers cost GPU memory.
+
+Budgets every stage must keep, checked by the verifier where possible:
+
+| Budget | Limit |
+| :--- | :--- |
+| First view of any page | ≤ 1.5 MB gzipped, ≤ 40 files |
+| DOM per page at rest | ≤ 15,000 elements |
+| JS heap per page | ≤ 150 MB |
+| When nothing animates | 0 frames requested (no idle rAF loops; WebGL pauses when hidden or offscreen) |
+| Frames during interaction on the Mac at 1440 | ≤ 16.7 ms, measured with the shell open |
+| Translucent layers on screen at once | `backdrop-filter` on at most 3 surfaces; solid fallbacks under `prefers-reduced-transparency` |
+| File sizes | every file < 500 KB except the backup (existing rule) |
+
+## 4. Bugs on `main` now
+
+- **Folia's undo keys fire while typing** (from PR #6). While an undo bar shows, `Ctrl/Cmd+Z` and `Escape` are caught everywhere, including the rename box and open sheets.
+- **Folia desk cards can be dragged** (from PR #6). Dropping one on the shelf strip files the whole active folio into Proposed, and Proposed is capped at 4, so the oldest is dropped.
+- **The tray-slip tilt never runs.** Slips use native drag, which cancels the pointer events the tilt listens to.
+- **The Folia divider spring re-measures the layout on every frame.**
+- **iPad upright (1024×1366):** the art pill and the Folia dock overlap by about 60×15 px.
+- **Phone:** the "continued ↓ / Triplex →" line at the foot of the Folia page is cut by the page edge.
+
+## 5. The stages
+
+### Stage 0: Fix `main`
+- **Fixes:** the six bugs above.
+  - Scope the undo keys.
+  - Remove the invented card drag; leave the existing drop handler and cap alone.
+  - Drop the dead tray tilt.
+  - Measure the divider layout only on settle.
+  - Clear the two overlaps.
+- **Chain** (`cursus-feature`, in part): `napkin` → `ponytail` → `egm-lite` → `fix-layout-shift` → `axe-accessibility`.
+- **Done when:** the regression table from PR #5 matches; the two keys work inside text fields; desk cards don't move; 0 overlaps at all 8 sizes.
+
+### Stage 1: Speed and offline (the foundation)
+- **Load on demand.** `loader.js` loads only the opened page and its data, then prefetches the others while the browser is idle. The placeholders and the one-file backup build stay as they are.
+- **Render on demand** _(not done: `content-visibility` was tried and made scrolling slower; building tiles on demand would mean rewriting the code behind the 11 Logica fixes, so it waits for an iPad measurement)._ Logica and Natural Philosophy build tiles only when they come near the screen (an `IntersectionObserver` window plus `content-visibility: auto`) and free them far offscreen. Opening a module still works exactly as now, which also gives the 11 Logica fixes one tested path.
+- **Sleep when idle.** Cosmos and Ships stop their render loop when hidden, offscreen or still, and lower the pixel ratio on integrated graphics.
+- **Offline:**
+  - versioned precache of the shell;
+  - each page cached when first opened;
+  - a "Keep everything offline" control that caches the rest;
+  - a quiet offline indicator.
+- **Budgets in the verifier:** `tools/verify_cursus.py` checks file sizes and that no page's first view pulls in other pages' data. A Playwright budget script checks the table in §3.
+- **Chain:** `animation-performance` → `fix-layout-shift` → `mobile-native` → `break-ui` → `axe-accessibility` (lead: local `cursus-ui-verify`).
+- **Done when:** every page's first view is ≤ 1.5 MB gzipped; hidden 3D pages draw nothing and Cosmos slows down when idle; every page works offline after one visit.
+
+### Stage 2: Study analytics
+- **Where the data comes from:** your records already hold the history.
+  - Logica has 626 timestamped events (`hx`), start and finish dates for 242 items (`dt`), and 195 items marked for review.
+  - Natural Philosophy has 288 events, dates for 127 items, and 78 items in review.
+- **Build the history.** `tools/build_progress_history.py` turns these into a daily series per tract (studied, finished, review backlog, quiz confidence). It runs in the existing GitHub Action after each sync commit and writes `data/progress/history.json`.
+- **A new page, "Mensura":**
+  - pace per tract;
+  - a finish-date forecast with an honest range, tested on earlier weeks (walk-forward);
+  - a calendar of study days;
+  - review backlog;
+  - quiz confidence;
+  - a notice when your pace changes.
+- **Drawing:** d3, already used by Cursus, drawn in the house palette.
+- **Chain** (`study-analytics`): `ml4t-validate-data` → `ml4t-calendar-ops` → `ml4t-walk-forward-cv` → `ml4t-drift-detection`, then `designing-data-visualizations` → `storytelling-with-data` → `dashboard-design` → `roast-my-chart` → `axe-accessibility`.
+- **Done when:**
+  - the forecast's error on past weeks is shown on the page;
+  - zero-day, one-day and gap cases render (`break-ui`);
+  - the page is within budget.
+
+### Stage 3: Reading and study features
+- **Search** across Hugon's Latin and English, the analogies and your notes. A prebuilt index is split into parts under 500 KB and loaded only when you search. Results open in place, or in Folia's lectern.
+- **Review queue** from the items marked `rev` and your quiz confidences, scheduled at growing intervals and stored under a new key. Existing keys and record shapes stay as they are.
+- **Notes:** your notes (`nt`) shown beside their items, and exportable.
+- **Copy citation** in Chicago style for any item, quoting only the text and page numbers already in the data. Nothing is added about Hugon.
+- **Chain:** `study-tracker-builder` → `chicago-ish` → `impeccable` → `break-ui` → `axe-accessibility`.
+- **Done when:**
+  - search answers in < 100 ms after its index loads;
+  - the queue survives a sync round-trip;
+  - citations match `lib.json`.
+
+### Stage 4: Craft, motion and figures
+- **Motion options:** settle the saved choice in `.agents/ui-motion.yml` (the catalog suggests Preset A, Quiet Polish, and advises against M1, M3 and D5). Apply it to the Logica and Natural tiles with the `cursus-motion` chain.
+- **An instrument figure that reads your real progress:** an Anatomy plate (an astrolabe or orrery dial) on the dashboard and Mensura, drawn from the same numbers as Stage 2.
+- **WebGL only inside the budget,** with a still SVG fallback and full reduced-motion, reduced-transparency and higher-contrast paths.
+- **Chain** (`cursus-motion`, then `instrument-figure`): `ui-motion-catalog` → `apple-design` → `find-animation-opportunities` → `choreograph` → `animate` → `interrupt-ui` → `animation-performance` → `review-animations`; then `anatomy`.
+- **Done when:** every animation can be interrupted, frames are ≤ 16.7 ms on the Mac, and nothing animates at rest.
+
+### Stage 5: Limits and hardening
+- **Full checks:**
+  - `break-ui` on every data component;
+  - `axe-accessibility` on every page;
+  - `21st-ui-review` for a design QA pass;
+  - an iPad Safari checklist run on the real device.
+- **Continuous checks:** a CI job that runs `verify_cursus.py` and the budget script on every pull request.
+- **Recording decisions:** `learn-taste` writes this work's decisions into DESIGN.md.
+
+## 6. Order and why
+
+0 → 1 → 2 → 3 → 4 → 5.
+
+- **Stage 1 comes before the feature stages** because the history shows features without a budget turn into iPad crashes.
+- **Stage 2 is next** because it is self-contained and the data already exists.
+- **Stage 3 builds on Stage 1's on-demand loading** for its search index.
+- **Stage 4 comes last among the features** so motion and figures are measured against a site that already meets its budget.
+
+## Rules every stage keeps
+
+- Work on a branch and merge through a PR, never committing to `main` directly.
+- Never change localStorage keys or record schemas.
+- Never edit `cursus-progress-ui.js` fix markers.
+- Never show the library `path` field.
+- No invented quotations or claims about Hugon.
+- `DESIGN.md` decides palette, fonts and tone.
+- Run `build_single.py` and `verify_cursus.py` (ALL CHECKS PASSED) before each PR.
