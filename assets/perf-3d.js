@@ -71,9 +71,26 @@
         if(fe.hidden) return false;
         var st=window.getComputedStyle(fe);
         if(st && (st.display==="none" || st.visibility==="hidden")) return false;
+        /* the shell hides a whole room (an ancestor), not only the frame */
+        if(!fe.getClientRects().length) return false;
       }
     }catch(e){}
     return active;
+  }
+
+  /* Idle rate: a page may define window.__perf3dIdleOK() to say its scene can run slower while
+     nobody is touching it (Cosmos does, when Auto-Orbit is off). After 6 s without input such a
+     page gets about 15 frames a second instead of 60; any input restores the full rate at once.
+     Animations stay correct because they are timed by the clock, not by frame count. */
+  var lastInput=(window.performance&&performance.now())||0, lastFrame=0, IDLE_AFTER=6000, IDLE_GAP=66;
+  ["pointerdown","pointermove","wheel","keydown","touchstart"].forEach(function(t){
+    window.addEventListener(t,function(){ lastInput=performance.now(); },{passive:true,capture:true});
+  });
+  function throttled(now){
+    var ok=false;
+    try{ ok=typeof window.__perf3dIdleOK==="function" && !!window.__perf3dIdleOK(); }catch(e){}
+    if(!ok || now-lastInput<IDLE_AFTER) return false;
+    return now-lastFrame<IDLE_GAP;
   }
 
   function flushParked(){
@@ -93,15 +110,21 @@
       parkedOrder.push(fid);
       return fid;
     }
-    return origRAF(function(ts){
+    var wrapped=function(ts){
       if(!checkVisible()){
         var fid=-(++nextFakeId);
         parked[fid]=cb;
         parkedOrder.push(fid);
         return;
       }
+      /* every callback of a frame shares its timestamp, so the whole frame runs or waits together */
+      if(ts!==lastFrame){
+        if(throttled(ts)){ origRAF(wrapped); return; }
+        lastFrame=ts;
+      }
       cb(ts);
-    });
+    };
+    return origRAF(wrapped);
   };
   window.cancelAnimationFrame=function(id){
     if(id<0){ delete parked[id]; return; }
