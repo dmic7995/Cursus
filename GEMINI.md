@@ -117,8 +117,10 @@ This repo's skills are listed in `.agents/skills/manifest.yml`; agy and Gemini l
 
 **Order for website and drawing work:**
 1. This repo's own skill comes first when its job matches, and the repo's `DESIGN.md` (if any) overrides every skill on palette, fonts and tone.
-2. For anything it doesn't cover, run `skill-router`, which picks one shared design or drawing skill (for example `impeccable`, `anatomy`, `seecode`) to work under the local skill.
+2. For anything it doesn't cover, run `skill-router` (or `directives/00-ROUTER.md` in `ai-skills-library` for non-web tasks), which picks one shared skill to work under the local skill.
 3. Finish page changes with `axe-accessibility`.
+
+**UI, motion and interaction options:** use `ui-motion-catalog` only when Daniel asks or a pattern clearly fits. When two or more options fit, show its menu (saved config in `.agents/ui-motion.yml` if any, suggested preset, fitting IDs) and wait for his pick before coding.
 
 **Limit:** load at most 5 skills in one session.
 
