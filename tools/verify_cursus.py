@@ -7,14 +7,39 @@ Usage: python3 -I tools/verify_cursus.py [repo_dir] [--against ORIGINAL.html]
   3. every data/**/*.json file is valid JSON
   4. the backup Hugon_s_Cursus_Tracker.html equals what tools/build_single.py builds
      (so it carries the current modules, library references and progress)
+  5. first-view budget (docs/ROADMAP.md): the shell plus any one page, and the dashboard (which
+     reads Logica and Natural Philosophy), each stay under 1.5 MB gzipped and 40 files
   --against: also check that the build without progress equals ORIGINAL.html
 """
-import json, os, re, sys
+import gzip, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cursus_lib as L
 
 LIMIT = 500 * 1024
 BACKUP = "Hugon_s_Cursus_Tracker.html"
+FIRST_VIEW_GZ = 1536 * 1024
+FIRST_VIEW_FILES = 40
+SHELL = ["index.html", "assets/loader.js", "assets/manifest.json", "assets/sync.js",
+         "assets/transitions.js", "assets/perf-3d.js", "assets/cursus-progress-ui.js", "assets/fab-nav.js",
+         "assets/hairline-cursus.js", "assets/cursus-appearance.js", "assets/cursus-motion-fx.js",
+         "assets/cursus-system.js"]
+PLACEHOLDER = re.compile(r'"@@CURSUS:(raw|arr):([^"@]*)@@"')
+
+
+def page_files(root, rel, seen):
+    """Every file a page's template pulls in through loader placeholders."""
+    if rel in seen or not os.path.isfile(os.path.join(root, rel)):
+        return seen
+    seen.add(rel)
+    for kind, body in PLACEHOLDER.findall(L.read(root, rel)):
+        for r in ([body] if kind == "raw" else body[body.index(":") + 1:].split("|")):
+            page_files(root, r, seen)
+    return seen
+
+
+def gz_size(root, rel):
+    with open(os.path.join(root, rel), "rb") as f:
+        return len(gzip.compress(f.read(), 6))
 
 
 def main(root, against=None):
@@ -109,6 +134,22 @@ def main(root, against=None):
             fail("data/folio unreadable: %s" % e)
 
     if not missing:
+        views = {pid: {pid} for pid in man["pages"]}
+        views["dashboard"] = {p for p in ("logic", "natural") if p in man["pages"]}
+        report = []
+        for view, pids in views.items():
+            fs = set(f for f in SHELL if os.path.isfile(os.path.join(root, f)))
+            for pid in pids:
+                page_files(root, man["pages"][pid], fs)
+                pr = man.get("progress", {}).get(pid, {})
+                fs.update(pr[k] for k in ("s", "e") if pr.get(k))
+            gz = sum(gz_size(root, f) for f in fs)
+            report.append("%s %d KB/%d files" % (view, gz // 1024, len(fs)))
+            if gz > FIRST_VIEW_GZ or len(fs) > FIRST_VIEW_FILES:
+                fail("first view of %s is %d KB gzipped in %d files (budget %d KB, %d files)" % (
+                    view, gz // 1024, len(fs), FIRST_VIEW_GZ // 1024, FIRST_VIEW_FILES))
+        print("first-view budget: " + ", ".join(report))
+
         built = L.single_file(root)
         have = L.read(root, BACKUP) if os.path.isfile(os.path.join(root, BACKUP)) else None
         print("backup in sync with modules + progress:", built == have)

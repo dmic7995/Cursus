@@ -1001,16 +1001,35 @@ window.addEventListener("message",function(ev){
 
 /* a tracker stays loaded once opened, so returning is instant and nothing waiting to save is cut off */
 function frame(v){
+  /* clear the message of a page that failed to load, so opening any page can try again */
+  Array.prototype.forEach.call(document.querySelectorAll("#stage .loading[data-failed]"),function(x){ x.remove(); });
   if(frames[v.id]) return frames[v.id];
   var tpl=(window.__CURSUS_TPL||{})[v.id];
+  var lazy=!tpl&&typeof window.__CURSUS_LOAD==="function";
   var l=document.createElement("div"); l.className="loading"; l.id="ld-"+v.id;
-  l.textContent=tpl?("Opening "+(v.fullTitle||v.la)+"…"):("Template missing for "+(v.fullTitle||v.la));
+  l.textContent=(tpl||lazy)?("Opening "+(v.fullTitle||v.la)+"…"):("Template missing for "+(v.fullTitle||v.la));
   var f=document.createElement("iframe");
   f.title=(v.fullTitle||v.la);
   $("#stage").appendChild(l);
   $("#stage").appendChild(f);
-  if(!tpl){ l.classList.add("interactive"); return f; }
+  if(!tpl&&!lazy){ l.classList.add("interactive"); return f; }
   frames[v.id]=f;
+  if(lazy){
+    /* the page loads on demand (assets/loader.js); mount it when its template is ready */
+    window.__CURSUS_LOAD(v.id).then(function(t){ mountFrame(v,f,l,t); },function(e){
+      if(window.console) console.error("[cursus]",e);
+      delete frames[v.id];
+      f.remove();
+      l.setAttribute("data-failed","");
+      l.classList.add("interactive");
+      l.textContent="Could not load "+(v.fullTitle||v.la)+". Check the connection and try again.";
+    });
+    return f;
+  }
+  mountFrame(v,f,l,tpl);
+  return f;
+}
+function mountFrame(v,f,l,tpl){
   var blobUrl=null;
   try{
     blobUrl=URL.createObjectURL(new Blob([tpl],{type:"text/html;charset=utf-8"}));
@@ -1054,8 +1073,6 @@ function frame(v){
       }, 1000);
     }, 3000);
   }, 3000);
-
-  return f;
 }
 
 function swapButtons(){
@@ -1085,6 +1102,7 @@ function dayLabel(d){ var p=d.split("-"); return new Date(+p[0],+p[1]-1,+p[2]).t
 function loadRefs(){
   if(REF) return REF;
   var T=window.__CURSUS_TPL||{}, R={tr:{}};
+  var ready=!!(T.logic&&T.natural);
   var lh=T.logic||"", nh=T.natural||"";
   var lc=/<script[^>]*id="content"[^>]*>([\s\S]*?)<\/script>/.exec(lh), U=[];
   try{ U=lc? (JSON.parse(lc[1]).U||[]) : []; }catch(e){ U=[]; }
@@ -1102,7 +1120,7 @@ function loadRefs(){
     Object.keys(t.lib.e||{}).forEach(function(key){ var h=ix[key]; if(!h) return; (t.lib.e[key]||[]).forEach(function(r){ h.m.refs.push({e:h.e, r:r}); }); });
     t.done=t.lib.done||{};
   });
-  REF=R; return R;
+  if(ready) REF=R; return R;
 }
 function nextUp(t,n){ var a=t.mods.filter(function(m){ return !t.done[m.id]; }).slice(0,n).map(function(m){ return m.t+(m.en?" — "+m.en:""); });
   if(a.length<n&&t.unmapped) a=a.concat(t.unmapped.slice(0,n-a.length).map(function(m){ return m.t+" — "+m.en+" (to map)"; })); return a; }
@@ -1155,6 +1173,17 @@ var rfT=null;
 ["rf-q","rf-tr","rf-open"].forEach(function(id){ var el=$("#"+id); el.addEventListener(id==="rf-q"?"input":"change",function(){ clearTimeout(rfT); rfT=setTimeout(renderRefs,150); }); });
 $("#rf-sum").addEventListener("click",function(ev){ var b=ev.target.closest&&ev.target.closest("[data-go]"); if(b) navigate(b.getAttribute("data-go")); });
 var rfDone=false;
+/* The dashboard reads both trackers. When the site opened on another page, they load on demand
+   (assets/loader.js); once they arrive, repaint the counts and the references log. */
+var deskLoading=null;
+function ensureDesk(){
+  var T=window.__CURSUS_TPL||{};
+  if((T.logic&&T.natural)||typeof window.__CURSUS_LOAD!=="function"||deskLoading) return;
+  deskLoading=Promise.all(["logic","natural"].map(function(id){ return window.__CURSUS_LOAD(id); })).then(function(){
+    hydrateLiveProgress();
+    if(rfDone) renderRefs();
+  },function(e){ deskLoading=null; if(window.console) console.error("[cursus]",e); });
+}
 function deskTab(which){
   var refs=which==="refs";
   $("#t-vols").setAttribute("aria-selected",refs?"false":"true"); $("#t-refs").setAttribute("aria-selected",refs?"true":"false");
@@ -1188,6 +1217,8 @@ function show(id){
     replayAnim($("#desk"),"anim-view");
     document.title="Hugon’s Cursus Tracker";
     deskTab(id==="refs"?"refs":"vols");
+    ensureDesk();
+    Object.keys(frames).forEach(function(k){ try{ if(frames[k].contentWindow) frames[k].contentWindow.postMessage({__cursus:1,op:"active",active:false},"*"); }catch(e){} });
     VOLS.forEach(function(x){ if(frames[x.id]) read(x.id); });
     syncSectionCircle();
     return;
@@ -1208,6 +1239,8 @@ function show(id){
   var f=frame(v);
   Object.keys(frames).forEach(function(k){
     var active=(k===v.id);
+    /* tell each page whether it is the one on screen (assets/perf-3d.js parks its loops) */
+    try{ if(frames[k].contentWindow) frames[k].contentWindow.postMessage({__cursus:1,op:"active",active:active},"*"); }catch(e){}
     frames[k].hidden=!active;
     frames[k].style.display=active?"block":"none";
     if(active) replayAnim(frames[k],"anim-frame");

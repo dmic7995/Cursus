@@ -8,7 +8,7 @@ The tracker used to be one 4.4 MB file. It is now split so every file stays unde
 
 ```
 index.html                         Dashboard shell: Volumes, Library referencing, Dashboard tabs, theme, account bridge, frame mounting
-assets/loader.js                   Fetches pages/ + data/ + asset modules, resolves placeholders, adds progress snapshot, fills window.__CURSUS_TPL, calls __CURSUS_BOOT
+assets/loader.js                   Builds pages on demand: __CURSUS_LOAD(id) fetches one page + its data, resolves placeholders, adds progress snapshot and shared scripts, fills window.__CURSUS_TPL[id]; first view loads only the page in the address (or both trackers for the dashboard), then calls __CURSUS_BOOT
 assets/sync.js                     Progress sync with this repo (idle timer, on leaving the page); off until a token is entered in that browser
 assets/manifest.json               "pages": page id -> page file (logic, natural, cosmos, ships); "progress": snapshot files per tracker
 assets/transitions.js              #cx-veil shell/room fade transitions, iframe active-state pause, first-paint dashboard snapshot, SW registration

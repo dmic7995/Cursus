@@ -18,6 +18,7 @@
         if(!r.ok) throw new Error(rel+": HTTP "+r.status);
         return r.text();
       }).then(resolve);
+      memo[rel].catch(function(){ delete memo[rel]; }); /* a failed file can be fetched again */
     }
     return memo[rel];
   }
@@ -95,70 +96,90 @@
   function mountTransitions(code){ mountScript("cursus-view-transitions",code); }
 
   window.__CURSUS_TPL=window.__CURSUS_TPL||{};
-  var transP=get("assets/transitions.js").catch(function(){ return ""; });
-  var perfP=get("assets/perf-3d.js").catch(function(){ return ""; });
-  var progUiP=get("assets/cursus-progress-ui.js").catch(function(){ return ""; });
-  var fabNavP=get("assets/fab-nav.js").catch(function(){ return ""; });
-  var hlP=get("assets/hairline-cursus.js").catch(function(){ return ""; });
-  var appP=get("assets/cursus-appearance.js").catch(function(){ return ""; });
-  var mfxP=get("assets/cursus-motion-fx.js").catch(function(){ return ""; });
-  var sysP=get("assets/cursus-system.js").catch(function(){ return ""; });
-  get("assets/manifest.json").then(function(t){
-    var man=JSON.parse(t), pages=man.pages, prog=man.progress||{}, failed=[];
-    return Promise.all([transP,perfP,progUiP,fabNavP,hlP,appP,mfxP,sysP].concat(Object.keys(pages).map(function(id){
-      return get(pages[id]).then(function(html){ window.__CURSUS_TPL[id]=html; return prog[id]?seed(id,prog[id]):null; },
-        function(e){ failed.push(id); if(window.console) console.error("[cursus]",e); });
-    }))).then(function(res){
-      var trans=res[0], perf=res[1], progUi=res[2], fabNav=res[3], hlCode=res[4], appCode=res[5], mfxCode=res[6], sysCode=res[7];
-      if(trans){
-        mountTransitions(trans);
-        Object.keys(pages).forEach(function(id){
-          if(window.__CURSUS_TPL[id]) window.__CURSUS_TPL[id]=inject(window.__CURSUS_TPL[id],trans,"cursus-view-transitions");
-        });
-      }
-      if(appCode){
-        mountScript("cursus-appearance",appCode);
-        Object.keys(pages).forEach(function(id){
-          if(window.__CURSUS_TPL[id]) window.__CURSUS_TPL[id]=inject(window.__CURSUS_TPL[id],appCode,"cursus-appearance");
-        });
-      }
-      if(hlCode){
-        mountScript("cursus-hairline",hlCode);
-        ["logic","natural"].forEach(function(id){
-          if(window.__CURSUS_TPL[id]) window.__CURSUS_TPL[id]=inject(window.__CURSUS_TPL[id],hlCode,"cursus-hairline");
-        });
-      }
-      if(perf){
-        ["cosmos","ships"].forEach(function(id){
-          if(window.__CURSUS_TPL[id]) window.__CURSUS_TPL[id]=inject(window.__CURSUS_TPL[id],perf,"cursus-perf-3d");
-        });
-      }
-      if(progUi){
-        ["logic","natural"].forEach(function(id){
-          if(window.__CURSUS_TPL[id]) window.__CURSUS_TPL[id]=inject(window.__CURSUS_TPL[id],progUi,"cursus-progress-ui");
-        });
-      }
-      if(fabNav){
-        Object.keys(pages).forEach(function(id){
-          if(window.__CURSUS_TPL[id]) window.__CURSUS_TPL[id]=inject(window.__CURSUS_TPL[id],fabNav,"cursus-fab-nav");
-        });
-      }
-      if(sysCode){
-        Object.keys(pages).forEach(function(id){
-          if(window.__CURSUS_TPL[id]) window.__CURSUS_TPL[id]=inject(window.__CURSUS_TPL[id],sysCode,"cursus-system");
-        });
-      }
-      if(mfxCode){
-        mountScript("cursus-motion-fx",mfxCode);
-        Object.keys(pages).forEach(function(id){
-          if(window.__CURSUS_TPL[id]) window.__CURSUS_TPL[id]=inject(window.__CURSUS_TPL[id],mfxCode,"cursus-motion-fx");
-        });
-      }
-      return failed;
-    });
-  }).then(function(failed){
+
+  /* Shared scripts injected into the pages (and some mounted in the shell). Small, loaded once. */
+  var ASSETS=["transitions","perf-3d","cursus-progress-ui","fab-nav","hairline-cursus","cursus-appearance","cursus-motion-fx","cursus-system"];
+  var assetsP=Promise.all(ASSETS.map(function(n){ return get("assets/"+n+".js").catch(function(){ return ""; }); })).then(function(v){
+    var A={trans:v[0],perf:v[1],progUi:v[2],fabNav:v[3],hl:v[4],app:v[5],mfx:v[6],sys:v[7]};
+    if(A.trans) mountTransitions(A.trans);
+    if(A.app) mountScript("cursus-appearance",A.app);
+    if(A.hl) mountScript("cursus-hairline",A.hl);
+    if(A.mfx) mountScript("cursus-motion-fx",A.mfx);
+    return A;
+  });
+  var manP=get("assets/manifest.json").then(function(t){ return JSON.parse(t); });
+
+  /* Inject the shared scripts into one page, in the same order as the one-file build
+     (tools/cursus_lib.py), so each page's HTML is identical however it was loaded. */
+  function finish(id,A){
+    var T=window.__CURSUS_TPL;
+    function add(code,attr,only){ if(code&&T[id]&&(!only||only.indexOf(id)>=0)) T[id]=inject(T[id],code,attr); }
+    add(A.trans,"cursus-view-transitions");
+    add(A.app,"cursus-appearance");
+    add(A.hl,"cursus-hairline",["logic","natural"]);
+    add(A.perf,"cursus-perf-3d",["cosmos","ships"]);
+    add(A.progUi,"cursus-progress-ui",["logic","natural"]);
+    add(A.fabNav,"cursus-fab-nav");
+    add(A.sys,"cursus-system");
+    add(A.mfx,"cursus-motion-fx");
+  }
+
+  /* window.__CURSUS_LOAD(id): build one page's template on demand. Resolves to the HTML. */
+  var built={};
+  function load(id){
+    if(window.__CURSUS_TPL[id]&&!built[id]) return Promise.resolve(window.__CURSUS_TPL[id]);
+    if(built[id]) return built[id];
+    built[id]=Promise.all([manP,assetsP]).then(function(r){
+      var man=r[0], A=r[1], file=man.pages[id], p=(man.progress||{})[id];
+      if(!file) throw new Error("unknown page: "+id);
+      return get(file).then(function(html){
+        window.__CURSUS_TPL[id]=html;
+        return p?seed(id,p):null;
+      }).then(function(){ finish(id,A); return window.__CURSUS_TPL[id]; });
+    }).catch(function(e){ delete built[id]; delete window.__CURSUS_TPL[id]; throw e; });
+    return built[id];
+  }
+  window.__CURSUS_LOAD=load;
+
+  /* After the first view, quietly fetch the other pages' files so they open at once. Only for
+     browsers without a service worker (sw.js does this itself on install). Responses are not kept
+     in memory here. Skipped when the browser asks to save data or the connection is slow. */
+  function warmAll(man){
+    var c=navigator.connection||{};
+    if(c.saveData||/(^|-)2g$/.test(c.effectiveType||"")) return;
+    /* sw.js already caches every page and data file when it installs; don't fetch them twice */
+    if("serviceWorker" in navigator && location.protocol!=="file:") return;
+    var seen={}, queue=[];
+    Object.keys(man.pages).forEach(function(id){ if(!built[id]) queue.push(man.pages[id]); });
+    Object.keys(man.progress||{}).forEach(function(id){ var p=man.progress[id]; if(!built[id]){ if(p.s) queue.push(p.s); if(p.e) queue.push(p.e); } });
+    var idle=window.requestIdleCallback||function(fn){ return setTimeout(function(){ fn({timeRemaining:function(){ return 8; }}); },200); };
+    function step(){
+      var rel=queue.shift(); if(!rel) return;
+      if(seen[rel]||memo[rel]){ return idle(step); }
+      seen[rel]=1;
+      fetch(rel,{cache:"no-cache"}).then(function(r){ return r.ok?r.text():""; }).then(function(t){
+        var re=new RegExp(RE.source,"g"), m;
+        while((m=re.exec(t))){
+          if(m[1]==="raw") queue.push(m[2]);
+          else { var b=m[2], c2=b.indexOf(":"); b.slice(c2+1).split("|").forEach(function(x){ queue.push(x); }); }
+        }
+      }).catch(function(){}).then(function(){ idle(step); });
+    }
+    setTimeout(function(){ idle(step); },4000);
+  }
+
+  /* First view: the page in the address, or the dashboard (which reads both trackers). */
+  manP.then(function(man){
+    var h=""; try{ h=decodeURIComponent(location.hash.slice(1)); }catch(e){}
+    var first=man.pages[h]?[h]:["logic","natural"].filter(function(id){ return man.pages[id]; });
+    var failed=[];
+    return Promise.all([assetsP].concat(first.map(function(id){
+      return load(id).catch(function(e){ failed.push(id); if(window.console) console.error("[cursus]",e); });
+    }))).then(function(){ return {man:man,failed:failed}; });
+  }).then(function(r){
     boot();
-    if(failed.length) notice("Could not load: "+failed.join(", ")+". Open the site over http(s) (e.g. GitHub Pages), not as a local file.");
+    warmAll(r.man);
+    if(r.failed.length) notice("Could not load: "+r.failed.join(", ")+". Open the site over http(s) (e.g. GitHub Pages), not as a local file.");
   },function(e){
     if(window.console) console.error("[cursus]",e);
     boot();
