@@ -10,7 +10,7 @@ The tracker used to be one 4.4 MB file. It is now split so every file stays unde
 index.html                         Dashboard shell: Volumes, Library referencing, Dashboard tabs, theme, account bridge, frame mounting
 assets/loader.js                   Builds pages on demand: __CURSUS_LOAD(id) fetches one page + its data, resolves placeholders, adds progress snapshot and shared scripts, fills window.__CURSUS_TPL[id]; first view loads only the page in the address (or both trackers for the dashboard), then calls __CURSUS_BOOT
 assets/sync.js                     Progress sync with this repo (idle timer, on leaving the page); off until a token is entered in that browser
-assets/manifest.json               "pages": page id -> page file (logic, natural, cosmos, ships, folio, mensura); "progress": snapshot files per tracker
+assets/manifest.json               "pages": page id -> page file (logic, natural, cosmos, ships, folio, mensura, repetitio); "progress": snapshot files per tracker; "shared": data sets one page may ask the shell for (message op "data")
 assets/transitions.js              #cx-veil shell/room fade transitions, iframe active-state pause, first-paint dashboard snapshot, SW registration
 assets/cursus-appearance.js        Pre-1955 palettes, typography, Liquid Glass housing, pointer illumination (--lg-x/--lg-y), full-bleed art slideshow
 assets/cursus-progress-ui.js       Big-tile section cards (.cx-nat-sec), horizontal sub-tile rails (.cx-rail/.cx-tile), open reading stage (.cx-stage), Undo toast
@@ -30,6 +30,9 @@ pages/cosmos.html                  Cosmos Model (three.js scene)
 pages/ships.html                   Ship Preview (fleet & station 3D)
 pages/folio.html                   Folia: bookcase, lectern (Hugon verso | analogy recto) and desk for gathering slips into folios. Graph from data/folio/; analogy and library text read from the trackers' own data via placeholders (never copied)
 pages/mensura.html                 Mensura: progress, pace, forecast and skipped entries per volume, drawn as SVG. Reads the trackers' own records (localStorage, or the synced snapshot when newer); never writes
+pages/repetitio.html               Repetitio: daily review queue (skipped entries first), search over all entries, notes with export, Chicago citations. Reads the trackers' records, never writes them; keeps its own (see "Review record"). Entry text comes from the trackers' data through op "data", never copied
+data/study/cites.json              Generated: printed page and lines of each Latin passage, and Logica's printed divisions; rebuild with tools/build_citations.py after changing any entry's Latin
+data/study/sources.json            Bibliographic records for copied citations (Hugon's volumes, the petroleum sources), each checked against its title page
 data/mensura/index.json            Generated outline (entry ids and study-guide sizes) Mensura counts against; rebuild with tools/build_mensura_index.py
 data/logica/content/_index.json    Logica content object: small tables (SRC, G, CATS, N, PQ, PQA, PARTS, TRI, LIFE, TE, QG, VG) + placeholders for U, HT, BANK
 data/logica/content/U/part-NN.json Units (articles): id, part, title, en, pages, entries[] (t, s, h, p, la, lav, lacj, q, vg), ...
@@ -53,9 +56,11 @@ data/progress/_meta.json           When the snapshot was taken, from which accou
 data/progress/logic-tracker.json   Logica progress (account record "tracker"): st, sk, nt, dt, hx, kd, qz, ...
 data/progress/logic-edits.json     Logica text edits (account record "edits"): edits, gedits, pe
 data/progress/natphil.json         Natural Philosophy progress (account record "natphil")
+data/progress/review.json          Repetitio's review record (account record "review"): v, t, set, r
 data/progress/tracker-v1.json      Legacy Logica record, kept for reference only (not loaded)
 LIBRARY-REFERENCING.txt            How the library referencing system and its Claude skills work (the LIB data, the daily task, verification)
 tools/build_mensura_index.py       Rebuilds data/mensura/index.json; run after adding, removing or moving entries
+tools/build_citations.py           Finds the printed page and lines of every Latin passage in the archive.org scans; needs rapidfuzz and about 50 MB of downloads (kept outside the repo)
 tools/build_single.py              Rebuilds Hugon_s_Cursus_Tracker.html from the modules + progress (run after every edit)
 tools/verify_cursus.py             Checker: sizes, links, JSON validity, backup in sync (run after every edit)
 tools/cursus_lib.py                Shared code for the two tools above (same rules as assets/loader.js)
@@ -91,12 +96,28 @@ On claude.ai the trackers save to your account. Elsewhere they cannot, so `sync.
 - **Change:** a save is kept in the browser (`cursus-sync-pending-v1`), and each change restarts an idle timer (default 15 min; set in the chip). When the timer runs out, the changes are committed, one commit per record. Nothing runs while nothing changes.
 - **Leave:** hiding or closing the tab sends waiting changes at once. Closing with changes still waiting also asks the browser to confirm leaving.
 - **Return:** coming back after 10 minutes or more away checks GitHub once and reloads the page if another device synced in the meantime and nothing is waiting here.
-- **Conflict:** if another device committed first, nothing is overwritten. The chip says so; reloading merges, and the changes then sync again.
+- **Review record:** `review` is merged entry by entry with GitHub's copy before every commit, the later answer winning, so two devices can review on the same day. If another device committed first, its copy is fetched, merged and sent once more.
+- **Conflict (other records):** if another device committed first, nothing is overwritten. The chip says so; reloading merges, and the changes then sync again.
 - **Settings:** the token and settings live in `cursus-sync-v1` in that browser only. Every site on dmic7995.github.io can read that storage, so keep the token limited to this repo and give it an expiry. Never commit a token.
 
 Each sync commit triggers `.github/workflows/rebuild-backup.yml`, which rebuilds the one-file backup and commits it.
 
 To refresh the snapshot from claude.ai, copy the four account records (database path `data/users/<id>`, docs `tracker`, `edits`, `natphil`, `tracker-v1`) into these files. The `json` field of each record is the file's content; `tracker-v1` is stored as is. Then update `_meta.json`, run the build and the checker, and commit. Never edit progress files by hand: they are written by the sync and by that refresh only. Progress made on claude.ai reaches GitHub only through such a refresh, and progress synced from the GitHub site does not reach your claude.ai account.
+
+### Review record (pages/repetitio.html)
+
+Stored in `cursus-repetitio-v1`, account record `review`, file `data/progress/review.json`:
+
+- `r`: one item per entry in the review, keyed `l:<Logica entry id>`, `n:<Natural entry id>`, `l:min:<n>` / `l:maj:<n>` or `n:q<n>` (study-guide questions). Each is `{s, d, u, n, x, f, o, z}`: step, next date, time of the last answer (ms), answers, "not yet" answers, first date, origin (`k` skipped, `r` read, `q` question, `m` added by hand), and `z: 1` when taken out.
+- `set`: `{k, r, c, t}`: skipped entries and read entries to start each day, most due reviews a day, and when that was set.
+- Steps are 1, 3, 7, 16, 35, 75 and 160 days. The merge rule is written twice, in the page and in `assets/sync.js`; change both together.
+
+### Citations (data/study/)
+
+- A line number is kept only when two separate readings of the scan agree and a second method puts both ends on the same lines. Otherwise the citation gives the page alone, or the article's pages. Line 1 is the first printed line under the running head.
+- The *Logica* in this project is the 1927 edition. The first printing (imprimatur 1903) has the same text on the same pages and lines, so one citation fits both.
+- No title page carries a year, so dates are in brackets: `[1927]` for the *Logica* (approbations of June 1927), `[1905?]` for volumes 2 and 3 (approbation of 7 March 1905, imprimatur 2 December 1903).
+- Never fill a gap in a citation from memory. Library passages carry only a title and page, so their citations say `[VERIFY: author, publisher, year]`.
 
 ## Editing rules (Claude and Gemini)
 
@@ -105,9 +126,9 @@ To refresh the snapshot from claude.ai, copy the four account records (database 
 3. **Keep data files valid JSON.** Do not wrap them in `const X=` and do not add comments. The page supplies the `const X=` around the placeholder.
 4. **Never change or remove a placeholder string** unless you are moving data, and update the path when you do.
 5. **Do not change localStorage keys or record schemas.**
-   - Progress keys: `hugon-logica-merged-v1` (plus its `-offcopy` and `-sync` copies), `hugon-natphil-v1`, `hugon-logica-ui-v1`, and the legacy `hugon-tracker-v1`.
+   - Progress keys: `hugon-logica-merged-v1` (plus its `-offcopy` and `-sync` copies), `hugon-natphil-v1`, `hugon-logica-ui-v1`, and the legacy `hugon-tracker-v1`. Review: `cursus-repetitio-v1`.
    - Other keys: `cursus-theme`, `cursus-dash-v1`, `logica-hdr-collapsed`, `natphil-hdr-collapsed`, `arbor-*`.
-   - Account record names: `tracker`, `edits`, `tracker-v1` (Logica) and `natphil` (Natural Philosophy); `metaphys` is reserved.
+   - Account record names: `tracker`, `edits`, `tracker-v1` (Logica), `natphil` (Natural Philosophy) and `review` (Repetitio); `metaphys` is reserved.
    - Account sync needs the page to run on claude.ai (`window.claude`). On GitHub Pages the trackers save to the browser, starting from the snapshot.
 6. **Use relative paths only** (no leading `/`), because the site lives under `/Cursus/`.
 7. **Never paste a literal `</script>` or `</body>` into JavaScript.** Inside a script, write `<\/script>`. A copy of this page once had the floating-dock script pasted in front of a `</body>` inside Logica's offline-copy template. Its `</script>` ended the main program early and stranded 23 KB of code as page text; the live page never had this bug. Run `node --check` on any script you change.

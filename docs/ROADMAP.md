@@ -117,16 +117,14 @@ Budgets every stage must keep, checked by the verifier where possible:
   - _No pace-change alarm;_ the four-week comparison does that job.
 - **Correction:** `rev` in the records means **Reviewed**, one step below Mastered. Earlier drafts of this roadmap read it as "marked for review". The real backlog is what was skipped in class and not read: 63 entries in Logica and 55 in Natural Philosophy on 21 December.
 
-### Stage 3: Reading and study features
-- **Search** across Hugon's Latin and English, the analogies and your notes. A prebuilt index is split into parts under 500 KB and loaded only when you search. Results open in place, or in Folia's lectern.
-- **Review queue** from the entries already reviewed but not mastered (`rev`), the entries skipped in class, and your quiz confidences, scheduled at growing intervals and stored under a new key. Existing keys and record shapes stay as they are.
-- **Notes:** your notes (`nt`) shown beside their items, and exportable.
-- **Copy citation** in Chicago style for any item, quoting only the text and page numbers already in the data. Nothing is added about Hugon.
-- **Chain:** `study-tracker-builder` → `chicago-ish` → `impeccable` → `break-ui` → `axe-accessibility`.
-- **Done when:**
-  - search answers in < 100 ms after its index loads;
-  - the queue survives a sync round-trip;
-  - citations match `lib.json`.
+### Stage 3: Reading and study features (built: the "Repetitio" page)
+- **Search** across Hugon's Latin and English, the analogies, your library passages and your notes, with or without accents (`æ` = `ae`, `j` = `i`, `v` = `u`), phrases in quotation marks, and `p. 75` for a printed page. It reads the trackers' own data when the page opens, instead of the separate index first planned, so there is no second copy to go out of date. Results open in place or in the tracker.
+- **Review queue:** skipped entries first (8 a day), then reviews that are due (20 a day at most), then study-guide questions marked Studying and entries read but not mastered (6 a day). Intervals grow: 1, 3, 7, 16, 35, 75 and 160 days. The cap keeps the load near 20 to 28 entries a day; without it a simulation climbs to 67. Stored under a new key; the trackers' records are only read.
+- **Notes:** every note from both trackers in one list and beside its passage, saved or copied as Markdown with footnotes.
+- **Copy citation** in Chicago style down to the printed line: 994 of 1,066 passages to the line, 50 to the page, 22 to a page range.
+- **Checked:** a query takes 2 to 18 ms (up to 58 ms with the CPU slowed four times); the queue survives a two-device sync round-trip with a conflict; all 457 library references match `lib.json`; every line citation confirmed by a second method, and 22 random ones compared with the printed page by eye.
+- **Not checked:** Safari and the iPad itself.
+- **Found on the way:** the article page ranges in Logica (`pages`) are approximate, and 11 of them start on the wrong page (for example Tract. III, Q. I, Art. IV of the *Logica Major* begins on p. 397, not p. 400). The exact ranges are in `data/study/cites.json` under `u`; the trackers still show their own.
 
 ### Stage 4: Craft, motion and figures
 - **Motion options:** settle the saved choice in `.agents/ui-motion.yml` (the catalog suggests Preset A, Quiet Polish, and advises against M1, M3 and D5). Apply it to the Logica and Natural tiles with the `cursus-motion` chain.

@@ -32,7 +32,7 @@
   }
 
   function isScrollableRoom(id){
-    return id === "logic" || id === "natural" || id === "mensura";
+    return id === "logic" || id === "natural" || id === "mensura" || id === "repetitio";
   }
 
   function postParent(msg){
@@ -268,6 +268,23 @@
       });
     }
 
+    /* The dashboard scrolls, not this frame, and it resizes the frame after an entry opens. So keep
+       the entry at the top until its place stops moving (2.5 s at most) or the reader scrolls. */
+    function holdInView(id){
+      var stop = false, last = null, same = 0, until = Date.now() + 2500, evs = ["wheel", "touchstart", "pointerdown", "keydown"];
+      function quit(){ stop = true; evs.forEach(function(n){ window.removeEventListener(n, quit, true); }); }
+      evs.forEach(function(n){ window.addEventListener(n, quit, { capture: true, passive: true }); });
+      (function step(){
+        var el = document.getElementById(id);
+        if(stop || !el || Date.now() > until) return quit();
+        var y = Math.round(el.getBoundingClientRect().top + (window.scrollY || 0)), h = window.innerHeight;
+        same = last && last[0] === y && last[1] === h ? same + 1 : 0; last = [y, h];
+        if(same > 6) return quit();
+        try{ window.parent.postMessage({ __cursus: 1, op: "reveal", y: el.getBoundingClientRect().top - 12 }, "*"); }catch(e){}
+        setTimeout(step, 100);
+      })();
+    }
+
     window.addEventListener("message", function(ev){
       if(!ev || ev.source !== window.parent) return;
       var m = ev.data;
@@ -299,6 +316,15 @@
         }
         sendTabs(pageId);
         setTimeout(function(){ scheduleMeasure(true); }, 60);
+      } else if(m.op === "open-entry"){
+        /* another page asks for one entry (Repetitio): both trackers' own go() opens and scrolls to it */
+        if(typeof window.go === "function" && typeof m.entry === "string"){
+          try{ window.parent.postMessage({ __cursus: 1, op: "opened", entry: m.entry }, "*"); }catch(e){}
+          window.go(m.entry);
+          sendTabs(pageId);
+          scheduleMeasure(true);
+          holdInView("e-" + m.entry);
+        }
       } else if(m.op === "maximize-header"){
         setHeaderCollapsed(pageId, false);
         setTimeout(function(){ scheduleMeasure(true); }, 60);

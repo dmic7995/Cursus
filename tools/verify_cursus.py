@@ -10,11 +10,13 @@ Usage: python3 -I tools/verify_cursus.py [repo_dir] [--against ORIGINAL.html]
   5. first-view budget (docs/ROADMAP.md): the shell plus any one page, and the dashboard (which
      reads Logica and Natural Philosophy), each stay under 1.5 MB gzipped and 40 files
   6. data/mensura/index.json matches the entries (tools/build_mensura_index.py)
+  7. data/study: citations point at real entries, every petroleum source has a bibliographic record
   --against: also check that the build without progress equals ORIGINAL.html
 """
 import gzip, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_mensura_index as M
+import build_citations as C
 import cursus_lib as L
 
 LIMIT = 500 * 1024
@@ -81,7 +83,7 @@ def main(root, against=None):
     for pid, p in man.get("progress", {}).items():
         if pid not in man["pages"]:
             fail("progress for unknown page " + pid)
-        for k in ("s", "e"):
+        for k in ("s", "e", "r", "x"):
             if p.get(k) and not os.path.isfile(os.path.join(root, p[k])):
                 missing.append(p[k])
     for m in missing:
@@ -139,6 +141,29 @@ def main(root, against=None):
     if have_ix != M.text(root):
         fail("%s is out of date: run python3 -I tools/build_mensura_index.py" % M.OUT)
 
+    # Repetitio: citations point at real entries, every petroleum source has a record, data sets exist
+    try:
+        cites = json.loads(L.read(root, "data/study/cites.json"))
+        ents = {k: q for k, _, q, _, _ in C.entries(root)}
+        gone = [k for k in cites["e"] if k not in ents]
+        if gone:
+            fail("data/study/cites.json cites entries that no longer exist: %s" % gone[:5])
+        src = json.loads(L.read(root, "data/study/sources.json"))["src"]
+        nat = [e for p in ("01", "02", "03") for e in json.loads(L.read(root, "data/natural/entries/part-%s.json" % p))]
+        no = sorted({e["ps"] for e in nat if e.get("pd") and e["ps"] not in src
+                     and not re.match(r"(Dai|Lake), Enhanced Oil Recovery, Ch\. \d+ \(.*p\. \d+\)$", e["ps"])})
+        if no:
+            fail("data/study/sources.json has no record for %s" % no[:5])
+        lines = sum(len(v) == 5 for v in cites["e"].values())
+        print("citations: %d of %d passages to the line, %d to the page%s" % (lines, len(ents), len(cites["e"]) - lines,
+              "" if cites.get("text") == C.fingerprint(root) else " (some Latin has changed since: rebuild with tools/build_citations.py)"))
+        for name, fs in man.get("shared", {}).items():
+            for f2 in fs:
+                if not os.path.isfile(os.path.join(root, f2)):
+                    fail("shared data set %s: missing file %s" % (name, f2))
+    except (OSError, ValueError, KeyError) as e:
+        fail("data/study unreadable: %s" % e)
+
     if not missing:
         views = {pid: {pid} for pid in man["pages"]}
         views["dashboard"] = {p for p in ("logic", "natural") if p in man["pages"]}
@@ -148,7 +173,7 @@ def main(root, against=None):
             for pid in pids:
                 page_files(root, man["pages"][pid], fs)
                 pr = man.get("progress", {}).get(pid, {})
-                fs.update(pr[k] for k in ("s", "e") if pr.get(k))
+                fs.update(pr[k] for k in ("s", "e", "r", "x") if pr.get(k))
             gz = sum(gz_size(root, f) for f in fs)
             report.append("%s %d KB/%d files" % (view, gz // 1024, len(fs)))
             if gz > FIRST_VIEW_GZ or len(fs) > FIRST_VIEW_FILES:

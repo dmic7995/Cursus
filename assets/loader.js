@@ -67,11 +67,12 @@
      right after the page's <head>, so it runs before the tracker reads its storage:
        mode "seed":  window.__SEED={s,e}; the tracker's own loadLocal() merges it item by
                      item with what this browser already has (newest change wins).
+                     A page may also name "r" (review record) and "x" (corrections).
        mode "newer": writes the snapshot to localStorage[key] when this browser has
                      nothing there, or only an older save (by its t). */
   function js(o){ return JSON.stringify(o).replace(/</g,"\\u003c"); }
-  function seedScript(p,S,E){
-    if(p.mode==="seed") return 'window.__SEED='+js({s:S,e:E||{}})+';';
+  function seedScript(p,S,E,R,X){
+    if(p.mode==="seed"){ var o={s:S,e:E||{}}; if(p.r) o.r=R; if(p.x) o.x=X; return 'window.__SEED='+js(o)+';'; }
     return '(function(){try{var K='+js(p.key)+',S='+js(S)+',r=localStorage.getItem(K),o=r?JSON.parse(r):null;'+
            'if(!o||!((o.t||0)>=(S.t||0)))localStorage.setItem(K,JSON.stringify(S));}catch(e){}})();';
   }
@@ -80,10 +81,8 @@
     i+=6; return html.slice(0,i)+'<script id="'+(idAttr||"cursus-progress-seed")+'">'+code+'</scr'+'ipt>'+html.slice(i);
   }
   function seed(id,p){
-    var jobs=[get(p.s)]; if(p.e) jobs.push(get(p.e));
-    return Promise.all(jobs).then(function(ts){
-      var S=JSON.parse(ts[0]), E=ts[1]?JSON.parse(ts[1]):null;
-      if(window.__CURSUS_TPL[id]) window.__CURSUS_TPL[id]=inject(window.__CURSUS_TPL[id],seedScript(p,S,E),"cursus-progress-seed");
+    return Promise.all([p.s,p.e,p.r,p.x].map(function(f){ return f?get(f).then(JSON.parse):null; })).then(function(v){
+      if(window.__CURSUS_TPL[id]) window.__CURSUS_TPL[id]=inject(window.__CURSUS_TPL[id],seedScript(p,v[0],v[1],v[2],v[3]),"cursus-progress-seed");
     },function(e){ if(window.console) console.warn("[cursus] progress snapshot not loaded for "+id,e); });
   }
   function mountScript(id,code){
@@ -141,6 +140,20 @@
   }
   window.__CURSUS_LOAD=load;
 
+  /* window.__CURSUS_DATA(name): the text of a data set listed under "shared" in the manifest, fetched
+     when a page first asks for it (shell message op "data"). Not kept in memory here. */
+  window.__CURSUS_DATA=function(name){
+    return manP.then(function(man){
+      var fs=(man.shared||{})[name]; if(!fs) throw new Error("unknown data set: "+name);
+      return Promise.all(fs.map(function(rel){
+        return memo[rel]||fetch(rel,{cache:"no-cache"}).then(function(r){ if(!r.ok) throw new Error(rel+": HTTP "+r.status); return r.text(); });
+      }));
+    }).then(function(ts){
+      if(ts.length===1) return ts[0];
+      return "["+ts.map(function(t){ t=t.trim(); return t.slice(1,-1); }).join(",")+"]";
+    });
+  };
+
   /* After the first view, quietly fetch the other pages' files so they open at once. Only for
      browsers without a service worker (sw.js does this itself on install). Responses are not kept
      in memory here. Skipped when the browser asks to save data or the connection is slow. */
@@ -151,7 +164,8 @@
     if("serviceWorker" in navigator && location.protocol!=="file:") return;
     var seen={}, queue=[];
     Object.keys(man.pages).forEach(function(id){ if(!built[id]) queue.push(man.pages[id]); });
-    Object.keys(man.progress||{}).forEach(function(id){ var p=man.progress[id]; if(!built[id]){ if(p.s) queue.push(p.s); if(p.e) queue.push(p.e); } });
+    Object.keys(man.progress||{}).forEach(function(id){ var p=man.progress[id]; if(!built[id]){ [p.s,p.e,p.r,p.x].forEach(function(f){ if(f) queue.push(f); }); } });
+    Object.keys(man.shared||{}).forEach(function(n){ queue.push.apply(queue,man.shared[n]); });
     var idle=window.requestIdleCallback||function(fn){ return setTimeout(function(){ fn({timeRemaining:function(){ return 8; }}); },200); };
     function step(){
       var rel=queue.shift(); if(!rel) return;
