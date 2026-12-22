@@ -11,10 +11,10 @@ Usage: python3 -I tools/verify_cursus.py [repo_dir] [--against ORIGINAL.html]
      reads Logica and Natural Philosophy), each stay under 1.5 MB gzipped and 40 files
   6. data/mensura/index.json matches the entries (tools/build_mensura_index.py)
   7. data/study: citations point at real entries, every petroleum source has a bibliographic record
-  8. assets/coring-rig.js was built from the current entry counts and tools/rig sources (tools/rig/build.mjs)
+  8. assets/coring-rig.js was built from the current entry counts, tools/rig/spec.json and the other tools/rig sources (tools/rig/build.mjs)
   --against: also check that the build without progress equals ORIGINAL.html
 """
-import gzip, json, os, re, sys
+import gzip, hashlib, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_mensura_index as M
 import build_citations as C
@@ -148,7 +148,8 @@ def main(root, against=None):
         idx = json.loads(L.read(root, "data/mensura/index.json"))
         want = [[sum(len(u["ids"]) if "ids" in u else u["n"] for u in p["units"]) for p in v["parts"]]
                 for vid in ("logic", "natural") for v in idx["volumes"] if v["id"] == vid]
-        if geo["n"] != want or L.read(root, "tools/rig/live.js").strip() not in rig:
+        made = hashlib.sha256("".join(L.read(root, "tools/rig/" + n) for n in ("spec.json", "geometry.mjs", "build.mjs", "rig.css")).encode()).hexdigest()[:16]
+        if geo["n"] != want or geo.get("from") != made or L.read(root, "tools/rig/live.js").strip() not in rig:
             fail("assets/coring-rig.js is out of date: run node tools/rig/build.mjs --kit <anatomy kit folder>")
     except Exception as e:
         fail("assets/coring-rig.js unreadable: %s" % e)

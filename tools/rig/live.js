@@ -51,18 +51,31 @@ function mount(host, o) {
     var rx = f(r * GEO.s), ry = f(r * GEO.s * GEO.e), a = f(cx - r * GEO.s), b = f(cx + r * GEO.s); y0 = f(y0); y1 = f(y1);
     return '<g class="' + cls + '"><path class="c-b" d="M' + a + " " + y0 + "V" + y1 + "A" + rx + " " + ry + " 0 0 0 " + b + " " + y1 + "V" + y0 + "A" + rx + " " + ry + " 0 0 0 " + a + " " + y0 + 'Z"/><ellipse class="c-t" cx="' + f(cx) + '" cy="' + y0 + '" rx="' + rx + '" ry="' + ry + '"/></g>';
   }
+  /* The core stands in its barrel, both cut in half towards the reader: outer barrel, inner barrel, core, and
+     the core head in section at the bottom. GEO.core holds the true sizes in inches; the core is widened, and
+     everything round it keeps its true proportion to it. */
   function core(s, v) {
-    var c = iso(GEO.well[s], GEO.cy, 0), Y = function (n) { return c[1] - n * GEO.u * GEO.az; }, r = 1.7 * GEO.s, out = [], id = "rig-clip" + s;
-    var x0 = f(c[0] - 14), w = 28;
-    out.push('<defs><clipPath id="' + id + '"><rect data-clip x="' + x0 + '" y="' + f(c[1] - 12) + '" width="' + w + '" height="' + f(Y(v.deep) - c[1] + 12) + '"/></clipPath></defs>');
-    out.push('<path class="c-plan" d="M' + f(c[0]) + " " + f(Y(v.deep) + 9) + "V" + f(Math.max(Y(v.deep) + 9, Y(v.end) - 3)) + '"/>');
-    var rx = f(GEO.cr * GEO.s), ry = f(rx * GEO.e), ye = f(Y(v.end));
-    out.push('<path class="c-rod" d="M' + f(c[0] - rx) + " " + ye + "a" + rx + " " + ry + " 0 1 0 " + 2 * rx + " 0a" + rx + " " + ry + " 0 1 0 " + -2 * rx + ' 0Z"/>');
-    out.push('<g clip-path="url(#' + id + ')"><path class="c-rod" d="M' + f(c[0] - r) + " " + f(c[1] - 4) + "V" + f(Y(v.end)) + "H" + f(c[0] + r) + "V" + f(c[1] - 4) + 'Z"/>');
-    for (var i = v.cells.length - 1; i >= 0; i--) { var q = v.cells[i]; out.push(piece(c[0], Y(q.a), Y(q.b), q.c === 2 ? GEO.cr * 0.8 : GEO.cr, "c-" + CLS[q.c])); }
+    var c = iso(GEO.well[s], GEO.cy, 0), Y = function (n) { return c[1] - n * GEO.u * GEO.az; }, K = GEO.core, q = GEO.cr * GEO.s / (K.dia / 2), e = GEO.e, out = [], id = "rig-clip" + s, x = c[0], y0 = c[1], ye = Y(v.end);
+    var R = K.barrelOd / 2 * q, Ri = K.outerId / 2 * q, a = K.innerOd / 2 * q, b = K.innerId / 2 * q, rb = K.bitOd / 2 * q, rc = GEO.cr * GEO.s;
+    function strip(cls, x0, x1) { return '<path class="' + cls + '" d="M' + f(x + x0) + " " + f(y0) + "V" + f(ye) + "H" + f(x + x1) + "V" + f(y0) + 'Z"/>'; }
+    /* two clips that end with the bit: the barrel stops inside the core head, the core at its cutting face */
+    out.push('<defs>' + [["b", -2 * q], ["c", rc * e]].map(function (m) { return '<clipPath id="' + id + m[0] + '"><rect data-clip="' + f(m[1]) + '" x="' + f(x - rb - 4) + '" y="' + f(y0 - 12) + '" width="' + f(2 * rb + 8) + '" height="0"/></clipPath>'; }).join("") + '</defs>');
+    out.push('<path class="c-plan" d="M' + f(x) + " " + f(Y(v.deep) + 5) + "V" + f(Math.max(Y(v.deep) + 5, ye - 3)) + '"/>');
+    out.push('<ellipse class="c-end" cx="' + f(x) + '" cy="' + f(ye) + '" rx="' + f(rb) + '" ry="' + f(rb * e) + '"/>');
+    out.push('<g clip-path="url(#' + id + 'b)">' + strip("c-in", -Ri, Ri) + strip("c-tube", -a, -b) + strip("c-tube", b, a) + strip("c-in2", -b, b) + strip("c-wall", -R, -Ri) + strip("c-wall", Ri, R) + '</g><g clip-path="url(#' + id + 'c)">');
+    for (var i = v.cells.length - 1; i >= 0; i--) {
+      var l = v.cells[i], w = l.c === 2 ? GEO.cr * 0.8 : GEO.cr; out.push(piece(x, Y(l.a), Y(l.b), w, "c-" + CLS[l.c]));
+      /* a recovered core is lined down its length: with its top upward, black on the left and red on the right */
+      if (l.c === 3) [["c-blk", -0.3], ["c-red", 0.02]].forEach(function (m) { var dx = m[1] * rc, dy = Math.sqrt(1 - m[1] * m[1]) * rc * e; out.push('<path class="' + m[0] + '" d="M' + f(x + dx) + " " + f(Y(l.a) + dy) + "V" + f(Y(l.b) + dy) + '"/>'); });
+    }
     out.push("</g>");
-    var bx = f(GEO.cr * 1.12 * GEO.s), by = f(bx * GEO.e);
-    out.push('<g data-bit><path class="c-bit" d="M' + -bx + " 0A" + bx + " " + by + " 0 0 1 " + bx + " 0V4A" + bx + " " + by + " 0 0 1 " + f(bx * 0.45) + " 8L0 9.4L" + f(-bx * 0.45) + " 8A" + bx + " " + by + " 0 0 1 " + -bx + ' 4Z"/><path class="c-bit2" d="M' + f(bx * 0.2) + " 1.4V7.6L" + f(bx * 0.6) + ' 6.8V.8Z"/></g>');
+    var h = K.crown * q, hs = h + 5 * q, n = [], j; for (j = 0; j <= 10; j++) { var t = Math.PI * j / 10; n.push([rc + 0.3 + (rb - rc - 0.3) * (1 - Math.cos(t)) / 2, -1.1 * q * (1 - Math.sin(t))]); }
+    var side = [[rc + 0.3, -h + 0.3 * q]].concat(n, [[rb, -h + 0.6 * q], [R, -h], [R, -hs], [Ri, -hs], [Ri, -h + 0.3 * q]]), nose = n.slice(1, 10);
+    function path(g, pts, m) { return "M" + pts.map(function (p) { return f(m * p[0]) + " " + f(p[1]); }).join("L") + (g ? "Z" : ""); }
+    var bit = ""; [-1, 1].forEach(function (m) {
+      bit += '<path class="c-catch" d="' + path(1, [[rc + 0.4, -h], [a, -h], [a, -hs], [b, -hs]], m) + '"/><path class="c-bit" d="' + path(1, side, m) + '"/><path class="c-hatch" d="' + path(1, side, m) + '"/><path class="c-nose" d="' + path(0, nose, m) + '"/>';
+    });
+    out.push('<g data-bit>' + bit + "</g>");
     live["core" + s].innerHTML = out.join("");
   }
   function dialPt(s, a, r) { return p2(GEO.dial[s] + r * Math.sin(a), GEO.face + 3, GEO.dz + r * Math.cos(a)); }
@@ -83,7 +96,7 @@ function mount(host, o) {
     state.v.forEach(function (v, s) {
       var c = iso(GEO.well[s], GEO.cy, 0), y = c[1] - at[s].deep * GEO.u * GEO.az, g = live["core" + s];
       g.querySelector("[data-bit]").setAttribute("transform", "translate(" + f(c[0]) + " " + f(y) + ")");
-      g.querySelector("[data-clip]").setAttribute("height", f(y - c[1] + 12.4));
+      g.querySelectorAll("[data-clip]").forEach(function (q) { q.setAttribute("height", Math.max(0, f(y - c[1] + 12 + Number(q.getAttribute("data-clip"))))); });
     });
     gauges(state, at);
   }
@@ -94,10 +107,15 @@ function mount(host, o) {
     svg.setAttribute("aria-label", "Two wells cut through the two volumes, one layer for each tract, at one scale. " + state.v.map(function (v) { return NAMES[v.id] + ": " + v.an.covered + " of " + v.an.total + " entries covered, " + v.an.skip + " of them skipped in class, " + pace(v); }).join(". ") + ". Use the arrow keys to read the tracts.");
     var key = '<ul class="rig-key"><li><i class="k-read"></i>read</li><li><i class="k-skip"></i>skipped in class</li>' + (state.v.some(function (v) { return v.an.prog; }) ? '<li><i class="k-prog"></i>in progress</li>' : "") + '<li><i class="k-none"></i>not started</li></ul>';
     if (!side) { var kk = rig.querySelector(".rig-keyrow") || rig.insertBefore(el("div", "rig-keyrow"), foot); kk.innerHTML = key; return; }
-    var det = side.querySelector("details"), wasOpen = det ? det.open : null;
+    var was2 = [].map.call(side.querySelectorAll("details"), function (d) { return d.open; });
     side.textContent = "";
     var holder = el("div"), list = el("details"); list.appendChild(el("summary", "", "The tracts, layer by layer"));
     var note = el("p", "rig-note", "Each layer is a tract, as thick as its number of entries. Both wells share one scale, and a long mark on it is 100 entries. The dials run from 0 to " + state.max + " entries a week, with the red arc from the slowest to the fastest stretch. A filled row in a core box is a tenth of the volume.");
+    var src = el("details", "rig-src"), sl = el("ul", "rig-srcs"); src.appendChild(el("summary", "", "The rigs, and where their sizes come from"));
+    var g0 = GEO.rigs[0], g1 = GEO.rigs[1];
+    ["Each rig is drawn to scale, one foot to a unit. Logica follows " + g0.after + ": a " + g0.f + " ft substructure, and a kelly to turn the string. Philosophia Naturalis follows " + g1.after + ": a " + g1.f + " ft substructure and a top drive. Their masts stood " + g0.mast + " and " + g1.mast + " ft high. No widths are given for them, so the derricks are the nearest standard sizes, " + g0.a + " and " + g1.a + " ft on a " + g1.b + " ft base.",
+      "The core and its barrel are drawn about " + GEO.wide + " times too wide, but in true proportion to each other. The gauge board and core boxes are not to scale. A corner of each floor is cut away to show the blowout preventers.",
+      "Of " + GEO.known[1] + " measurements, " + GEO.known[0] + " come from the pages below. The others, such as the pumps, the pits and the doghouse, were judged from pictures."].forEach(function (x) { src.appendChild(el("p", "rig-note", x)); }); GEO.src.forEach(function (x) { var li = el("li"); li.appendChild(el("b", "", x[0])); li.appendChild(doc.createTextNode(": " + x[1])); sl.appendChild(li); }); src.appendChild(sl);
     state.v.forEach(function (v, s) {
       var b = el("div", "rig-vol"), h = el("h3", "", NAMES[v.id]), n = el("p", "rig-num"); h.lang = "la";
       n.appendChild(el("b", "", v.an.covered + " of " + v.an.total)); n.appendChild(doc.createTextNode(" entries covered, " + v.an.skip + " of them skipped. ")); n.appendChild(el("b", "", v.an.fc ? per(v.rate) + " a week" : "No pace yet")); if (v.an.fc) n.appendChild(doc.createTextNode(" on average, " + per(v.slow) + " to " + per(v.fast) + " over " + v.an.fc.k + " weeks."));
@@ -106,7 +124,7 @@ function mount(host, o) {
       v.an.parts.forEach(function (p, i) { var li = el("li"), bt = el("button"); bt.type = "button"; bt.setAttribute("data-t", s + ":" + i); bt.appendChild(el("span", "", p.t)); bt.appendChild(el("span", "", p.read + p.skip + " / " + p.n)); li.appendChild(bt); ul.appendChild(li); });
       list.appendChild(lh); list.appendChild(ul);
     });
-    var kd = el("div"); kd.innerHTML = key; side.appendChild(holder); side.appendChild(kd); side.appendChild(note); side.appendChild(list); list.open = !!wasOpen;
+    var kd = el("div"); kd.innerHTML = key; side.appendChild(holder); side.appendChild(kd); side.appendChild(note); side.appendChild(list); side.appendChild(src); list.open = !!was2[0]; src.open = !!was2[1];
   }
   var state = null, order = [];
   function pick(id, quiet) {

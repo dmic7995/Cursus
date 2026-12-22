@@ -21,7 +21,7 @@ assets/fab-nav.js                  Bottom-right floating navigation dock and sec
 assets/hairline-cursus.js          Ecclesiastical hairline rules and typographic framing for Logica & Natural Philosophy
 assets/perf-3d.js                  Cosmos & Ships: pauses hidden pages, 15 fps when idle, full rest after 30 s untouched (window.__perf3dRestOK, __perf3dRested); three.js r128 methods sit on each renderer, so never patch its prototype
 assets/mensura-model.js            The one place progress figures are worked out (covered, pace, forecast); used by Mensura and the coring rig
-assets/coring-rig.js               Generated: the two-well coring rig (Fig 2). Edit tools/rig/{build.mjs,live.js,rig.css}, then node tools/rig/build.mjs --kit <anatomy kit folder>; also after data/mensura/index.json changes
+assets/coring-rig.js               Generated: the two-well coring rig (Fig 2). Edit the files in tools/rig, then node tools/rig/build.mjs --kit <anatomy kit folder>; also after data/mensura/index.json changes
 assets/fleet/lod.js                Cosmos & Ships: craft by level of detail and merged models. Place craft as before; set userData.beaconOp and userData.dep instead of touching their parts
 .agents/ui-motion.yml              The saved motion choice; read it before any motion work
 sw.js                              Offline Service Worker (network-first with cache fallback; pre-caches shell, pages, assets, and data/**)
@@ -65,6 +65,9 @@ data/progress/tracker-v1.json      Legacy Logica record, kept for reference only
 LIBRARY-REFERENCING.txt            How the library referencing system and its Claude skills work (the LIB data, the daily task, verification)
 tools/build_mensura_index.py       Rebuilds data/mensura/index.json; run after adding, removing or moving entries
 tools/build_citations.py           Finds the printed page and lines of every Latin passage in the archive.org scans; needs rapidfuzz and about 50 MB of downloads (kept outside the repo)
+tools/rig/spec.json                The rigs' dimensions in feet, each with its source (title and page) or marked as a judgement. Start here to change a rig
+tools/rig/geometry.mjs             Works out every part of both rigs from spec.json, for the drawing and the solid model
+tools/rig/cad/{rigs,check}.py      The rigs and the core barrel as solid models, and the check that measures them and looks for collisions (needs the text-to-cad skill)
 tools/build_single.py              Rebuilds Hugon_s_Cursus_Tracker.html from the modules + progress (run after every edit)
 tools/verify_cursus.py             Checker: sizes, links, JSON validity, backup in sync (run after every edit)
 tools/cursus_lib.py                Shared code for the two tools above (same rules as assets/loader.js)

@@ -1,0 +1,70 @@
+{
+  "about": "The coring rigs of Fig 2, in feet. One drawing unit above ground is one foot. Every entry is [value, reference]; a reference that begins 'est' is a judgement, not a sourced figure. Read by tools/rig/build.mjs (the drawing) and tools/rig/cad/rigs.py (the solid model), so the two cannot differ.",
+  "refs": {
+    "SH-502": "Standard Handbook of Petroleum and Natural Gas Engineering, vol. 1, Table 4-1, p. 502 (API derrick sizes)",
+    "SH-503": "Standard Handbook of Petroleum and Natural Gas Engineering, vol. 1, Fig. 4-1, p. 503 (what each dimension measures; braced panels and V-window)",
+    "SH-504": "Standard Handbook of Petroleum and Natural Gas Engineering, vol. 1, Fig. 4-2, p. 504 (window types A and C)",
+    "SH-598": "Standard Handbook of Petroleum and Natural Gas Engineering, vol. 1, Table 4-34, p. 598 (6-sheave crown with a 5-sheave travelling block)",
+    "SH-600": "Standard Handbook of Petroleum and Natural Gas Engineering, vol. 1, Eq. 4-25, p. 599, and Table 4-35, p. 600 (sheave diameter = rope diameter × factor; 6 × 25 filler wire, condition A, factor 41)",
+    "SH-792": "Standard Handbook of Petroleum and Natural Gas Engineering, vol. 1, Fig. 4-145, p. 792 (parts of a diamond core bit)",
+    "SH-794": "Standard Handbook of Petroleum and Natural Gas Engineering, vol. 1, Tables 4-100 and 4-101, p. 794 (core barrel 6¾ × 4 in, standard length 60 ft)",
+    "WP-581": "Drilling Engineering: A Complete Well Planning Handbook, p. 581 (kelly 40 ft long with a 37 ft drive section)",
+    "WP-579": "Drilling Engineering: A Complete Well Planning Handbook, pp. 579-580 (drawworks between two legs, dead line anchored near a leg)",
+    "HY-250": "Hyne, Nontechnical Guide to Petroleum Geology, Exploration, Drilling, and Production, 3rd ed., Fig. 15-1, p. 250 (parts of a rotary rig and where they stand)",
+    "HY-256": "Hyne, Nontechnical Guide to Petroleum Geology, Exploration, Drilling, and Production, 3rd ed., p. 256 (drill pipe commonly 30 ft long)",
+    "HY-265": "Hyne, Nontechnical Guide to Petroleum Geology, Exploration, Drilling, and Production, 3rd ed., p. 265 (monkeyboard 90 ft above the drill floor; stands of three joints)",
+    "HY-273": "Hyne, Nontechnical Guide to Petroleum Geology, Exploration, Drilling, and Production, 3rd ed., p. 273 (annular preventer on top, rams in line below)",
+    "HY-308": "Hyne, Nontechnical Guide to Petroleum Geology, Exploration, Drilling, and Production, 3rd ed., Fig. 18-3, p. 308 (outer barrel, inner barrel, core catcher, core bit)",
+    "OL-96": "Openhole Log Analysis and Formation Evaluation, 2nd ed., Fig. 5.5, p. 96 (section through a core barrel and core bit)",
+    "OL-46": "Openhole Log Analysis and Formation Evaluation, 2nd ed., Appendix 2A, p. 46 (symbols for sandstone, shale, limestone and dolomite)",
+    "TT-17": "Texas Tech PETR 3304, Lesson 4, Coring (29 January 2014), p. 17 (black and red lines down the core)",
+    "R3": "Rig #3 brochure, p. 1",
+    "R2": "Norton Energy Drilling, Major Item Inventory, Rig #2, p. 1",
+    "est": "judged by eye from the pictures in Hyne, Fig. 15-1, and the PETEX plate The Rotary Rig and Its Components",
+    "est-vol": "volume from the rig sheet; the shape is a judgement",
+    "est-fit": "chosen so that the parts fit under the clear height on the rig sheet",
+    "est-hose": "any length from 45 ft up is usual: Standard Handbook of Petroleum and Natural Gas Engineering, vol. 1, p. 616",
+    "est-bit": "a usual hole for this barrel; no size found in the library",
+    "est-tube": "wall thicknesses judged from Openhole Log Analysis, 2nd ed., Fig. 5.5, p. 96"
+  },
+  "rigs": [
+    {
+      "volume": "logic", "after": "Rig #3", "derrickSize": "18A",
+      "derrick": { "A": [136, "SH-502"], "B": [30, "SH-502"], "C": [7.5, "SH-502"], "V": [23.667, "SH-502"], "D": [5.5, "SH-502"], "E": [12, "SH-502"], "mast": [131, "R3"], "panels": [9, "est"] },
+      "sub": { "height": [12, "R3"], "clear": [9.5, "R3"] },
+      "table": { "opening": [1.4583, "R3"] },
+      "drive": "kelly",
+      "kelly": { "length": [40, "WP-581"], "drive": [37, "WP-581"], "across": [0.4375, "est"], "above": [27, "est"] },
+      "swivel": { "body": [4, "est"], "radius": [1.15, "est"], "bail": [4, "est"] },
+      "hook": { "length": [5, "est"] },
+      "water": { "bbl": [500, "R3"], "dia": [15.5, "est-vol"], "height": [16, "est-vol"] },
+      "collars": { "n": [12, "R3"], "od": [0.6458, "R3"], "length": [30, "R3"] }
+    },
+    {
+      "volume": "natural", "after": "Norton Rig #2", "derrickSize": "19",
+      "derrick": { "A": [140, "SH-502"], "B": [30, "SH-502"], "C": [7.5, "SH-502"], "V": [26.5, "SH-502"], "D": [7.5, "SH-502"], "E": [17, "SH-502"], "mast": [142, "R2"], "panels": [9, "est"] },
+      "sub": { "height": [13, "R2"], "clear": [10, "R2"] },
+      "table": { "opening": [1.7083, "R2"] },
+      "drive": "top",
+      "topDrive": { "height": [12, "est"], "width": [4.5, "est"], "depth": [3.6, "est"], "above": [55, "est"] },
+      "hook": { "length": [3, "est"] },
+      "water": { "bbl": [525, "R2"], "dia": [15.5, "est-vol"], "height": [16, "est-vol"] },
+      "collars": { "n": [12, "R2"], "od": [0.6667, "R2"], "length": [30, "est"] }
+    }
+  ],
+  "both": {
+    "line": { "dia": [0.09375, "R3"], "strung": [10, "R3"] },
+    "crown": { "sheaves": [6, "SH-598"], "sheaveDia": [3.8438, "SH-600"] },
+    "block": { "sheaves": [5, "R3"], "height": [6.5, "est"], "depth": [2.4, "est"] },
+    "board": { "height": [90, "HY-265"] },
+    "stand": { "length": [90, "HY-265"], "n": [6, "est"], "od": [0.375, "R3"] },
+    "pipe": { "od": [0.375, "R3"], "length": [30, "HY-256"], "n": [16, "est"] },
+    "hose": { "length": [55, "est-hose"], "standpipe": [45, "est"] },
+    "bop": { "bore": [0.9167, "R3"], "head": [1.4, "est-fit"], "ram": [3.4, "est-fit"], "ramLong": [6.2, "est"], "ramWide": [2.2, "est"], "annular": [4, "est-fit"], "annularDia": [3.4, "est"] },
+    "drawworks": { "height": [6.6, "est"], "length": [12, "est"], "width": [6, "est"], "drumDia": [2.4, "est"] },
+    "pits": { "bbl": [750, "R3"], "tanks": [2, "est"], "length": [44, "est-vol"], "width": [8, "est-vol"], "height": [6, "est-vol"] },
+    "pump": { "n": [2, "R3"], "cylinders": [3, "R3"], "length": [12, "est"], "width": [5.4, "est"], "height": [5, "est"] },
+    "floor": { "side": [34, "est"] },
+    "core": { "dia": [4, "SH-794"], "barrelOd": [6.75, "SH-794"], "barrelLength": [60, "SH-794"], "outerId": [5.4, "est-tube"], "innerOd": [4.8, "est-tube"], "innerId": [4.25, "est-tube"], "bitOd": [8.5, "est-bit"], "slots": [12, "SH-792"], "crown": [4.5, "est"] }
+  }
+}

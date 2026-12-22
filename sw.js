@@ -9,7 +9,7 @@
    - Wraps optional third-party font/CDN caching in try/catch so Brave Shields never blocks install. */
 "use strict";
 
-var CACHE_NAME = "cursus-offline-v13";
+var CACHE_NAME = "cursus-offline-v14";
 var CDN_CACHE = "cursus-cdn-v1";
 
 var CORE_URLS = [

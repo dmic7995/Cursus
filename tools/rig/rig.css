@@ -25,7 +25,7 @@
 .rig-foot{align-items:center;flex-wrap:wrap;min-height:44px;margin-top:.35rem;padding-top:.5rem;border-top:1px solid var(--line)}
 .rig-read{color:var(--ink);font-variant-numeric:tabular-nums;font-size:.85rem;flex:1 1 20rem;text-align:right}
 .rig-body{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;align-items:center}
-.rig-fig{min-width:0;max-width:640px;margin:0 auto;width:100%}
+.rig-side{min-width:0;align-self:center}.rig-fig{align-self:start;min-width:0;max-width:640px;margin:0 auto;width:100%}
 @container rig (min-width:760px){.rig-body.has-list{grid-template-columns:minmax(0,1.35fr) minmax(16rem,1fr);gap:1.5rem}}
 .rig-wrap{container:rig / inline-size}
 .rig svg{display:block;width:100%;height:auto;overflow:visible;touch-action:manipulation}
@@ -51,6 +51,7 @@
 @media (prefers-reduced-motion:reduce){:root:not([data-motion="full"]) .rig details>summary::before{transition:none}}
 .rig-note{margin:.6rem 0 0;font-size:.8rem;line-height:1.45;color:var(--mute)}
 .rig-list+h3{margin-top:.7rem}
+.rig-srcs{margin:0 0 .4rem;padding-left:1.1rem;font-size:.8rem;line-height:1.45;color:var(--mute)}.rig-srcs li+li{margin-top:.35rem}.rig-srcs b{font-weight:600;color:var(--ink)}
 .rig-key{display:flex;flex-wrap:wrap;gap:.25rem 1rem;margin:.8rem 0 0;padding:0;list-style:none;font-size:.8rem;color:var(--mute)}
 .rig-key i{display:inline-block;width:12px;height:12px;margin-right:.4rem;vertical-align:-1px;border:1px solid color-mix(in srgb,var(--ink) 45%,transparent);border-radius:2px}
 .rig-key .k-skip{background:repeating-linear-gradient(135deg,var(--oil) 0 2px,var(--panel) 2px 5px)}
@@ -81,10 +82,20 @@
 .rig .c-read .c-t{fill:color-mix(in srgb,var(--water) 62%,#fff)}.rig .c-prog .c-t{fill:color-mix(in srgb,var(--oil) 62%,#fff)}
 .rig .c-t{stroke:color-mix(in srgb,var(--water) 58%,#000);stroke-width:.35px}
 .rig .c-skip .c-b{fill:url(#rig-hatch);stroke:color-mix(in srgb,var(--oil) 70%,var(--ink));stroke-width:.5px}.rig .c-skip .c-t{fill:color-mix(in srgb,var(--oil) 55%,var(--panel));stroke:none}
+.rig pattern .bt{stroke:var(--panel);stroke-width:.5;opacity:.75}
 .rig .h0{fill:var(--panel)}.rig .h1{fill:var(--oil)}.rig pattern rect{stroke:none}
-.rig .c-rod{fill:var(--anatomy-shade-2);stroke:var(--anatomy-hi);stroke-width:.5px}
+/* the barrel in section: cut faces light, the inside dark; the core head hatched, as a cut part is in a drawing */
+.rig .c-wall{fill:var(--anatomy-top);stroke:var(--anatomy-hi);stroke-width:.5px}.rig .c-in{fill:var(--anatomy-shade-0);stroke:none}.rig .c-in2{fill:color-mix(in srgb,var(--anatomy-shade-0) 72%,var(--wall));stroke:none}
+.rig .c-tube{fill:color-mix(in srgb,var(--rg) 70%,var(--panel));stroke:none}
+.rig .c-blk,.rig .c-red{fill:none;stroke-width:1.1px;stroke:#14161a}.rig .c-red{stroke:color-mix(in srgb,#d6372c 88%,#fff)}
 .rig .c-plan{fill:none;stroke:var(--anatomy-hi);stroke-width:1.4px;stroke-linecap:round;stroke-dasharray:.01 4.2}
-.rig .c-bit{fill:var(--rubric);stroke:color-mix(in srgb,var(--rubric) 60%,var(--ink));stroke-width:.6px}.rig .c-bit2{fill:color-mix(in srgb,var(--rubric) 72%,#fff);stroke:none}
+.rig .c-end{fill:none;stroke:var(--anatomy-hi);stroke-width:.6px;stroke-dasharray:2 1.6}
+.rig .c-bit{fill:var(--rubric);stroke:color-mix(in srgb,var(--rubric) 60%,var(--ink));stroke-width:.6px;stroke-linejoin:round}.rig .c-hatch{fill:url(#rig-bit);stroke:none}
+.rig .c-nose{fill:none;stroke:var(--panel);stroke-width:1.1px;stroke-linecap:round;stroke-dasharray:.01 1.9}.rig .c-catch{fill:var(--rg);stroke:none}
+/* pipes and hoses, wire rope, cut faces of the floor */
+.rig .r-stand{stroke-width:.45px}
+.rig .r-p0,.rig .r-p1{fill:none;stroke:var(--anatomy-mid);stroke-linejoin:round;stroke-linecap:round}.rig .r-p1{stroke:var(--anatomy-shade-3)}.rig .r-p0.hose{stroke:var(--anatomy-hi)}.rig .r-p1.hose{stroke:var(--anatomy-mid)}
+.rig .r-thin{stroke-width:.3px!important}.rig .r-cut{fill:url(#rig-cut);stroke:none}
 .rig .g-band{fill:none;stroke:var(--rubric-soft);stroke-width:3px}.rig .g-need{fill:none;stroke:var(--rubric);stroke-width:1.5px;stroke-linecap:round}
 .rig .g-hub{fill:var(--rubric);stroke:var(--panel);stroke-width:.6px}
 .rig .g-dig{fill:var(--ink);font:600 7.4px var(--sans);text-anchor:middle}
