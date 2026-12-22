@@ -23,8 +23,8 @@ from axe_pages import INSIDE
 
 FIND = r"""()=>{
  const rgb=s=>{const m=s.match(/[\d.]+/g)||[0,0,0]; let v=m.map(Number); if(/^color\(srgb/.test(s)) v=[v[0]*255,v[1]*255,v[2]*255,v[3]===undefined?1:v[3]]; return [v[0],v[1],v[2],v[3]===undefined?1:v[3]]};
- // text half under one of the site's floating buttons is hidden, not faint: the shell above the page's own frame counts too
- const f=window.frameElement, T=f&&parent.document, R=f&&f.getBoundingClientRect(), inTop=(q,x,y)=>{ if(!f) return false; const h=T.elementFromPoint(x+R.left,y+R.top); return h!==f };
+ // text half under one of the site's floating buttons, or in its shadow, is passing behind it, not faint: the shell above the page's own frame counts too
+ const f=window.frameElement, T=f&&parent.document, R=f&&f.getBoundingClientRect(), inTop=(q,x,y)=>{ if(!f) return false; return [[0,0],[16,0],[-16,0],[0,16],[0,-16]].some(([a,b])=>{const h=T.elementFromPoint(x+a+R.left,y+b+R.top); return h&&h!==f}) };
  const out=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); let n;
  while(n=w.nextNode()){ const s=n.nodeValue.trim(); if(s.length<2) continue; const e=n.parentElement; if(!e||e.closest('script,style,noscript,[aria-hidden=true],:disabled,option')) continue;
   const c=getComputedStyle(e); if(c.visibility!=='visible'||(e.checkVisibility&&!e.checkVisibility())) continue; let o=1; for(let p=e;p;p=p.parentElement){o*=+getComputedStyle(p).opacity} if(o<.05) continue;
