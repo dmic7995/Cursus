@@ -28,7 +28,7 @@ FIND = r"""()=>{
  const f=window.frameElement, T=f&&parent.document, R=f&&f.getBoundingClientRect(), inTop=(q,x,y)=>{ if(!f) return false; const h=T.elementFromPoint(x+R.left,y+R.top); return h!==f };
  const out=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); let n;
  while(n=w.nextNode()){ const s=n.nodeValue.trim(); if(s.length<2) continue; const e=n.parentElement; if(!e||e.closest('script,style,noscript,[aria-hidden=true],:disabled,option')) continue;
-  const c=getComputedStyle(e); if(c.visibility!=='visible') continue; let o=1; for(let p=e;p;p=p.parentElement){o*=+getComputedStyle(p).opacity} if(o<.05) continue;
+  const c=getComputedStyle(e); if(c.visibility!=='visible'||(e.checkVisibility&&!e.checkVisibility())) continue; let o=1; for(let p=e;p;p=p.parentElement){o*=+getComputedStyle(p).opacity} if(o<.05) continue;
   const col=rgb(e instanceof SVGElement?c.fill:c.color); if(col[3]<.05) continue; const r=document.createRange(); r.selectNodeContents(n);
   for(const q of r.getClientRects()){ if(q.width<6||q.height<6||q.top<0||q.left<0||q.bottom>innerHeight||q.right>innerWidth) continue;
    const sees=(x,y)=>{const h=document.elementFromPoint(x,y); return h&&(h===e||e.contains(h)||h.contains(e))&&!inTop(q,x,y)};
@@ -57,8 +57,8 @@ def main():
         browser = p.chromium.launch(**({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}), args=["--no-sandbox"])
         for pid in pages:
             for theme in ("light", "dark"):
-                for w, h in ((1280, 860), (390, 844)):
-                    ctx = browser.new_context(viewport={"width": w, "height": h}, service_workers="block", reduced_motion="reduce")
+                for w, h, touch in ((1280, 860, False), (390, 844, True), (1024, 1366, True))[:2 if a.inside or a.paintings else 3]:
+                    ctx = browser.new_context(viewport={"width": w, "height": h}, has_touch=touch, is_mobile=touch, service_workers="block", reduced_motion="reduce")
                     ctx.add_init_script("try{localStorage.setItem('cursus-theme','%s');localStorage.setItem('cursus-appearance-v1',JSON.stringify({art:'static'}))}catch(e){}" % theme)
                     page = ctx.new_page()
                     page.goto(url + ("#" + pid if pid else ""))

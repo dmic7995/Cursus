@@ -1,0 +1,61 @@
+# Runs the site's own checks on every pull request. Nothing here writes to the repository.
+# The same checks run by hand: see "Checks" in CONTEXT.md.
+name: Checks
+
+on:
+  pull_request:
+    paths-ignore:
+      - "**.md"
+      - "data/progress/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  files:
+    name: Files, budget and backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Progress saved from the site can be newer than the backup in the pull request; main rebuilds it after merging.
+      - name: Rebuild the backup in this run
+        run: |
+          python3 -I tools/build_single.py
+          git diff --quiet -- Hugon_s_Cursus_Tracker.html || echo "::notice::The committed backup is older than the modules or the progress data. It is rebuilt on main after merging."
+      - run: python3 -I tools/verify_cursus.py
+
+  pages:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Bad data, on every page
+            run: python3 tools/checks/break_pages.py
+          - name: Offline copy
+            run: python3 tools/checks/offline_pages.py
+          - name: Accessibility, every page and tab
+            run: npm install --no-save --no-package-lock axe-core@4.14.1 && python3 tools/checks/axe_pages.py --inside
+          - name: Keyboard path
+            run: python3 tools/checks/keyboard_pages.py
+          - name: Contrast over the paintings
+            run: python3 tools/checks/contrast_pages.py
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright pillow numpy
+      - run: playwright install --with-deps chromium
+      - run: ${{ matrix.run }}

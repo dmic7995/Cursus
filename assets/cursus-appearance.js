@@ -603,7 +603,7 @@
       ":root[data-theme=\"dark\"]{--glass-red:color-mix(in srgb,var(--rubric,#e05a5d) 62%,#fff);--glass-red-small:color-mix(in srgb,var(--rubric,#e05a5d) 46%,#fff)}" +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) :is(.desk-head,header.k-top,header.top,.vol,.aids-head,.foot,.legend,.k-legend,.controls,.k-controls,.sticky,.k-sticky,#v-track>:is(.k-note,.note),#cx-art-pill){--mute:var(--glass-mute);--muted:var(--glass-mute)}" +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) :is(.desk-head,header.k-top,header.top,.vol,#cx-art-pill){--rubric:var(--glass-red)}" +
-      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) :is(.desk-head .eyebrow,.vol .term,#cx-art-pill){--rubric:var(--glass-red-small)}" +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) :is(.desk-head .eyebrow,.vol .term,.aids-head,#cx-art-pill){--rubric:var(--glass-red-small)}" +
 
       /* Every tab of the trackers but the first is something to read: one sheet at the reading strength DESIGN.md sets
          (92%), and no blur, since it is long. The text used to lie on the bare painting. */

@@ -23,6 +23,7 @@
    7. While a module is open, every other tile and section steps back.
    8. The progress strip is one stop for the Tab key, not one per entry
       (427 and 700 of them); the arrow keys move along it.
+   9. The 10.5px label on a tile is a stronger grey (it measured 4.2:1).
    ===================================================================== */
 (function () {
   "use strict";
@@ -89,6 +90,9 @@
 
     /* 8. Where the keyboard is on the strip */
     '#log button[data-go]:focus-visible{outline:3px solid var(--rubric)!important;outline-offset:1px!important;position:relative;z-index:2}',
+
+    /* 9. The smallest label on a tile (10.5px) in a stronger grey */
+    '.cx-tile-kind{color:color-mix(in srgb,var(--ink) 30%,var(--mute))}',
 
     /* Reduced motion: no fades on the step-back */
     ':root[data-motion="reduced"] .cx-tile,:root[data-motion="reduced"] .cx-tile *{transition:none}',

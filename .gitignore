@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 tools/rig/cad/geometry.json
 __pycache__/
+node_modules/
