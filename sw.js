@@ -9,7 +9,7 @@
    - Wraps optional third-party font/CDN caching in try/catch so Brave Shields never blocks install. */
 "use strict";
 
-var CACHE_NAME = "cursus-offline-v14";
+var CACHE_NAME = "cursus-offline-v15";
 var CDN_CACHE = "cursus-cdn-v1";
 
 var CORE_URLS = [
@@ -48,10 +48,21 @@ var ALLOWED_CDN_HOSTS = {
   "unpkg.com": 1
 };
 
+/* Only the file itself is worth keeping: an error, or a filter's block page sent as "200 OK" in place of a
+   data file, must never replace a good offline copy. */
+function good(url, resp) {
+  if (!resp || !resp.ok) return false;
+  var type = (resp.headers.get("content-type") || "").toLowerCase(), path = String(url).split(/[?#]/)[0];
+  if (!type) return true;
+  if (/\.json$/.test(path)) return type.indexOf("json") >= 0;
+  if (/\.js$/.test(path)) return type.indexOf("javascript") >= 0;
+  return true;
+}
+
 function cacheOne(cache, url) {
   return fetch(new Request(url, { cache: "reload" }))
     .then(function (resp) {
-      if (resp && resp.ok) {
+      if (good(url, resp)) {
         return cache.put(url, resp.clone()).then(function () { return resp; });
       }
       return resp;
@@ -139,11 +150,13 @@ self.addEventListener("fetch", function (event) {
         ? fetch(req.url, { cache: "no-cache" })
         : fetch(new Request(req, { cache: "no-cache" }))
       ).then(function (resp) {
-        if (resp && resp.ok) {
+        if (good(req.url, resp)) {
           var copy = resp.clone();
           caches.open(CACHE_NAME).then(function (c) { c.put(req, copy); }).catch(function () {});
+          return resp;
         }
-        return resp;
+        /* the server answered, but not with the file: use the copy kept here if there is one */
+        return caches.open(CACHE_NAME).then(function (c) { return c.match(req, { ignoreSearch: true }); }).then(function (hit) { return hit || resp; });
       }).catch(function () {
         return caches.open(CACHE_NAME).then(function (cache) {
           return cache.match(req, { ignoreSearch: true }).then(function (hit) {

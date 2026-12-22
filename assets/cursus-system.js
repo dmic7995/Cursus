@@ -3,7 +3,7 @@
 
    Adds one <style id="cursus-system"> on top of every page. It changes
    presentation only: no markup, ids, data attributes, storage keys or
-   behaviour are touched, so the art, Liquid Glass housing, motion and
+   saved behaviour are touched, so the art, Liquid Glass housing, motion and
    modular sections keep working exactly as before. Delete this file and
    its loader line to return to the previous look.
 
@@ -20,7 +20,9 @@
    5. Rail arrows sit in their own gutter instead of on top of the tiles.
    6. Section header: the progress fraction never wraps onto its own line;
       on phones an open entry's status controls sit under its title.
-   7. While a module is open, the other tiles of its section step back.
+   7. While a module is open, every other tile and section steps back.
+   8. The progress strip is one stop for the Tab key, not one per entry
+      (427 and 700 of them); the arrow keys move along it.
    ===================================================================== */
 (function () {
   "use strict";
@@ -77,13 +79,20 @@
     '}',
 
     /* 7. Figure–ground inside an open section */
-    '.cx-nat-sec.has-open .cx-tile:not(.is-open){opacity:.62;transition:opacity 240ms cubic-bezier(.22,1,.36,1)}',
-    '@media (hover:hover){.cx-nat-sec.has-open .cx-tile:not(.is-open):hover{opacity:1}}',
-    '.cx-nat-sec.has-open .cx-tile:not(.is-open):focus-visible{opacity:1}',
+    /* they lose their white ground and their red, not their contrast: fading the whole tile took its small text to 2.8:1 */
+    '.cx-nat-sec.has-open .cx-tile:not(.is-open){background:color-mix(in srgb,var(--panel) 35%,var(--bg))!important}',
+    '.cx-tile,.cx-tile-ref,.cx-tile-la{transition:background-color 240ms cubic-bezier(.22,1,.36,1),color 240ms cubic-bezier(.22,1,.36,1),border-color 240ms ease,transform 260ms cubic-bezier(.22,1,.36,1)}',
+    '.cx-nat-sec.has-open .cx-tile:not(.is-open):not(:focus-visible) :is(.cx-tile-ref,.cx-tile-la){color:var(--mute)}',
+    '#list:has(.cx-nat-sec.has-open) .cx-nat-sec:not(.has-open):not(:hover) :is(.cx-tile-ref,.cx-tile-la,.cx-nat-title){color:var(--mute)}',
+    '#list:has(.cx-nat-sec.has-open) .cx-nat-sec:not(.has-open):not(:hover) .cx-tile{background:color-mix(in srgb,var(--panel) 35%,var(--bg))!important}',
+    '@media (hover:hover){.cx-nat-sec.has-open .cx-tile:not(.is-open):hover{background:var(--panel)!important}.cx-nat-sec.has-open .cx-tile:not(.is-open):hover .cx-tile-la{color:var(--ink)}}',
+
+    /* 8. Where the keyboard is on the strip */
+    '#log button[data-go]:focus-visible{outline:3px solid var(--rubric)!important;outline-offset:1px!important;position:relative;z-index:2}',
 
     /* Reduced motion: no fades on the step-back */
-    ':root[data-motion="reduced"] .cx-nat-sec.has-open .cx-tile{transition:none}',
-    '@media (prefers-reduced-motion:reduce){:root:not([data-motion="full"]) .cx-nat-sec.has-open .cx-tile{transition:none}}'
+    ':root[data-motion="reduced"] .cx-tile,:root[data-motion="reduced"] .cx-tile *{transition:none}',
+    '@media (prefers-reduced-motion:reduce){:root:not([data-motion="full"]) .cx-tile,:root:not([data-motion="full"]) .cx-tile *{transition:none}}'
   ].join("\n");
 
   function place() {
@@ -98,7 +107,58 @@
     if (el.parentNode !== host || el !== host.lastElementChild) host.appendChild(el);
   }
 
+  /* 8. One Tab stop for the strip. Left and right move by entry, up and down by row, Home and End to the ends. */
+  function strip() {
+    var log = document.getElementById("log"), says = document.getElementById("log-hover"), at = null;
+    if (!log || typeof MutationObserver !== "function") return;
+    function cells() { return Array.prototype.slice.call(log.querySelectorAll("button[data-go]")); }
+    function settle() {
+      var c = cells(), on = c.filter(function (b) { return b.dataset.go === at; })[0] || log.querySelector("button.hit") || c[0];
+      c.forEach(function (b) { b.tabIndex = b === on ? 0 : -1; });
+    }
+    function beside(c, b, way) {
+      var r = b.getBoundingClientRect(), x = r.left + r.width / 2, best = null, d = 1e9;
+      c.forEach(function (o) {
+        var q = o.getBoundingClientRect(), dy = (q.top - r.top) * way;
+        if (dy <= 1) return;
+        var e = dy * 1000 + Math.abs(q.left + q.width / 2 - x);
+        if (e < d) { d = e; best = o; }
+      });
+      return best;
+    }
+    new MutationObserver(settle).observe(log, { childList: true });
+    settle();
+    log.setAttribute("aria-label", log.getAttribute("aria-label") + ". Use the arrow keys to move along it.");
+    log.addEventListener("focusin", function (ev) {
+      var b = ev.target.closest("button[data-go]");
+      if (!b) return;
+      at = b.dataset.go;
+      var was = log.querySelector('button[tabindex="0"]');
+      if (was && was !== b) was.tabIndex = -1;
+      b.tabIndex = 0;
+      if (says && b.title) says.textContent = b.title;
+    });
+    log.addEventListener("focusout", function () { if (says) says.textContent = ""; });
+    log.addEventListener("keydown", function (ev) {
+      if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      var c = cells(), i = c.indexOf(ev.target), k = ev.key, to = null;
+      if (i < 0) return;
+      if (k === "ArrowRight") to = c[i + 1];
+      else if (k === "ArrowLeft") to = c[i - 1];
+      else if (k === "ArrowDown") to = beside(c, c[i], 1);
+      else if (k === "ArrowUp") to = beside(c, c[i], -1);
+      else if (k === "Home") to = c[0];
+      else if (k === "End") to = c[c.length - 1];
+      else return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (to) to.focus();
+    });
+  }
+
   place();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", strip, { once: true });
+  else strip();
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", place, { once: true });
   }

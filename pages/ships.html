@@ -281,6 +281,7 @@
       background: transparent;
       color: var(--muted);
       cursor: pointer;
+      min-height: 24px;
       transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
     }
     .sub-chip:hover, .sub-chip.is-on {
@@ -729,6 +730,7 @@
     }
     .wb-dock-link {
       font-size: 9.8px;
+      min-height: 24px;
       padding: 2px 7px;
       border-radius: 999px;
       border: 1px solid var(--border);
@@ -765,7 +767,7 @@ body,header,.card,.ship-card{transition:background-color .28s cubic-bezier(.22,1
 .card:hover,.ship-card:hover{transform:translateY(-2px)}
 :root[data-theme="dark"]{
   --bg:#15110d; --panel:#1e1812; --ink:#efe6d5; --line:#3e3226;
-  --rubric:#e05a5d; --rubric-hover:#f07174; --rubric-soft:#7d3436; --rubric-bg:#341a1a;
+  --rubric:#e05a5d; --rubric-hover:#f07174; --rubric-soft:#7d3436; --rubric-bg:#301717;
   --card:rgba(30, 24, 18, 0.90); --border:rgba(212, 174, 90, 0.28);
   --text:#efe6d5; --muted:#afa08b; --gold:#d4ae5a; --cyan:#e05a5d;
   --serif:"EB Garamond",Georgia,serif;
@@ -1971,7 +1973,7 @@ body.in-room > .cursus-fab-dock,body.in-room > .cursus-fab-popover{display:none!
   function mount(){
     if(document.getElementById("cursus-fab-dock")) return;
     var pop=document.createElement("div");
-    pop.className="cursus-fab-popover"; pop.id="cursus-fab-pop"; pop.setAttribute("role","menu"); pop.setAttribute("aria-label","Cursus Navigation");
+    pop.className="cursus-fab-popover"; pop.id="cursus-fab-pop"; pop.setAttribute("role","group"); pop.setAttribute("aria-label","Cursus Navigation");
     pop.innerHTML='<div class="cursus-fab-pop-head">✠ Cursus Rooms</div><ul class="cursus-fab-pop-list" id="cursus-fab-list"></ul>';
     var dock=document.createElement("div");
     dock.className="cursus-fab-dock"; dock.id="cursus-fab-dock"; dock.setAttribute("aria-label","Quick navigation");

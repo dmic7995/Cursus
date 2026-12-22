@@ -12,12 +12,26 @@
   var RE=/"@@CURSUS:(raw|arr):([^"@]*)@@"/g;
   var memo={};
 
+  /* A cut-off download, or a filter's block page sent as "200 OK", is not the file. The ends tell. */
+  function whole(rel,t){
+    t=t.trim();
+    if(/\.json$/.test(rel)) return /^[\[{]/.test(t)&&t.slice(-1)===(t.charAt(0)==="["?"]":"}");
+    if(/\.html$/.test(rel)) return /^<(!|html)/i.test(t)?/<\/html>$/i.test(t):t!=="";
+    return !/^<(!doctype|html)/i.test(t);
+  }
+  function text(rel,again){
+    return fetch(rel,{cache:again?"reload":"no-cache"}).then(function(r){
+      if(!r.ok) throw new Error(rel+": HTTP "+r.status);
+      return r.text();
+    }).then(function(t){
+      if(whole(rel,t)) return t;
+      if(!again) return text(rel,true);
+      throw new Error(rel+": the file arrived incomplete");
+    });
+  }
   function get(rel){
     if(!memo[rel]){
-      memo[rel]=fetch(rel,{cache:"no-cache"}).then(function(r){
-        if(!r.ok) throw new Error(rel+": HTTP "+r.status);
-        return r.text();
-      }).then(resolve);
+      memo[rel]=text(rel).then(resolve);
       memo[rel].catch(function(){ delete memo[rel]; }); /* a failed file can be fetched again */
     }
     return memo[rel];
@@ -51,12 +65,17 @@
     });
   }
 
+  var LOCAL=location.protocol==="file:";
   function notice(msg){
     try{
       var d=document.createElement("div");
       d.setAttribute("role","alert");
-      d.style.cssText="position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;padding:10px 14px;border-radius:8px;background:#5a1d1d;color:#fff;font:14px/1.4 system-ui,sans-serif";
-      d.textContent=msg;
+      d.style.cssText="position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:99999;padding:10px 14px;border-radius:2px;background:#5a1d1d;color:#fff;font:14px/1.4 system-ui,sans-serif";
+      d.textContent=msg+(LOCAL?" Open the site over http(s) (e.g. GitHub Pages), not as a local file.":" Check the connection, then ");
+      if(!LOCAL){
+        var b=document.createElement("button"); b.type="button"; b.textContent="reload"; b.style.cssText="min-height:32px;padding:0 .8em;border:1px solid #fff;border-radius:4px;background:none;color:#fff;font:inherit;cursor:pointer";
+        b.onclick=function(){ location.reload(); }; d.appendChild(b);
+      }
       document.body.appendChild(d);
     }catch(e){}
   }
@@ -146,7 +165,7 @@
     return manP.then(function(man){
       var fs=(man.shared||{})[name]; if(!fs) throw new Error("unknown data set: "+name);
       return Promise.all(fs.map(function(rel){
-        return memo[rel]||fetch(rel,{cache:"no-cache"}).then(function(r){ if(!r.ok) throw new Error(rel+": HTTP "+r.status); return r.text(); });
+        return memo[rel]||text(rel);
       }));
     }).then(function(ts){
       if(ts.length===1) return ts[0];
@@ -189,14 +208,14 @@
     var failed=[];
     return Promise.all([assetsP].concat(first.map(function(id){
       return load(id).catch(function(e){ failed.push(id); if(window.console) console.error("[cursus]",e); });
-    }))).then(function(){ return {man:man,failed:failed}; });
+    }))).then(function(){ return {man:man,failed:man.pages[h]?[]:failed}; });   /* a page that fails says so itself, with a way to try again */
   }).then(function(r){
     boot();
     warmAll(r.man);
-    if(r.failed.length) notice("Could not load: "+r.failed.join(", ")+". Open the site over http(s) (e.g. GitHub Pages), not as a local file.");
+    if(r.failed.length) notice("Some of the site did not arrive.");
   },function(e){
     if(window.console) console.error("[cursus]",e);
     boot();
-    notice("Could not load the page list (assets/manifest.json). Open the site over http(s) (e.g. GitHub Pages), not as a local file.");
+    notice("The site’s list of pages did not arrive.");
   });
 })();

@@ -6,6 +6,10 @@
 var DAY=864e5, KEYS={logic:"hugon-logica-merged-v1",natural:"hugon-natphil-v1"};
 /* ---------- dates: whole local days, held as day numbers ---------- */
 function dayNo(iso){ var p=/^(\d{4})-(\d\d)-(\d\d)$/.exec(iso||""); return p?Math.round(Date.UTC(+p[1],p[2]-1,+p[3])/DAY):null; }
+/* A device whose clock was reset writes 1970 or 2001. One such date would stretch the averages over decades,
+   so a day before 2020 counts as unknown. */
+var FLOOR=dayNo("2020-01-01");
+function real(n){ return n!=null&&n>=FLOOR&&isFinite(n)?n:null; }
 function dayOf(ms){ var d=new Date(ms); return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY); }
 
 /* ---------- progress records ---------- */
@@ -25,8 +29,8 @@ function covers(s){ return s==="rev"||s==="rev2"||s==="done"; }
 function firstRead(rec){
   var cur={};
   (rec.hx||[]).forEach(function(h){
-    if(h.w==="s"){ if(covers(h.b)){ if(cur[h.id]==null) cur[h.id]=dayOf(h.t); } else delete cur[h.id]; }
-    else if(h.w==="ds"&&dayNo(h.b)!=null) cur[h.id]=dayNo(h.b);
+    if(h.w==="s"){ if(covers(h.b)){ if(cur[h.id]==null&&real(dayOf(h.t))!=null) cur[h.id]=dayOf(h.t); } else delete cur[h.id]; }
+    else if(h.w==="ds"&&real(dayNo(h.b))!=null) cur[h.id]=dayNo(h.b);
   });
   return cur;
 }
@@ -44,9 +48,9 @@ function analyse(vol,rec,today){
         var s=st[id], read=covers(s), skipped=!!sk[id], d=dates[id]||{};
         P.n++;
         if(s==="done") out.mastered++;
-        if(read) P.read++; else if(skipped){ P.skip++; miss.push(dayNo(d.k)); } else if(s==="prog") P.prog++;
+        if(read) P.read++; else if(skipped){ P.skip++; miss.push(real(dayNo(d.k))); } else if(s==="prog") P.prog++;
         if(!read&&!skipped) return;
-        var a=read?(first[id]!=null?first[id]:dayNo(d.s)):null, b=skipped?dayNo(d.k):null;
+        var a=read?(first[id]!=null?first[id]:real(dayNo(d.s))):null, b=skipped?real(dayNo(d.k)):null;
         var day=a==null?b:b==null?a:Math.min(a,b);
         if(day==null||day>today) out.undated++;
         else out.dated.push({day:day,skip:b!=null&&(a==null||b<a)});
@@ -72,7 +76,7 @@ function analyse(vol,rec,today){
   out.days={}; function mark(n,k){ if(n==null||n>today) return; var o=out.days[n]=out.days[n]||{e:0,q:0}; o[k]++; }
   out.dated.forEach(function(x){ mark(x.day,"e"); });
   var qz=rec.qz||{}, qs=vol.id==="logic"?(qz.bank||{}):qz, qst=qs.st||{}, qdt=qs.dt||{};
-  Object.keys(qdt).forEach(function(k){ var v=qdt[k]; mark(dayNo(typeof v==="string"?v:v&&v.s),"q"); });
+  Object.keys(qdt).forEach(function(k){ var v=qdt[k]; mark(real(dayNo(typeof v==="string"?v:v&&v.s)),"q"); });
   out.guides=vol.guides.map(function(g){
     var o={t:g.t,n:g.n,conf:0,can:0,study:0};
     Object.keys(qst).forEach(function(k){ if((g.pre?k.indexOf(g.pre)===0:true)&&o[qst[k]]!=null&&qst[k].length>1) o[qst[k]]++; });

@@ -319,10 +319,6 @@
         "border-left:2px solid var(--gilt);padding-left:14px;margin-left:0;" +
         "background:color-mix(in srgb,var(--tint) 70%,transparent);border-radius:0 6px 6px 0" +
       "}" +
-      "@supports selector(:has(*)){" +
-        "#list:has(.cx-stage:not([hidden])) .cx-nat-sec:not(:has(.cx-stage:not([hidden]))){opacity:0.64}" +
-        "#list:has(.cx-stage:not([hidden])) .cx-nat-sec:not(:has(.cx-stage:not([hidden]))):hover{opacity:0.96}" +
-      "}" +
 
       /* 4. Calm staggered folio fan-in for .cx-tile */
       "@keyframes cxFolioIn{" +

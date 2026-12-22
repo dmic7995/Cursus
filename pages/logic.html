@@ -53,7 +53,7 @@
 }
 :root[data-theme="dark"]{
   --bg:#15110d; --panel:#1e1812; --tint:#272017; --ink:#efe6d5; --mute:#afa08b; --line:#3e3226;
-  --rubric:#e05a5d; --rubric-hover:#f07174; --rubric-soft:#7d3436; --rubric-bg:#341a1a;
+  --rubric:#e05a5d; --rubric-hover:#f07174; --rubric-soft:#7d3436; --rubric-bg:#301717;
   --oil:#d8ae58; --oil-bg:#342814; --water:#69b6c2; --water-bg:#152e34; --gas:#e06c6e; --gas-bg:#381b1b;
   --done:#6eb884; --done-bg:#172e1e; --shale:#8f8272; --master:#c49be6;
   --paper:#1d1711; --muted:#afa08b; --rule:#3e3226; --grain:#382e23; --grain-edge:#625240; --crude:#d8ae58; --crude-soft:#4a3818;
@@ -431,7 +431,7 @@ body.k-hdr-collapsed .k-navrow{margin-top:0}
 .lg .gl dt .r{font:500 .82rem var(--sans);font-style:normal;color:var(--muted);margin-left:.4rem}
 .lg .gl dd{margin:.2rem 0 0}
 .lg .gl .where{font:400 .88rem var(--sans);margin-top:.3rem}
-.lg .gl .where a{color:var(--construct);display:block;margin:.15rem 0}
+.lg .gl .where a{color:var(--construct);display:block;margin:.05rem 0;padding:.2rem 0}
 .lg .stop:target,.lg .stop.flash{background:var(--light-soft)}
 .lg{font-family:var(--serif);font-size:1.06rem;line-height:1.66}
 </style>
@@ -577,7 +577,7 @@ form.k-add input,form.k-add select,form.k-add textarea{padding:8px;border:1px so
 .k-cells button.qz{box-shadow:inset 0 2px 0 var(--gas)}
 .k-tl{width:100%;height:auto;display:block;margin:4px 0 6px}
 .k-tl text{font-family:var(--sans)}
-.k-kd.past{opacity:.7}
+.k-kd.past{background:transparent;box-shadow:none}.k-kd.past .k-kdt{color:var(--muted)}
 .k-kdh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start}
 .k-kdt{font-family:var(--serif);font-size:1.25rem;font-weight:500}
 .k-kdd{font-size:.88rem}
@@ -635,7 +635,7 @@ form.k-add input,form.k-add select,form.k-add textarea{padding:8px;border:1px so
 .k-vcls b{font-family:var(--serif);font-size:1rem}
 .k-vcls code{font-size:.74rem;color:var(--mute)}
 .k-vcls.on{border-color:var(--game);box-shadow:0 0 0 2px var(--game-bg)}
-.k-vcls.side{opacity:.7}
+.k-vcls.side{background:transparent;border-style:dashed}
 .k-varrow{font-size:.75rem;color:var(--mute);text-align:center}
 .k-vtraits{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
 .k-vtraits .k-chip[aria-pressed=true]{background:var(--game);color:var(--panel);border-color:var(--game)}
@@ -875,7 +875,7 @@ body.in-room > .cursus-fab-popover{display:none!important}
 </style>
 </head>
 <body>
-<div class="k-wrap">
+<div class="k-wrap" role="main">
   <header class="k-top">
     <div class="k-top-grid">
       <div class="k-top-copy">
@@ -1352,7 +1352,7 @@ function saveLocal(){ try{ localStorage.setItem(KEY,JSON.stringify({s:state,e:es
 function setSave(m){ $("#save").textContent=m; if(typeof renderOffSwitch==="function"&&UI.offOpen) try{ renderOffSwitch(); }catch(e){} }
 function trimFor(json,limit){ while(json.length>limit&&state.hx.length>50){ state.hx.splice(0,Math.ceil(state.hx.length/5)); json=JSON.stringify(state); } return json; }
 function queueSave(which){
-  which=which||"s"; const now=Date.now(); if(which==="s") state.t=now; else est.t=now;
+  which=which||"s"; const now=Date.now(); const later=t=>Math.max(now,(+t||0)+1); if(which==="s") state.t=later(state.t); else est.t=later(est.t);   /* never earlier than the copy it changes */
   const okL=saveLocal(); SY.pending[which]=true; saveSync();
   clearTimeout(timers[which]);
   timers[which]=setTimeout(()=>{ if(which==="s"?dbmain:dbedits) pushNow(which); else setSave(OFFLINE_COPY||UI.off?syncLabel():okL?"Saved on this device":"Not saved: storage unavailable"); },700);
@@ -1760,7 +1760,7 @@ function renderQuantum(){
   const svg=$("#hsvg"); if(!svg) return;
   const n=QA.n, L=[1,2,3,4,5]; let g=`<line x1="40" y1="20" x2="340" y2="20" stroke="var(--line)" stroke-dasharray="4 3"/><text x="342" y="23" font-size="9" fill="var(--mute)" text-anchor="end" dy="-6">ionized (E = 0)</text>`;
   L.forEach(k=>{ const y=YN(k), act=k===n;
-    g+=`<g class="hlev" data-hn="${k}" tabindex="0" role="button" aria-label="Level n=${k}, ${EN(k).toFixed(2)} eV${act?", actual":", in potency"}">
+    g+=`<g class="hlev" data-hn="${k}" tabindex="0" role="button" aria-label="Level n=${k}, ${EN(k).toFixed(2)} eV${act?", in act":", in potency"}">
       <rect x="40" y="${y-6}" width="300" height="12" fill="transparent"/>
       <line x1="110" y1="${y}" x2="300" y2="${y}" stroke="${act?"var(--master)":"var(--shale)"}" stroke-width="${act?3:1.5}" ${act?"":'stroke-dasharray="5 4"'}/>
       <text x="104" y="${y+4}" font-size="11" text-anchor="end" fill="var(--ink)" font-weight="${act?600:400}">n=${k}</text>
@@ -2735,7 +2735,7 @@ renderOffSwitch(); setInterval(renderOffSwitch,30000);
   function mount(){
     if(document.getElementById("cursus-fab-dock")) return;
     var pop=document.createElement("div");
-    pop.className="cursus-fab-popover"; pop.id="cursus-fab-pop"; pop.setAttribute("role","menu"); pop.setAttribute("aria-label","Logica Tabs");
+    pop.className="cursus-fab-popover"; pop.id="cursus-fab-pop"; pop.setAttribute("role","group"); pop.setAttribute("aria-label","Logica Tabs");
     pop.innerHTML='<div class="cursus-fab-pop-head">✠ Logica Tabs</div><ul class="cursus-fab-pop-list" id="cursus-fab-list"></ul>';
     var dock=document.createElement("div");
     dock.className="cursus-fab-dock"; dock.id="cursus-fab-dock"; dock.setAttribute("aria-label","Quick navigation");
