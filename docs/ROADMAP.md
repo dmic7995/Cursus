@@ -148,14 +148,26 @@ Budgets every stage must keep, checked by the verifier where possible:
 - **At rest:** main thread 0% on every page.
 - **Not checked:** Safari and the iPad.
 
-### Stage 5: Limits and hardening
-- **Full checks:**
-  - `break-ui` on every data component;
-  - `axe-accessibility` on every page;
-  - `21st-ui-review` for a design QA pass;
-  - an iPad Safari checklist run on the real device.
-- **Continuous checks:** a CI job that runs `verify_cursus.py` and the budget script on every pull request.
-- **Recording decisions:** `learn-taste` writes this work's decisions into DESIGN.md.
+### Stage 5: Limits and hardening (built)
+Chain: `skill-router` → `break-ui` → `axe-accessibility` → `21st-ui-review` → `learn-taste`. Each fault below was found by a check that now stays in `tools/checks`.
+
+- **Data (`break-ui`, 15 cases on every page).**
+  - Edits could be lost without a word: if another device's clock ran ahead, a new save was stamped older than the copy it changed, and the older copy won the next merge. A save is now always stamped later than what it changes.
+  - Mensura forecast from impossible dates ("since 1 Jan 1970"). Dates before 2020 and in the future now count as unknown.
+  - A data file cut short left Folia and Repetitio loading for ever. It is asked for again once; after that the page says so and offers **Try again**.
+  - `sw.js` kept anything marked "200 OK" and passed server errors straight on. It now keeps only good answers and falls back to the kept copy.
+- **Reading (`axe-accessibility`, plus contrast from the pixels).**
+  - The glass had stopped blurring the paintings: a finished animation was still holding on to the page. It blurs again, and the Blur slider works.
+  - Every tab of the two trackers except Tracker had its text on the bare painting, in places near 1:1. It now sits on a reading sheet. Text on glass is stronger. All 12 paintings pass on the dashboard, and the 8 of each tracker, in both themes.
+  - axe: from 50 violations to 0, over 96 views.
+- **Keyboard.** The progress strips took 427 and 700 Tab presses to pass; now one. Folia's closed sheets were still in the Tab order. An open sheet takes the focus and gives it back.
+- **The Constellation button** lay under the painting's caption and could not be clicked while the paintings were on. It now sits above it.
+- **The slideshow** asked Wikimedia for a new painting every 1.5 s for ever when it was refused. It now waits, longer each time. The page behind is paper, not white, until a painting arrives.
+- **`21st-ui-review`** (`21st check`): 233 notes, no defect. 198 are fonts set through the site's own tokens, 34 are capitals in labels, and one is a link the tool misread.
+- **Safari's engine (WebKit 26.6)** is now tested as well: all 15 cases, axe, the keyboard, the offline copy, and tapping through every page as an iPad Pro 11, upright and on its side, and an iPhone 14.
+- **On every pull request:** `.github/workflows/checks.yml`.
+- **Recording decisions:** `learn-taste` only proposes; its rules go into DESIGN.md once Daniel approves them.
+- **Not checked:** speed and heat on the real iPad and Mac. `docs/IPAD-CHECK.md` is the list. Contrast was measured in Chrome's engine only.
 
 ## 6. Order and why
 

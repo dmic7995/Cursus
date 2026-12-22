@@ -564,6 +564,7 @@
       /* Fixed-Viewport Renaissance Art Cinematographic Stage (stays locked while scrolling!) */
       "#cx-art-stage{" +
         "position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:0;pointer-events:none;overflow:hidden;" +
+        "background:var(--bg,#f7f0de);" + /* paper, not white, while a painting loads or when it cannot */
         "opacity:1;transition:opacity 520ms ease;" +
       "}" +
       "#cx-art-stage[hidden]," +
@@ -720,7 +721,7 @@
         "font-family:var(--sans,\"IBM Plex Sans\",system-ui,sans-serif);font-size:12px;color:var(--ink,#22190f);" +
         "transition:opacity 240ms ease,transform 240ms ease;" +
       "}" +
-      "#cx-art-pill[hidden]," +
+      "#cx-art-pill[hidden],#cx-art-pill:has(.cx-art-t:empty)," +
       ":root[data-art=\"off\"] #cx-art-pill," +
       ":root[data-glass=\"off\"] #cx-art-pill{display:none!important}" +
       "#cx-art-pill .cx-art-meta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}" +
@@ -843,6 +844,7 @@
 
       /* Mobile / iOS Safari GPU & memory guard: prevent WebKit tab-crash loops under glass/art */
       "@media (pointer:coarse){" +
+        "#v-track>.k-legend,#v-track>:is(.k-note,.note){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}" +
         ":root:not([data-glass=\"off\"]) .vol:not(.planned)," +
         ":root:not([data-glass=\"off\"]) .rf-card," +
         ":root:not([data-glass=\"off\"]) .cx-unit," +
@@ -1110,6 +1112,7 @@
       return true;
     }
 
+    var misses = 0;
     function scheduleNext() {
       stopTimer();
       var aMode = document.documentElement.getAttribute("data-art");
@@ -1138,6 +1141,7 @@
       if (!inImg || !outImg) return;
 
       var commitLayer = function () {
+        misses = 0;
         inImg.style.objectPosition = plate.pos || "50% 42%";
         if (activeAnim) {
           /* keep the outgoing painting where the drift had taken it, or it would jump as it fades */
@@ -1176,7 +1180,11 @@
       inImg.onerror = function () {
         inImg.onerror = null;
         if (!manual && deck.length > 1) {
-          timer = setTimeout(function () { showPlate((idx + 1) % deck.length, false); }, 1500);
+          /* After three in a row the host is refusing or out of reach: asking every 1.5 s for ever only makes
+             that last longer, so wait 30 s, then twice as long each time, up to 15 minutes. */
+          misses++;
+          stopTimer();
+          timer = setTimeout(function () { showPlate((idx + 1) % deck.length, false); }, misses < 3 ? 1500 : Math.min(900000, 30000 * Math.pow(2, misses - 3)));
         }
       };
       inImg.src = plate.url;

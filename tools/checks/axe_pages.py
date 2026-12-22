@@ -14,7 +14,6 @@ that where the same thing can be reached another way on the page, and every entr
 and the section tiles. By keyboard the strip is one stop (assets/cursus-system.js, 8)."""
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -56,7 +55,7 @@ def main():
     pages = [("" if p == "dashboard" else p) for p in a.only.split(",")] if a.only else B.PAGES
     url, bad = B.serve(), 0
     with sync_playwright() as p:
-        browser = p.chromium.launch(**({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}), args=["--no-sandbox"])
+        browser = B.launch(p)
         for pid in pages:
             for theme in ("light", "dark"):
                 for w, h in ((1280, 860), (390, 844)):

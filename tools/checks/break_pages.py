@@ -3,7 +3,7 @@
 
   python3 tools/checks/break_pages.py [--only page,page] [--case case,case] [--shots DIR]
 
-Needs Playwright with Chromium (or CHROME=/path/to/chrome). Serves the repo itself. Exit 1 on any fault.
+Needs Playwright with Chromium (or CHROME=/path/to/chrome; ENGINE=webkit runs it in Safari's engine). Serves the repo itself. Exit 1 on any fault.
 Nothing here ships with the site. The bad data goes in where real data does: saved records, data files,
 the browser's storage. A fault is: an uncaught error, a blank page, "NaN", "undefined" and the like on
 screen, a page wider than the window, or a note's HTML being run instead of shown."""
@@ -28,6 +28,13 @@ WORDS = re.compile(r"\bNaN\b|\bundefined\b|\[object |Invalid Date|\bInfinity\b")
 STUCK = re.compile(r"(Loading|Opening)[^\n…]{0,40}…")
 HTML = '<img src=x onerror="window.top.__ran=1;window.__ran=1"><b>bold</b> & "quoted" ]]> </script>'
 LONG = "Donaudampfschifffahrtsgesellschaftskapitän https://archive.org/details/cursusphilosophiaethomisticae/page/" + "n123-456-" * 24
+
+
+def launch(p):
+    """Chromium, or Safari's engine with ENGINE=webkit. CHROME=/path uses an installed Chrome."""
+    if os.environ.get("ENGINE") == "webkit":
+        return p.webkit.launch()
+    return p.chromium.launch(**({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}), args=["--no-sandbox"])
 
 
 def load(name):
@@ -194,7 +201,7 @@ def main():
         os.makedirs(a.shots, exist_ok=True)
     url, bad = serve(), 0
     with sync_playwright() as p:
-        browser = p.chromium.launch(**({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}), args=["--no-sandbox"])
+        browser = launch(p)
         for case, store in todo.items():
             row = []
             for pid in pages:

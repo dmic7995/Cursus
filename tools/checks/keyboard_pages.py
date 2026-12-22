@@ -6,7 +6,6 @@
 A fault is: a stop with no visible sign of focus, a stop with no name, focus on something off the screen or
 hidden, focus that stops moving, or the progress strip taking more than one stop. Exit 1 on a fault."""
 import argparse
-import os
 import sys
 
 from playwright.sync_api import sync_playwright
@@ -33,7 +32,7 @@ def main():
     pages = [("" if p == "dashboard" else p) for p in a.only.split(",")] if a.only else B.PAGES
     url, bad = B.serve(), 0
     with sync_playwright() as p:
-        browser = p.chromium.launch(**({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}), args=["--no-sandbox"])
+        browser = B.launch(p)
         for pid in pages:
             ctx = browser.new_context(viewport={"width": 1280, "height": 860}, service_workers="block", reduced_motion="reduce")
             page = ctx.new_page()

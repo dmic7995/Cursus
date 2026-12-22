@@ -27,7 +27,10 @@ class Server(http.server.SimpleHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        if STATE["mode"] in BAD and re.search(r"/data/logica/|/assets/(manifest\.json|fab-nav\.js|cursus-system\.js)", self.path):
+        if STATE["mode"] == "no network":           # hang up without a word, on every request
+            self.close_connection = True
+            self.connection.close()
+        elif STATE["mode"] in BAD and re.search(r"/data/logica/|/assets/(manifest\.json|fab-nav\.js|cursus-system\.js)", self.path):
             code, kind, body = BAD[STATE["mode"]]
             STATE["sent"] += 1
             self.send_response(code)
@@ -55,7 +58,7 @@ def main():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     url, bad = "http://localhost:%d/index.html#logic" % srv.server_port, 0
     with sync_playwright() as p:
-        browser = p.chromium.launch(**({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}), args=["--no-sandbox"])
+        browser = B.launch(p)
         for name in ("no network", "error", "page"):
             STATE.update(mode="good", sent=0)
             ctx = browser.new_context(viewport={"width": 1200, "height": 800})
@@ -66,7 +69,8 @@ def main():
             page.wait_for_timeout(4000)
             full = entries(page)
             STATE["mode"] = name
-            ctx.set_offline(name == "no network")
+            if name == "no network" and os.environ.get("ENGINE") != "webkit":      # WebKit's own switch cannot open a page from a worker
+                ctx.set_offline(True)
             page.goto("about:blank")
             page.goto(url)
             page.wait_for_timeout(6500)

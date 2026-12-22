@@ -46,12 +46,16 @@ Canonical visual, interaction, accessibility, and technical-illustration specifi
 
 Implemented globally via **`assets/cursus-appearance.js`** (`data-glass="on" | "subtle" | "off"`) and mirrored in standalone Anatomy plates (`assets/anatomy/thomist-orrery-plate.html`), augmenting existing boxes and modules **without altering their markup, liturgical double-ruled insets, or status left-borders**:
 
-* **Optical Composition:** Layers a palette-adaptive translucent ground (`color-mix(in srgb, var(--panel) 84–93%, ...)`), a crisp top-edge specular bevel (`inset 0 1px 0 var(--lg-rim-top)`), an inner hairline refractive gasket (`--lg-rim-inner`), and a subtle `rAF`-throttled pointer-reactive illumination spotlight (`--lg-x`, `--lg-y`) on fine pointers.
+* **Optical Composition:** Layers a palette-adaptive translucent ground (`--lg-surface`, `--lg-surface-float`: 68–70% of `--panel` in the light theme, 72–74% in the dark; on touch screens the cards are 86% and only the sticky header, the menus and the caption blur), a crisp top-edge specular bevel (`inset 0 1px 0 var(--lg-rim-top)`), an inner hairline refractive gasket (`--lg-rim-inner`), and a subtle `rAF`-throttled pointer-reactive illumination spotlight (`--lg-x`, `--lg-y`) on fine pointers.
 * **Surface-Mode Discipline:**
   * **Floating Functional Layer** (`.cursus-fab-popover`, `.cursus-fab-menu`, `.cursus-fab-sec`, `.k-sticky`, `.sticky`): `16px` Liquid Glass blur + specular rim.
   * **Operate Cards** (`.vol`, `.rf-card`, `.cx-unit`, `.k-unit`): `12–14px` translucent housing preserving double-ruled borders.
   * **Read Entries** (`.entry`, `.k-entry`): `>= 92%` high-opacity vellum tint with subtle top-edge sheen so WCAG AA text contrast never degrades.
   * **WebGL / 3D Panels** (`.cx-liturgical-panel`, `.card`, `.ship-card`, `.workbench-dialog`): Specular rim and pointer illumination **only** (`backdrop-filter: none` enforced by `perf-3d.js` to avoid WebKit/Metal compositing lag).
+* **Text over the paintings:** measured from the pixels by `tools/checks/contrast_pages.py`, over every painting in the slideshow; at least 4.5:1, or 3:1 for large text.
+  * Inside glass, `--mute` becomes `--glass-mute` (three quarters ink) and, in the dark theme, `--rubric` becomes a lighter `--glass-red`. The text gives way, so the painting can stay visible.
+  * No text sits on the bare painting. The legend and the hint line of the trackers are glass; every tab except Tracker is one sheet at 93% of `--bg`, without blur.
+  * A finished animation must not keep hold of an ancestor of glass: use `animation-fill-mode: backwards`. With `both`, `backdrop-filter` stops seeing the painting, which is why the glass did not blur before 22 December 2026.
 * **Accessibility Fallbacks:** Automatically collapses to solid `var(--panel)` with zero blur under `@media (prefers-reduced-transparency: reduce)`, and locks illumination cleanly at top-center (`50% 0%`) under `prefers-reduced-motion: reduce` or `data-motion="reduced"`.
 
 ---
@@ -80,7 +84,7 @@ Implemented globally via **`assets/cursus-appearance.js`** (`data-glass="on" | "
 
 ## 6. Shared Refinement Layer (`assets/cursus-system.js`)
 
-A presentation-only layer injected by the loader into every page after the page and module styles. It never changes markup, ids, data attributes, storage keys or behaviour, so the art, Liquid Glass housing, motion and modular sections are untouched. Its rules:
+A layer injected by the loader into every page after the page and module styles. Apart from the strip's keyboard (8), it changes presentation only, never markup, ids, data attributes or storage keys, so the art, Liquid Glass housing, motion and modular sections are untouched. Its rules:
 
 1. **Latin glyphs:** `[lang="la"]` text switches off EB Garamond's Latin `locl` substitutions (which set *u* as *v*, e.g. "Vocabvli fortvna").
 2. **Open reading stage:** the entry uses the full stage width as two balanced facing columns (Hugon | analogy), each block capped near 70ch. The earlier 66ch cap applied to both columns together and left half the stage empty.
@@ -88,6 +92,8 @@ A presentation-only layer injected by the loader into every page after the page 
 4. **Labels:** section labels inside open entries are serif small caps in sentence case (no tracked uppercase); each label keeps its own colour.
 5. **Rail arrows** sit in their own gutter on wide fine-pointer screens instead of covering tiles.
 6. **Section header:** the progress fraction stays on the title row; on phones an open entry's status controls sit under its title.
-7. **Figure–ground:** while a module is open, the other tiles in its section step back to 62% opacity (full on hover or focus; no transition under reduced motion).
+7. **Figure–ground:** while a module is open, the other tiles in its section and every other section step back by losing their white ground and their red, not by fading: at 62% opacity their small text measured 2.8:1. Hover brings a tile back.
+8. **Progress strip:** one Tab stop, not one per entry. Left and right move by entry, up and down by row, Home and End to the ends; the line below the strip names the entry.
+9. **Smallest labels:** the 10.5px kind label on a tile uses 30% ink in its grey.
 
 The shared `spring()` in `cursus-motion-fx.js` integrates in fixed 1/120 s steps (identical on 60 Hz and 120 Hz displays) and defaults to critical damping, `d = 2·√k`; callers that pass their own damping keep it.

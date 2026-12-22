@@ -11,7 +11,6 @@ behind it gives less than 4.5:1 (3:1 for large text). Exit 1 on any failure. The
 --paintings steps through every painting of the slideshow, first screen only (they come from Wikimedia, so it needs the internet)."""
 import argparse
 import io
-import os
 import sys
 from pathlib import Path
 
@@ -33,6 +32,7 @@ FIND = r"""()=>{
   for(const q of r.getClientRects()){ if(q.width<6||q.height<6||q.top<0||q.left<0||q.bottom>innerHeight||q.right>innerWidth) continue;
    const sees=(x,y)=>{const h=document.elementFromPoint(x,y); return h&&(h===e||e.contains(h)||h.contains(e))&&!inTop(q,x,y)};
    if(![[.5,.5],[.04,.5],[.96,.5],[.5,.1],[.5,.9]].every(([a,b])=>sees(q.left+q.width*a,q.top+q.height*b))) continue;
+   let cut=false; for(let p=e;p&&p!==document.body&&!cut;p=p.parentElement){const o=getComputedStyle(p); if(o.overflowX!=='visible'||o.overflowY!=='visible'){const b=p.getBoundingClientRect(); cut=q.left<b.left-1||q.right>b.right+1||q.top<b.top-1||q.bottom>b.bottom+1}} if(cut) continue;   /* scrolled out of its own box */
    const rail=e.closest('.cx-rail-wrap'), W=rail&&rail.getBoundingClientRect(); if(W&&(q.left<W.left+16||q.right>W.right-16)) continue;   /* the rail fades its own ends */
    const px=parseFloat(c.fontSize); out.push({s:s.slice(0,60),x:q.left,y:q.top,w:q.width,h:q.height,c:col.slice(0,3),a:col[3]*o,big:px>=24||(px>=18.66&&+c.fontWeight>=700),px:px,k:(e.className&&e.className.baseVal===undefined?String(e.className):e.tagName).slice(0,40)}); break; } }
  return out}"""
@@ -54,7 +54,7 @@ def main():
     pages = [("" if p == "dashboard" else p) for p in a.only.split(",")] if a.only else B.PAGES
     url, bad = B.serve(), 0
     with sync_playwright() as p:
-        browser = p.chromium.launch(**({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}), args=["--no-sandbox"])
+        browser = B.launch(p)
         for pid in pages:
             for theme in ("light", "dark"):
                 for w, h, touch in ((1280, 860, False), (390, 844, True), (1024, 1366, True))[:2 if a.inside or a.paintings else 3]:

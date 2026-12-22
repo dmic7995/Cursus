@@ -366,6 +366,9 @@
       "#" + CON_BTN_ID + ":hover{border-color:var(--rubric,#a11a1e);color:var(--rubric,#a11a1e);transform:translateY(-1px)}" +
       "#" + CON_BTN_ID + ":active{transform:scale(.96)}" +
       "@media (pointer:coarse){#" + CON_BTN_ID + "{min-height:44px;padding:8px 15px;font-size:13px;bottom:calc(62px + env(safe-area-inset-bottom,0px))}}" +
+      /* above the painting's caption, which had been lying exactly on top of it */
+      ":root:not([data-art=\"off\"]):not([data-glass=\"off\"]):has(#cx-art-pill .cx-art-t:not(:empty)) #" + CON_BTN_ID + "{bottom:calc(101px + env(safe-area-inset-bottom,0px))}" +
+      "@media (pointer:coarse){:root:not([data-art=\"off\"]):not([data-glass=\"off\"]):has(#cx-art-pill .cx-art-t:not(:empty)) #" + CON_BTN_ID + "{bottom:calc(110px + env(safe-area-inset-bottom,0px))}}" +
 
       /* Accessibility */
       "@media (prefers-reduced-motion:reduce){" +
