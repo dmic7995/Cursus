@@ -336,8 +336,8 @@
         ".cx-nat-sec,.cx-rail-nav,.cx-stage-step,.cx-stage-close{background-color:var(--panel)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}" +
       "}" +
       "@media (prefers-reduced-motion:reduce){" +
-        ".cx-ubar span,.cx-tile,.cx-tile-chev,.cx-rail-nav,.cx-nat-sec,.cx-rail-thumb,.cx-stage-step,.cx-stage-close{transition:none!important}" +
-        ".cx-jump-pulse{animation:none!important}" +
+        ":root:not([data-motion=\"full\"]) :is(.cx-ubar span,.cx-tile,.cx-tile-chev,.cx-rail-nav,.cx-nat-sec,.cx-rail-thumb,.cx-stage-step,.cx-stage-close){transition:none!important}" +
+        ":root:not([data-motion=\"full\"]) .cx-jump-pulse{animation:none!important}" +
       "}";
     (document.head||document.documentElement).appendChild(s);
   }
@@ -421,21 +421,28 @@
 
     el.addEventListener("touchcancel", function(){ el.classList.remove("cx-pressed"); }, { passive: true });
 
+    /* The press is painted first, then the work runs: opening redraws the whole list, which would
+       otherwise hold back the press itself. There is no fixed wait. */
+    el.__cxTap=handler;
+    function run(ev){
+      requestAnimationFrame(function(){ setTimeout(function(){
+        /* A tap made while the list was being redrawn belongs to the tile that replaced this one. */
+        var eid=el.getAttribute("data-eid"), t=el;
+        if(!t.isConnected && eid) t=document.querySelector('.cx-tile[data-eid="' + CSS.escape(eid) + '"]');
+        try{ if(t && t.isConnected && t.__cxTap) t.__cxTap(ev); } finally { el.classList.remove("cx-pressed"); }
+      }, 0); });
+    }
     el.addEventListener("touchend", function(ev){
       if(moved) return;
       touchHandledAt=Date.now();
       if(ev.cancelable) ev.preventDefault();
-      setTimeout(function(){
-        try{ if(el.isConnected) handler(ev); } finally { el.classList.remove("cx-pressed"); }
-      }, TAP_BEAT_MS);
+      run(ev);
     }, { passive: false });
 
     el.addEventListener("click", function(ev){
       if(Date.now() - touchHandledAt < 450) return;
       el.classList.add("cx-pressed");
-      setTimeout(function(){
-        try{ if(el.isConnected) handler(ev); } finally { el.classList.remove("cx-pressed"); }
-      }, TAP_BEAT_MS);
+      run(ev);
     });
   }
 
@@ -669,24 +676,32 @@
     return "var(--rubric)";
   }
 
-  /* Smooth, calm downward stage expansion using gentle cubic-bezier(.22,1,.36,1) */
-  /* Stage motion. Desktop folds the stage open and shut by height. Touch
-     devices fade and slide it instead (transform and opacity only), since
-     animating height there re-lays-out the whole tall tracker each frame.
-     Reduced motion gets a short crossfade, not a cut. A close that is
-     already running ignores further taps, so it can't toggle twice; a
-     close started mid-open begins from the height on screen. */
-  /* Gentle curves: the open eases in softly and settles slowly; the close
-     starts unhurried and lands softly. (The earlier expo-out curve began at
-     full speed, which read as sharp.) Tunable in one place: */
-  var STAGE_EASE_OPEN="cubic-bezier(0.33, 0.06, 0.18, 1)";
-  var STAGE_EASE_CLOSE="cubic-bezier(0.45, 0.05, 0.25, 1)";
-  var STAGE_TIME={ fold:[620, 820], foldClose:520, slide:580, slideClose:440, fade:320, fadeClose:260 };
-  /* A short, deliberate beat between the press and the motion. */
-  var TAP_BEAT_MS=140;
-  function stageMode(){
-    if(isReducedMotion()) return "fade";
-    return isCoarsePointer() ? "slide" : "fold";
+  /* Stage motion (.agents/ui-motion.yml: Preset A, gentle). One movement: the module fades in while
+     it settles down 10px, and leaves the same way, a little quicker. Only opacity and transform move,
+     so the tall tracker is never laid out again during it. Reduced motion gets the fade alone.
+     Interrupting: every movement starts from what is on screen (see stageNow), so a tap halfway
+     turns it round without a jump. Tunable in one place: */
+  var STAGE_EASE_OPEN="cubic-bezier(0.25, 0.6, 0.2, 1)";
+  var STAGE_EASE_CLOSE="cubic-bezier(0.4, 0.1, 0.3, 1)";
+  var STAGE_TIME={ open:380, close:240, fade:200, fadeClose:140 };
+  var STAGE_SHIFT=10;
+  var movingStage=null;   /* the stage whose movement has not finished */
+
+  function stageNow(stageEl){
+    var cs=getComputedStyle(stageEl), y=0;
+    try{ if(cs.transform && cs.transform!=="none") y=new DOMMatrixReadOnly(cs.transform).m42; }catch(e){}
+    var o=parseFloat(cs.opacity);
+    return { o:isNaN(o) ? 1 : o, y:y };
+  }
+  function stageFrame(o, y){ return isReducedMotion() ? { opacity:o } : { opacity:o, transform:"translate3d(0," + y.toFixed(2) + "px,0)" }; }
+  /* A movement that starts partway takes the matching share of its time, never less than 90 ms. */
+  function stageDur(full, share){ return Math.round(Math.max(90, full * Math.max(0, Math.min(1, share)))); }
+  function stageClosing(stageEl){ var a=activeStageAnims.get(stageEl); return !!(a && a.__cxDir==="up"); }
+  /* Drop a close that has not finished: its entry is about to be handled by something else, and its
+     late "finished" would otherwise toggle that entry a second time. */
+  function dropStageClose(){
+    if(movingStage && stageClosing(movingStage)){ var a=activeStageAnims.get(movingStage); try{ a.cancel(); }catch(e){} }
+    movingStage=null;
   }
 
   function animateStageDown(stageEl, originX, onAfter){
@@ -694,46 +709,18 @@
       if(onAfter) onAfter();
       return;
     }
-    var prev=activeStageAnims.get(stageEl);
+    var prev=activeStageAnims.get(stageEl), from=prev ? stageNow(stageEl) : { o:0, y:-STAGE_SHIFT };
     if(prev){ try{ prev.cancel(); }catch(e){} }
-    var mode=stageMode();
-    var fullH=stageEl.scrollHeight;
-    if(fullH<=0){
-      if(onAfter) onAfter();
-      return;
-    }
-    var prevOv=stageEl.style.overflow;
-    var ox=(typeof originX==="number" && !isNaN(originX)) ? Math.round(originX) + "px" : "50%";
-    stageEl.style.transformOrigin=ox + " top";
-    var frames, dur;
-    if(mode==="fade"){
-      frames=[{ opacity: 0 }, { opacity: 1 }];
-      dur=STAGE_TIME.fade;
-    } else if(mode==="slide"){
-      frames=[
-        { opacity: 0, transform: "scale(0.985) translate3d(0,-10px,0)" },
-        { opacity: 1, transform: "scale(1) translate3d(0,0,0)" }
-      ];
-      dur=STAGE_TIME.slide;
-    } else {
-      stageEl.style.overflow="hidden";
-      frames=[
-        { height: "0px", opacity: 0, transform: "scale(0.985, 0.96) translate3d(0,-6px,0)" },
-        { height: fullH + "px", opacity: 1, transform: "scale(1, 1) translate3d(0,0,0)" }
-      ];
-      dur=Math.max(STAGE_TIME.fold[0], Math.min(STAGE_TIME.fold[1], Math.round(560 + fullH * 0.12)));
-    }
-    var anim=stageEl.animate(frames, { duration: dur, easing: STAGE_EASE_OPEN });
+    var anim=stageEl.animate([stageFrame(from.o, from.y), stageFrame(1, 0)],
+      { duration:stageDur(isReducedMotion() ? STAGE_TIME.fade : STAGE_TIME.open, 1 - from.o * 0.6), easing:STAGE_EASE_OPEN });
     anim.__cxDir="down";
     activeStageAnims.set(stageEl, anim);
+    movingStage=stageEl;
     var done=function(){
-      stageEl.style.overflow=prevOv;
-      stageEl.style.transformOrigin="";
       if(activeStageAnims.get(stageEl)===anim) activeStageAnims.delete(stageEl);
-      if(mode==="fold"){ try{ window.dispatchEvent(new Event("resize")); }catch(e){} }
-      if(onAfter) onAfter();
+      if(movingStage===stageEl && !activeStageAnims.get(stageEl)) movingStage=null;
     };
-    anim.onfinish=done;
+    anim.onfinish=function(){ done(); if(onAfter) onAfter(); };
     anim.oncancel=done;
   }
 
@@ -744,49 +731,26 @@
     }
     var prev=activeStageAnims.get(stageEl);
     if(prev && prev.__cxDir==="up") return;
-    var mode=stageMode();
-    /* Read the live height before cancelling an opening fold. */
-    var h=stageEl.offsetHeight;
+    if(stageEl.offsetHeight<=0){ onDone(); return; }
+    var from=prev ? stageNow(stageEl) : { o:1, y:0 };
     if(prev){ try{ prev.cancel(); }catch(e){} }
-    if(h<=0){ onDone(); return; }
-    var ox=(typeof originX==="number" && !isNaN(originX)) ? Math.round(originX) + "px" : "50%";
-    stageEl.style.transformOrigin=ox + " top";
-    var frames, dur;
-    if(mode==="fade"){
-      frames=[{ opacity: 1 }, { opacity: 0 }];
-      dur=STAGE_TIME.fadeClose;
-    } else if(mode==="slide"){
-      frames=[
-        { opacity: 1, transform: "scale(1) translate3d(0,0,0)" },
-        { opacity: 0, transform: "scale(0.985) translate3d(0,-8px,0)" }
-      ];
-      dur=STAGE_TIME.slideClose;
-    } else {
-      stageEl.style.overflow="hidden";
-      frames=[
-        { height: h + "px", opacity: 1, transform: "scale(1, 1) translate3d(0,0,0)" },
-        { height: "0px", opacity: 0, transform: "scale(0.985, 0.96) translate3d(0,-5px,0)" }
-      ];
-      dur=STAGE_TIME.foldClose;
-    }
     var finished=false;
-    var anim=stageEl.animate(frames, { duration: dur, easing: STAGE_EASE_CLOSE, fill: "forwards" });
+    var anim=stageEl.animate([stageFrame(from.o, from.y), stageFrame(0, -STAGE_SHIFT * 0.8)],
+      { duration:stageDur(isReducedMotion() ? STAGE_TIME.fadeClose : STAGE_TIME.close, from.o), easing:STAGE_EASE_CLOSE, fill:"forwards" });
     anim.__cxDir="up";
     activeStageAnims.set(stageEl, anim);
+    movingStage=stageEl;
     anim.onfinish=function(){
       if(finished) return;
       finished=true;
       if(activeStageAnims.get(stageEl)===anim) activeStageAnims.delete(stageEl);
-      stageEl.style.overflow="";
-      stageEl.style.transformOrigin="";
+      if(movingStage===stageEl) movingStage=null;
       onDone();
     };
     /* A cancelled close does nothing: the module stays open. */
     anim.oncancel=function(){
       finished=true;
       if(activeStageAnims.get(stageEl)===anim) activeStageAnims.delete(stageEl);
-      stageEl.style.overflow="";
-      stageEl.style.transformOrigin="";
     };
   }
 
@@ -825,6 +789,7 @@
 
   function atomicNativeToggle(ids, artMap){
     if(!ids || !ids.length) return;
+    dropStageClose();
     busy=true;
     try{
       for(var i=0;i<ids.length;i++){
@@ -838,6 +803,7 @@
   }
 
   function clickLogicaUnitAndSync(secId, toggleBtn){
+    dropStageClose();
     var uid=(secId || "").replace(/^u-/, "");
     var realBtn=(toggleBtn && toggleBtn.isConnected)
       ? toggleBtn
@@ -1427,6 +1393,7 @@
             var tr=tile.getBoundingClientRect(), br=body.getBoundingClientRect();
             var ox=(tr.left - br.left) + tr.width/2;
 
+            if(isOpen && stageClosing(stage)){ animateStageDown(stage, ox); return; }
             if(isOpen){
               animateStageUp(stage, ox, function(){
                 pendingOpenEntry=null;

@@ -14,6 +14,7 @@
   <script>"@@CURSUS:raw:assets/fleet/stations.js@@"</script>
   <script>"@@CURSUS:raw:assets/fleet/satellites.js@@"</script>
   <script>"@@CURSUS:raw:assets/fleet/index.js@@"</script>
+  <script>"@@CURSUS:raw:assets/fleet/lod.js@@"</script>
   <style>
     :root {
       --bg: #070a10;
@@ -265,7 +266,7 @@
       font-size: 11.2px;
       font-weight: 500;
       cursor: pointer;
-      transition: all 0.16s ease;
+      transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
       text-align: center;
     }
     .tab-btn:hover { color: var(--text); }
@@ -298,7 +299,7 @@
       border-radius: 999px;
       padding: 4px 11px;
       font: 600 11px var(--sans);
-      transition: all 0.18s ease;
+      transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
     }
     .exam-pill:hover { background: rgba(245, 185, 66, 0.22); }
     .exam-pill.is-active {
@@ -360,7 +361,7 @@
       padding: 6px 9px;
       font-size: 11.2px;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
       text-align: center;
       font-family: var(--sans);
     }
@@ -595,7 +596,7 @@
       padding: 4px 9px;
       font-size: 10.5px;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
     }
     .filter-pill:hover { color: var(--text); border-color: var(--brass); }
     .filter-pill.is-active {
@@ -835,6 +836,21 @@ html{scroll-behavior:smooth}
 :root[data-theme="light"] #top-bar,:root[data-theme="light"] .panel,:root[data-theme="light"] #inspector,:root[data-theme="light"] #bottom-dock,:root[data-theme="light"] #legend-bar,:root[data-theme="light"] .card,:root[data-theme="light"] .drawer,:root[data-theme="light"] header{background:rgba(251, 247, 237, 0.94)!important;color:#22190f!important;border-color:rgba(161, 26, 30, 0.35)!important}
 :root[data-theme="light"] button,:root[data-theme="light"] select,:root[data-theme="light"] input{color:#22190f}
 :root[data-theme="light"] .title,:root[data-theme="light"] h1,:root[data-theme="light"] h2{color:#22190f}
+/* Light theme: many text colours in this page were picked for dark panels and all but vanished on paper.
+   Ink for what is read, the muted ink for secondary lines, and paper under the bars that had stayed dark. */
+:root[data-theme="light"] :is(.brand-title,.insp-title,.schema-title,.guide-q,.branch-latin,.schema-latin,.schema-detail-latin,.schema-detail-text,.schema-match-line,.insp-desc,.verbatim-body,.verbatim-body strong,.guide-a,.proc-step-text,.astro-grid span strong,.insp-metrics span){color:var(--ink,#22190f)!important}
+:root[data-theme="light"] :is(.insp-latin,.astro-head){color:var(--water,#1e5c6b)!important}
+:root[data-theme="light"] .insp-latin{border-left-color:var(--water,#1e5c6b)}
+:root[data-theme="light"] .astro-grid{color:var(--mute,#6b5d4e)}
+:root[data-theme="light"] :is(.astro-telemetry,.sens-ctl,.zoom-hint){background:var(--card,#fbf7ed)}
+:root[data-theme="light"] .astro-telemetry{border-color:var(--line,#d9cbae)}
+:root[data-theme="light"] .stage-footer{background:var(--card,#fbf7ed)}
+:root[data-theme="light"] :is(.schema-branch-head,.schema-item){background:var(--panel-alt)}
+:root[data-theme="light"] .schema-item:hover{background:var(--panel-hover)}
+:root[data-theme="light"] .schema-header-card{background:var(--panel-alt)}
+:root[data-theme="light"] :is(.badge,.match-chip,.guide-tag,.astro-badge,.exam-pill:not(.is-active)){color:var(--ink,#22190f)}
+/* the gradient cards end in a dark tone; in the dark theme keep it dark from the start */
+:root[data-theme="dark"] .schema-header-card{background:var(--panel-alt)}
 </style>
 </head>
 <body>
@@ -1052,9 +1068,9 @@ html{scroll-behavior:smooth}
               <div class="section-label">Render Resolution (Supersampling)</div>
               <div class="control-group">
                 <div class="btn-grid" id="res-presets">
-                  <button type="button" class="btn" data-res="native">Native HD</button>
+                  <button type="button" class="btn is-active" data-res="native">Native HD</button>
                   <button type="button" class="btn" data-res="4k">4K UHD</button>
-                  <button type="button" class="btn is-active" data-res="8k">8K Ultra</button>
+                  <button type="button" class="btn" data-res="8k">8K Ultra</button>
                   <button type="button" class="btn" data-res="16k">16K Master</button>
                 </div>
                 <div id="res-readout" style="font-family:var(--mono);font-size:10px;color:var(--muted);text-align:center;">
@@ -1132,20 +1148,34 @@ html{scroll-behavior:smooth}
       logarithmicDepthBuffer: !IS_IOS,
       powerPreference: IS_IOS ? 'default' : 'high-performance'
     });
-    if (!IS_IOS) {
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    }
+    /* No shadow passes: with a point light they draw the whole scene seven more times for a slightly darker
+       crown on the lower bodies. (assets/perf-3d.js meant to switch them off, but could not; see there.) */
+    renderer.shadowMap.enabled = false;
     const GL = renderer.getContext();
     const MAX_TEX = IS_IOS ? 1024 : Math.min(2048, renderer.capabilities.maxTextureSize || 2048);
     const MAX_RB = IS_IOS ? 4096 : Math.min(8192, GL ? GL.getParameter(GL.MAX_RENDERBUFFER_SIZE) : 4096);
     const MAX_ANISO = IS_IOS ? 4 : Math.min(16, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 8);
-    let renderQuality = IS_IOS ? 'native' : '4k'; // 'native' | '4k' | '8k' | '16k'
+    /* 'native' draws one pixel for each screen pixel (at most 2 per CSS pixel). The larger sizes draw more
+       than the screen can show and scale down; on integrated graphics 4K took 3 times as long a frame. */
+    let renderQuality = 'native'; // 'native' | '4k' | '8k' | '16k'
+
+    /* If frames stay slow while the scene is being moved, Native HD steps down once or twice (2, 1.5, 1.25
+       pixels per CSS pixel) and stays there, so the picture never flickers between sizes. */
+    let nativeCap = 2;
+    const pace = { last: 0, n: 0, slow: 0, touched: 0 };
+    function keepPace(now) {
+      const d = now - pace.last; pace.last = now;
+      if (renderQuality !== 'native' || nativeCap <= 1.25 || !fleetLod.ready || now - pace.touched > 700 || d > 250) return;
+      pace.n++; if (d > 21) pace.slow++;
+      if (pace.n < 50) return;
+      if (pace.slow > 30) { nativeCap = nativeCap > 1.5 ? 1.5 : 1.25; resizeRenderer(); }
+      pace.n = pace.slow = 0;
+    }
 
     function applyRenderResolution() {
       const w = Math.max(1, host.clientWidth);
       const h = Math.max(1, host.clientHeight);
-      const baseDpr = window.devicePixelRatio || 1;
+      const baseDpr = IS_IOS ? (window.devicePixelRatio || 1) : Math.min(nativeCap, window.__perf3dScreenDPR || window.devicePixelRatio || 1);
       let targetDpr = baseDpr;
       if (!IS_IOS) {
         if (renderQuality === '4k') targetDpr = Math.max(baseDpr, 3840 / Math.max(w, h));
@@ -1335,7 +1365,7 @@ html{scroll-behavior:smooth}
         }
         // Ultra-calm continuous auto-orbit: keeps flowing during clicks, hovers, zooms & UI work; yields only while actively dragging
         if (this.autoRotate && this.pointers.size === 0) {
-          const tDrift = performance.now() * 0.001;
+          const tDrift = skyNow() * 0.001;
           this.spherical.theta -= 0.014 * this.autoRotateSpeed * clampedDt * 4.0;
           this.spherical.phi += Math.sin(tDrift * 0.11) * 0.0016 * clampedDt;
         }
@@ -1371,12 +1401,16 @@ html{scroll-behavior:smooth}
     const controls = new SimpleOrbitControls(camera, renderer.domElement);
     /* assets/perf-3d.js may slow the idle frame rate while Auto-Orbit is off (see there) */
     window.__perf3dIdleOK = () => !controls.autoRotate;
+    /* after 30 s untouched the scene rests, unless something was started that has to go on */
+    window.__perf3dRestOK = () => fleetLod.ready && !controls.autoRotate && !isPlaying && !realign.active && !ambientAudio.on;
+    /* the sky's own clock: it stops while the scene rests, so nothing jumps on waking */
+    const skyNow = () => performance.now() - (window.__perf3dRested || 0);
     let highlightedAnchor = null;
 
     scene.add(new THREE.HemisphereLight(0x8aa8e8, 0x05070e, 0.17));
     const ensLight = new THREE.PointLight(0xdcefff, 2.3, 48, 1.15);
     ensLight.position.set(0, 7.6, 0);
-    ensLight.castShadow = !IS_IOS;
+    ensLight.castShadow = false;
     ensLight.shadow.mapSize.set(1024, 1024);
     ensLight.shadow.bias = -0.0005;
     ensLight.shadow.camera.near = 0.5;
@@ -1385,7 +1419,7 @@ html{scroll-behavior:smooth}
 
     const sunLight = new THREE.DirectionalLight(0xfff1d6, 1.35);
     sunLight.position.set(16, 22, 14);
-    sunLight.castShadow = true;
+    sunLight.castShadow = false;
     sunLight.shadow.mapSize.set(IS_IOS ? 1024 : 2048, IS_IOS ? 1024 : 2048);
     sunLight.shadow.camera.left = -22;
     sunLight.shadow.camera.right = 22;
@@ -2892,7 +2926,7 @@ html{scroll-behavior:smooth}
         p.t = (p.t + 0.0014) % 1; const f = p.t * segs.length, si = Math.min(segs.length - 1, Math.floor(f));
         p.sprite.position.copy(segs[si].curve.getPoint(f - si)); p.sprite.material.opacity = 0.85 * Math.sin(Math.PI * p.t);
       });
-      const tt = performance.now() * 0.001;
+      const tt = skyNow() * 0.001;
       Object.values(schema3D.nodes).forEach((rec, i) => { rec.body.rotation.z = 0; rec.halo.scale.setScalar((rec.depth === 1 ? 0.95 : 0.42) * (1 + 0.05 * Math.sin(tt * 0.75 + i))); });
     })();
     let hoverRaf = 0;
@@ -3521,7 +3555,12 @@ ${entry.a}`;
       e.target.textContent = `Concept Cluster: ${schemaGroup.visible ? 'ON' : 'OFF'}`;
       if (!schemaGroup.visible) setSchemaFocus(false);
     });
-    let celestialMotion = true;
+    /* off to begin with for readers who ask for reduced motion; the button still turns it on */
+    let celestialMotion = !(window.__perf3dMotionReduced && window.__perf3dMotionReduced());
+    if (!celestialMotion) {
+      const b = document.getElementById('btn-motion');
+      b.classList.remove('is-active'); b.textContent = 'Celestial Motion: OFF';
+    }
     document.getElementById('btn-motion').addEventListener('click', e => {
       celestialMotion = !celestialMotion;
       e.target.classList.toggle('is-active', celestialMotion);
@@ -3840,7 +3879,7 @@ ${entry.a}`;
           // Fly smoothly into low orbit beside Substance's station, satellites & passing convoy
           const stPos = new THREE.Vector3();
           if (stations['p-subst']) {
-            stationPos('p-subst', performance.now() / 1000, stPos);
+            stationPos('p-subst', skyNow() / 1000, stPos);
             controls.setView([stPos.x + 0.62, stPos.y + 0.28, stPos.z + 0.72], [stPos.x, stPos.y, stPos.z]);
           } else {
             controls.setView(p.pos, p.target);
@@ -3910,11 +3949,12 @@ ${entry.a}`;
     }
     document.querySelectorAll('[data-res]').forEach(btn => {
       btn.addEventListener('click', () => {
-        renderQuality = btn.dataset.res;
+        renderQuality = btn.dataset.res; nativeCap = 2; pace.n = pace.slow = 0;
         document.querySelectorAll('[data-res]').forEach(b => b.classList.toggle('is-active', b === btn));
         resizeRenderer();
       });
     });
+    ['pointermove', 'wheel', 'touchmove', 'keydown'].forEach(t => host.addEventListener(t, () => { pace.touched = performance.now(); }, { passive: true }));
     window.addEventListener('resize', resizeRenderer);
     if (window.ResizeObserver) {
       new ResizeObserver(resizeRenderer).observe(host);
@@ -4082,15 +4122,21 @@ ${entry.a}`;
       isIOS: IS_IOS,
       maxTex: MAX_TEX,
       glowSprite: glowSprite,
-      spin: spin,
+      spin: (mesh, axis, speed) => fleetLod.collectSpin(mesh, axis, speed),
       specGlowTex: SPEC_GLOW
     });
+    /* Full models only for craft large enough to see; the rest are drawn as instances (assets/fleet/lod.js) */
+    const fleetLod = window.CursusFleetLod.createLod(THREE, {
+      scene: scene, camera: camera, glowTex: SPEC_GLOW,
+      viewHeight: () => Math.max(1, host.clientHeight), pixelRatio: () => renderer.getPixelRatio()
+    });
+    const asCraft = (name, make) => (...a) => fleetLod.craft(name + '|' + a.join('|'), () => make(...a));
     const stationKindForNode = FLEET.stationKindForNode;
-    const stationModel = FLEET.stationModel;
-    const hyperjumpGateModel = FLEET.hyperjumpGateModel;
-    const carrierFerryModel = FLEET.carrierFerryModel;
-    const shipModel = FLEET.shipModel;
-    const satelliteModel = FLEET.satelliteModel;
+    const stationModel = asCraft('station', FLEET.stationModel);
+    const hyperjumpGateModel = asCraft('gate', FLEET.hyperjumpGateModel);
+    const carrierFerryModel = asCraft('carrier', FLEET.carrierFerryModel);
+    const shipModel = asCraft('ship', FLEET.shipModel);
+    const satelliteModel = asCraft('satellite', FLEET.satelliteModel);
     const trafficGroup = new THREE.Group(); scene.add(trafficGroup);
     const stations = {};
     const extraStations = [];
@@ -4487,7 +4533,7 @@ ${entry.a}`;
       // Strictly independent of camera Auto-Orbit (controls.autoRotate) and Celestial Motion (celestialMotion):
       // never alters either toggle; sweeps bodies to syzygy, then honors each toggle state seamlessly.
       initRealignWakes();
-      const nowSec = performance.now() / 1000;
+      const nowSec = skyNow() / 1000;
       realign.active = true;
       realign.t0 = nowSec;
       realign.fadeUntil = nowSec + realign.dur + 1.4;
@@ -4539,7 +4585,7 @@ ${entry.a}`;
     document.getElementById('btn-realign').addEventListener('click', triggerRealign);
     document.getElementById('btn-realign-panel').addEventListener('click', triggerRealign);
 
-    let _lastOrreryT = performance.now() / 1000;
+    let _lastOrreryT = skyNow() / 1000;
     function updateOrreryPositions(nowSec) {
       const dt = Math.min(0.05, Math.max(0, nowSec - _lastOrreryT));
       _lastOrreryT = nowSec;
@@ -4679,7 +4725,7 @@ ${entry.a}`;
     const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _side = new THREE.Vector3();
     (function detailTick() {
       requestAnimationFrame(detailTick);
-      const cam = camera.position, t = performance.now() / 1000;
+      const cam = camera.position, t = skyNow() / 1000;
       updateOrreryPositions(t);
       if (selectedId && nodeMap[selectedId] && nodeMap[selectedId].selRing.visible) {
         nodeMap[selectedId].selRing.scale.setScalar(1.0 + 0.06 * Math.sin(t * 2.2));
@@ -4737,7 +4783,7 @@ ${entry.a}`;
           s.st.rotateZ(Math.sin(t * 0.65 + s.a0) * 0.06);
           s.st.rotateX(Math.cos(t * 0.48 + s.a0) * 0.04);
         }
-        if (s.st.userData.beacon) s.st.userData.beacon.material.opacity = 0.48 + 0.50 * (0.5 + 0.5 * Math.sin(t * 1.35 + s.a0));
+        s.st.userData.beaconOp = 0.48 + 0.50 * (0.5 + 0.5 * Math.sin(t * 1.35 + s.a0));
       });
       extraStations.forEach(es => {
         const vis = isNodeVisibleInScene(es.id) && trafficGroup.visible;
@@ -4749,7 +4795,7 @@ ${entry.a}`;
         const a = es.a0 + t * omegaSt;
         es.st.position.copy(nm.group.position).add(new THREE.Vector3(Math.cos(a) * es.r, es.yOff, Math.sin(a) * es.r));
         es.st.scale.setScalar(0.072 * Math.cbrt(es.n.size || 1));
-        if (es.st.userData.beacon) es.st.userData.beacon.material.opacity = 0.42 + 0.48 * (0.5 + 0.5 * Math.sin(t * 1.25 + es.a0));
+        es.st.userData.beaconOp = 0.42 + 0.48 * (0.5 + 0.5 * Math.sin(t * 1.25 + es.a0));
       });
       satellites.forEach(sv => {
         const nm = nodeMap[sv.nodeId];
@@ -4812,6 +4858,7 @@ ${entry.a}`;
         // Relativistic Doppler visual shift (or radiant golden-cyan surge on highlighted dependency lanes)
         _c.subVectors(lead, p).normalize();
         const doppler = _c.dot(_b.subVectors(cam, p).normalize());
+        o.sh.userData.dep = isDirect ? 2 : (isDep ? 1 : 0);
         o.sh.children.forEach(ch => {
           if (ch.name === 'plume') {
             ch.scale.y = flick;
@@ -4874,6 +4921,7 @@ ${entry.a}`;
         cf.vessel.lookAt(_cfLead);
         cf.vessel.rotateZ(Math.sin(cyc) * 0.10);
         cf.vessel.scale.setScalar(cfScale);
+        cf.vessel.userData.dep = isDirect ? 2 : (isDep ? 1 : 0);
         const dg = cf.vessel.getObjectByName('depGlow');
         if (dg) {
           dg.visible = isDep;
@@ -4901,6 +4949,7 @@ ${entry.a}`;
           td.sh.scale.setScalar(0.020 * prop * (isDirect ? 1.35 : 1.0));
         });
       });
+      if (trafficGroup.visible || !fleetLod.ready) fleetLod.update(t);
       updateRealignWakes(t);
       // Organic Keplerian differential drift & chaotic tumbling inside the Concept subsystem cluster
       if (schemaGroup.visible && wingGroup.visible && schema3D.onPlane) {
@@ -4991,12 +5040,14 @@ ${entry.a}`;
     applyProcessStep();
 
     const moonHolderSet = new Set(moonHolders.map(m => m.holder));
+    const sphereLod = window.CursusFleetLod.createSphereLod(THREE, scene, camera, () => Math.max(1, host.clientHeight));
     let _lastAnimMs = performance.now();
     function animate() {
       requestAnimationFrame(animate);
       const _nowMs = performance.now();
       const _dt = Math.min(0.05, Math.max(0.001, (_nowMs - _lastAnimMs) / 1000));
       _lastAnimMs = _nowMs;
+      keepPace(_nowMs);
       animatedParts.forEach(p => {
         if (moonHolderSet.has(p.mesh) && (realign.active || !celestialMotion)) return;
         p.mesh.rotation[p.axis] += p.speed;
@@ -5007,7 +5058,7 @@ ${entry.a}`;
           rec.pulse.position.copy(rec.curve.getPoint(rec.phase));
         }
       });
-      const nowS = performance.now() * 0.001;
+      const nowS = skyNow() * 0.001;
       ensLight.intensity = 1.52 + 0.16 * Math.sin(nowS * 0.42);
       trunkLight.intensity = 0.86 + 0.10 * Math.sin(nowS * 0.31 + 1.2);
       ambientMotes.rotation.y += 0.00018;
@@ -5039,6 +5090,7 @@ ${entry.a}`;
         }
       }
       controls.update(_dt);
+      sphereLod.update();
       if (ambientAudio.on && ambientAudio.filter && ambientAudio.ctx) {
         // Gently open filter sheen when zooming closer to celestial bodies
         const proximity = Math.max(0, Math.min(1, 1 - (controls.spherical.radius - 1) / 36));

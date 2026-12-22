@@ -51,6 +51,7 @@ p{margin:0}
 
 .bar{display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden}
 .bar i{display:block;min-width:2px;background:var(--track)}
+#rig{margin-top:1.2rem;min-height:2px}
 .f-read{background:var(--water)!important}
 .f-prog{background:var(--oil)!important}
 .f-skip{background:repeating-linear-gradient(135deg,var(--oil) 0 2px,var(--panel) 2px 5px)!important}
@@ -110,13 +111,15 @@ summary{display:inline-flex;align-items:center;min-height:32px;cursor:pointer;fo
 <main class="wrap">
   <header class="mc">
     <h1>Mensura</h1>
-    <p class="lede">How far each volume has got, how fast it is going, and when it may be finished. An entry counts as covered once you have marked it reviewed or mastered, or skipped in class.</p>
+    <p class="lede">How far each volume has got, how fast it is going, and when it may be finished. An entry counts as covered once you have marked it done in class, reviewed or mastered, or skipped in class.</p>
     <p class="src" id="src" role="status"></p>
   </header>
   <div class="vols" id="vols" role="group" aria-label="Choose a volume"></div>
   <div class="grid" id="grid"></div>
+  <div id="rig" hidden></div>
 </main>
 <div class="tip" id="tip" hidden></div>
+<script>"@@CURSUS:raw:assets/mensura-model.js@@"</script>
 <script>
 (function(){
 "use strict";
@@ -124,13 +127,10 @@ summary{display:inline-flex;align-items:center;min-height:32px;cursor:pointer;fo
    browser's own tracker records, or from the synced snapshot (window.__SEED, put in by the loader)
    when that is newer. Nothing here writes to storage. */
 var INDEX="@@CURSUS:raw:data/mensura/index.json@@";
-var KEYS={logic:"hugon-logica-merged-v1",natural:"hugon-natphil-v1"};
 var DAY=864e5, MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
 var $=function(s){return document.querySelector(s);};
 
-/* ---------- dates: whole local days, held as day numbers ---------- */
-function dayNo(iso){ var p=/^(\d{4})-(\d\d)-(\d\d)$/.exec(iso||""); return p?Math.round(Date.UTC(+p[1],p[2]-1,+p[3])/DAY):null; }
-function dayOf(ms){ var d=new Date(ms); return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY); }
+/* ---------- dates: whole local days, held as day numbers (assets/mensura-model.js) ---------- */
 function dt(n){ return new Date(n*DAY); }
 function fmt(n,y){ var d=dt(n); return d.getUTCDate()+" "+MON[d.getUTCMonth()].slice(0,3)+(y===false?"":" "+d.getUTCFullYear()); }
 /* a forecast is never precise to the day, so it is given as early, mid or late in a month */
@@ -138,95 +138,8 @@ function about(n){ var d=dt(n), k=d.getUTCDate(); return (k<=10?"early ":k<=20?"
 function per(x){ return x.toFixed(x<10?1:0); }
 function pl(n,w){ return n+" "+(n===1?w:(w==="entry"?"entries":w+"s")); }
 
-/* ---------- progress records ---------- */
-function record(id){
-  var seed=window.__SEED||{}, snap=(id==="logic"?seed.s:seed.e)||null, own=null;
-  try{ var r=JSON.parse(localStorage.getItem(KEYS[id])||"null"); own=id==="logic"?(r&&r.s):r; }catch(e){}
-  if(!own||!own.st) return {r:snap,from:"snapshot"};
-  if(snap&&(snap.t||0)>(own.t||0)) return {r:snap,from:"snapshot"};
-  return {r:own,from:"browser"};
-}
-
-/* The day an entry was first covered. The change log keeps the first review even if the entry is later
-   marked mastered; a date corrected by hand replaces it. The log is trimmed at 800 changes, so the
-   stored status date is used when the log has nothing. */
-function firstRead(rec){
-  var cur={};
-  (rec.hx||[]).forEach(function(h){
-    if(h.w==="s"){ if(h.b==="rev"||h.b==="done"){ if(cur[h.id]==null) cur[h.id]=dayOf(h.t); } else delete cur[h.id]; }
-    else if(h.w==="ds"&&dayNo(h.b)!=null) cur[h.id]=dayNo(h.b);
-  });
-  return cur;
-}
-
-function analyse(vol,rec,today){
-  rec=rec||{}; var st=rec.st||{}, sk=rec.sk||{}, dates=rec.dt||{}, first=firstRead(rec);
-  var out={id:vol.id,t:vol.t,total:0,read:0,mastered:0,prog:0,skip:0,undated:0,parts:[],missed:[],dated:[]};
-  vol.parts.forEach(function(p){
-    var P={t:p.t,n:0,read:0,prog:0,skip:0};
-    p.units.forEach(function(u){
-      var ids=u.ids?u.ids.slice():[]; if(!u.ids) for(var i=0;i<u.n;i++) ids.push(u.id+"-"+i);
-      (rec.cu||[]).forEach(function(c){ if(c.sec===u.id) ids.push(c.id); });
-      var miss=[];
-      ids.forEach(function(id){
-        var s=st[id], read=s==="rev"||s==="done", skipped=!!sk[id], d=dates[id]||{};
-        P.n++;
-        if(s==="done") out.mastered++;
-        if(read) P.read++; else if(skipped){ P.skip++; miss.push(dayNo(d.k)); } else if(s==="prog") P.prog++;
-        if(!read&&!skipped) return;
-        var a=read?(first[id]!=null?first[id]:dayNo(d.s)):null, b=skipped?dayNo(d.k):null;
-        var day=a==null?b:b==null?a:Math.min(a,b);
-        if(day==null||day>today) out.undated++;
-        else out.dated.push({day:day,skip:b!=null&&(a==null||b<a)});
-      });
-      if(miss.length) out.missed.push({t:u.t,p:p.t,n:miss.length,day:miss.reduce(function(m,x){ return x!=null&&(m==null||x>m)?x:m; },null)});
-    });
-    out.total+=P.n; out.read+=P.read; out.prog+=P.prog; out.skip+=P.skip; out.parts.push(P);
-  });
-  out.covered=out.read+out.skip; out.left=out.total-out.covered;
-  out.dated.sort(function(x,y){ return x.day-y.day; });
-
-  /* seven-day blocks counted back from today, so no block is ever half finished */
-  out.weeks=[]; out.today=today; out.start=out.dated.length?out.dated[0].day:null;
-  if(out.start!=null){
-    var n=Math.floor((today-out.start)/7)+1;
-    for(var w=0;w<n;w++) out.weeks.push({end:today-7*(n-1-w),read:0,skip:0});
-    out.dated.forEach(function(x){ out.weeks[n-1-Math.floor((today-x.day)/7)][x.skip?"skip":"read"]++; });
-    out.weeks.forEach(function(x){ x.n=x.read+x.skip; });
-  }
-  out.fc=forecast(out); out.checks=checks(out.weeks);
-
-  /* days with anything dated: entries, skips and study-guide questions */
-  out.days={}; function mark(n,k){ if(n==null||n>today) return; var o=out.days[n]=out.days[n]||{e:0,q:0}; o[k]++; }
-  out.dated.forEach(function(x){ mark(x.day,"e"); });
-  var qz=rec.qz||{}, qs=vol.id==="logic"?(qz.bank||{}):qz, qst=qs.st||{}, qdt=qs.dt||{};
-  Object.keys(qdt).forEach(function(k){ var v=qdt[k]; mark(dayNo(typeof v==="string"?v:v&&v.s),"q"); });
-  out.guides=vol.guides.map(function(g){
-    var o={t:g.t,n:g.n,conf:0,can:0,study:0};
-    Object.keys(qst).forEach(function(k){ if((g.pre?k.indexOf(g.pre)===0:true)&&o[qst[k]]!=null&&qst[k].length>1) o[qst[k]]++; });
-    o.none=Math.max(0,g.n-o.conf-o.can-o.study); return o;
-  });
-  return out;
-}
-
-function sum(a){ return a.reduce(function(s,x){ return s+x; },0); }
-/* Forecast: the entries left, at the average weekly pace since the start and at the slowest and fastest
-   stretch of up to eight weeks so far. These are scenarios, not odds: a bootstrap "80%" range was tried
-   on past weeks and held in fewer than half of them (docs/ROADMAP.md, Stage 2). */
-function forecast(o){
-  var w=o.weeks.map(function(x){ return x.n; }), n=w.length;
-  if(!o.left||n<4||sum(w)<10) return null;
-  var k=Math.min(8,Math.max(2,Math.floor(n*.6))), runs=[];
-  for(var i=0;i+k<=n;i++) runs.push(sum(w.slice(i,i+k))/k);
-  function at(rate){ return rate>0?{rate:rate,day:o.today+Math.ceil(o.left/rate*7)}:{rate:0,day:null}; }
-  return {k:k,avg:at(sum(w)/n),slow:at(Math.min.apply(null,runs)),fast:at(Math.max.apply(null,runs))};
-}
-/* What the average-pace forecast would have said at each earlier week, against the four weeks that followed. */
-function checks(weeks){
-  var w=weeks.map(function(x){ return x.n; }), out=[];
-  for(var i=4;i+4<=w.length;i++) out.push({end:weeks[i-1].end,f:Math.round(sum(w.slice(0,i))/i*4),a:sum(w.slice(i,i+4))});
-  return out;
-}
+/* ---------- progress records and the figures from them: assets/mensura-model.js, shared with the coring rig ---------- */
+var MM=window.__MENSURA_MODEL, dayNo=MM.dayNo, dayOf=MM.dayOf, record=MM.record, analyse=MM.analyse, forecast=MM.forecast, checks=MM.checks, sum=MM.sum;
 
 /* ---------- small DOM and SVG helpers (text is always set as text) ---------- */
 function el(tag,attrs,kids){ return fill(document.createElement(tag),attrs,kids); }
@@ -382,7 +295,7 @@ function paint(){
   var o=data[chosen], f=o.fc, g=$("#grid"); g.textContent="";
   function card(cls,kids){ g.appendChild(el("section",{class:"mc "+cls},kids)); }
 
-  if(o.start==null){ card("c12",[el("h2",null,"Nothing dated yet"),el("p",{class:"take"},"Mark an entry reviewed, or skipped in class, in the tracker and it is counted here.")]); }
+  if(o.start==null){ card("c12",[el("h2",null,"Nothing dated yet"),el("p",{class:"take"},"Mark an entry done in class, or skipped in class, in the tracker and it is counted here.")]); }
   else {
     /* 1. progress and forecast */
     var take=!o.left?"You have covered all "+o.total+" entries.":f?pl(o.left,"entry")+" left. At your average since "+fmt(o.start)+", "+per(f.avg.rate)+" a week, that takes until about "+about(f.avg.day)+".":pl(o.left,"entry")+" left. A forecast needs at least four weeks of dated study.";
@@ -454,9 +367,24 @@ refresh();
 if(typeof ResizeObserver==="function") new ResizeObserver(function(){ requestAnimationFrame(function(){ hideTip(); draw(); }); }).observe($("#grid"));
 else window.addEventListener("resize",draw);
 /* a change saved in a tracker, or coming back to this room, refreshes the figures */
-window.addEventListener("storage",function(e){ if(e.key===KEYS.logic||e.key===KEYS.natural) refresh(); });
+window.addEventListener("storage",function(e){ if(e.key===MM.KEYS.logic||e.key===MM.KEYS.natural) refresh(); });
 window.addEventListener("message",function(ev){ var m=ev.data; if(m&&m.__cursus===1&&m.op==="active"&&m.active) refresh(); });
 window.__MENSURA={data:data,analyse:analyse,index:INDEX};
+/* Both volumes as two wells: the shell holds the figure (index.html, __CURSUS_RIG_READY) and it is drawn
+   here from the same figures as the charts above. Not in the one-file backup. */
+(function(){
+  var up=null, slot=$("#rig"); try{ up=window.parent!==window&&window.parent.__CURSUS_RIG_READY; }catch(e){}
+  if(!up||!window.IntersectionObserver) return;
+  slot.hidden=false;
+  var io=new IntersectionObserver(function(es){
+    if(!es.some(function(e){ return e.isIntersecting; })) return; io.disconnect();
+    window.parent.__CURSUS_RIG_READY().then(function(r){
+      var seed=window.__SEED;
+      window.__RIG=r.rig.mount(slot,{index:INDEX,model:MM,seeds:{logic:seed,natural:seed},open:function(id,entry){ window.parent.postMessage({__cursus:1,op:"nav",id:id,entry:entry},"*"); }});
+    }).catch(function(){ slot.hidden=true; });
+  },{rootMargin:"300px 0px"});
+  io.observe(slot);
+})();
 })();
 </script>
 </body>

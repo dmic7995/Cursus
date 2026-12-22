@@ -130,7 +130,7 @@ body.k-hdr-collapsed .k-navrow{margin-top:0}
 .lg th{font:600 .86rem var(--sans);color:var(--muted)}
 .lg .eq{font-family:var(--sans);white-space:nowrap}
 .lg footer{margin-top:3rem;color:var(--muted);font-size:.88rem;border-top:1px solid var(--rule);padding-top:1rem}
-@media (prefers-reduced-motion:reduce){.lg .layer{transition:none}}
+@media (prefers-reduced-motion:reduce){:root:not([data-motion="full"]) .lg .layer{transition:none}}
 .lg .toc{display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0 0;padding:0;list-style:none}
 .lg .toc a{display:block;font:500 .9rem var(--sans);color:var(--ink);text-decoration:none;border:1.5px solid var(--rule);border-radius:6px;padding:.3rem .6rem}
 .lg .toc a:hover{border-color:var(--construct)}
@@ -165,7 +165,7 @@ body.k-hdr-collapsed .k-navrow{margin-top:0}
 .lg .tree ul{margin:.3rem 0 .4rem;padding-left:1.1rem;font-size:.96rem}
 .lg .tree li{margin:.3rem 0}
 .lg .tree b{font-style:italic;font-weight:600}
-@media (prefers-reduced-motion:reduce){.lg .bar span{transition:none}}
+@media (prefers-reduced-motion:reduce){:root:not([data-motion="full"]) .lg .bar span{transition:none}}
 .lg .companions{font-size:.92rem}
 .lg .companions a{color:var(--construct)}
 .lg .tray{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:.9rem;margin:1.2rem 0}
@@ -375,7 +375,7 @@ body.k-hdr-collapsed .k-navrow{margin-top:0}
 .lg th{font:600 .86rem var(--sans);color:var(--muted)}
 .lg .eq{font-family:var(--sans);white-space:nowrap}
 .lg footer{margin-top:3rem;color:var(--muted);font-size:.88rem;border-top:1px solid var(--rule);padding-top:1rem}
-@media (prefers-reduced-motion:reduce){.lg .layer{transition:none}}
+@media (prefers-reduced-motion:reduce){:root:not([data-motion="full"]) .lg .layer{transition:none}}
 .lg .toc{display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0 0;padding:0;list-style:none}
 .lg .toc a{display:block;font:500 .9rem var(--sans);color:var(--ink);text-decoration:none;border:1.5px solid var(--rule);border-radius:6px;padding:.3rem .6rem}
 .lg .toc a:hover{border-color:var(--construct)}
@@ -410,7 +410,7 @@ body.k-hdr-collapsed .k-navrow{margin-top:0}
 .lg .tree ul{margin:.3rem 0 .4rem;padding-left:1.1rem;font-size:.96rem}
 .lg .tree li{margin:.3rem 0}
 .lg .tree b{font-style:italic;font-weight:600}
-@media (prefers-reduced-motion:reduce){.lg .bar span{transition:none}}
+@media (prefers-reduced-motion:reduce){:root:not([data-motion="full"]) .lg .bar span{transition:none}}
 .lg .span{color:var(--muted);font-size:.92rem;margin-top:-.3rem}
 .lg .stop{margin:1.6rem 0 0;padding:.2rem 0 .2rem 1rem;border-left:2px solid var(--rule)}
 .lg .stop h3{margin-top:.2rem}
@@ -558,7 +558,7 @@ form.k-add input,form.k-add select,form.k-add textarea{padding:8px;border:1px so
 @media (max-width:620px){ .k-log{gap:1px} .k-row{grid-template-columns:2.7rem 1fr;gap:4px} .k-row .k-rl{font-size:.56rem} .k-cells{height:6px;border-width:0 1px} .k-logmeta{margin-top:3px;font-size:.72rem} .k-tabs{margin-top:5px} .k-tabs button{padding:5px 8px;font-size:.84rem} html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 150px)} .k-unit,.k-entry{scroll-margin-top:150px} }
 @media (max-width:520px){ .k-tbar{grid-template-columns:1fr} .k-tbar .k-ctl{width:100%;grid-template-columns:1fr 1fr} }
 @media (min-width:700px){ .k-top h1{font-size:2.2rem} .k-wrap{padding:0 24px 90px} .k-cells{height:11px} }
-@media (prefers-reduced-motion:no-preference){ html{scroll-behavior:smooth} }
+:root[data-motion="full"]{scroll-behavior:smooth} @media (prefers-reduced-motion:no-preference){ html:not([data-motion="reduced"]){scroll-behavior:smooth} }
 .k-flash{animation:kfl 1.6s ease-out}
 @keyframes kfl{from{box-shadow:0 0 0 4px var(--light)}to{box-shadow:0 0 0 0 transparent}}
 .lg .lbl.qm{color:var(--master)}
@@ -1285,6 +1285,7 @@ const glOf=k=>{ const p=String(k).slice(0,2); return p==="q:"?QL[String(k).slice
 const UBY={}; U.forEach(u=>UBY[u.id]=u);
 const PARTS=DATA.PARTS; // [[name, short]]
 const PSHORT={}; PARTS.forEach(p=>PSHORT[p[0]]=p[1]);
+/* "rev" is shown as "Done in Class"; "rev2" ("Reviewed") is added by assets/cursus-progress-ui.js. Both count as covered. */
 const STAT=[["","Not started"],["prog","In progress"],["rev","Reviewed"],["done","Mastered"]];
 const KEY="hugon-logica-merged-v1", OLDKEY="hugon-tracker-v1", UKEY="hugon-logica-ui-v1";
 const BLANK=()=>({st:{},sk:{},nt:{},dt:{},hx:[],cu:[],cs:[],un:{},kd:[],seeds:{},t:0});
@@ -1498,7 +1499,7 @@ function renderLog(){
   [["tri","Triplex"],["life","Field life"]].forEach(([pg,lab])=>{ h+=`<div class="k-row"><span class="k-rl">${lab}</span><div class="k-cells">`+M.P.filter(p=>p.page===pg).map(p=>cell(p.id,null,null,p.lab)).join("")+`</div></div>`; });
   $("#log").innerHTML=h;
   const c={}; let nsk=0; M.E.forEach(x=>{ const s=state.st[x.id]||""; c[s]=(c[s]||0)+1; if(state.sk[x.id]) nsk++; });
-  $("#count").textContent=`${(c.rev||0)+(c.done||0)} of ${M.E.length} entries reviewed or mastered (${c.done||0} mastered), ${c.prog||0} in progress, ${nsk} skipped in class`;
+  $("#count").textContent=`${(c.rev||0)+(c.rev2||0)+(c.done||0)} of ${M.E.length} entries reviewed or mastered (${c.done||0} mastered), ${c.prog||0} in progress, ${nsk} skipped in class`;
 }
 
 /* ---------- tracker list ---------- */
@@ -1507,7 +1508,7 @@ try{ const r=localStorage.getItem(UKEY); if(r) Object.assign(UI,JSON.parse(r)); 
 function saveUI(){ try{ localStorage.setItem(UKEY,JSON.stringify({openU:UI.openU,slim:UI.slim,off:!!UI.off})); }catch(e){} }
 const openSet=new Set(), editOpen={}, showOrig={};
 function unitAgg(uid){ const xs=model().byU[uid]||[], a={n:xs.length,prog:0,rev:0,done:0,sk:0};
-  xs.forEach(x=>{ const s=state.st[x.id]; if(s) a[s]++; if(state.sk[x.id]) a.sk++; }); return a; }
+  xs.forEach(x=>{ const s=state.st[x.id]; if(s) a[s==="rev2"?"rev":s]++; if(state.sk[x.id]) a.sk++; }); return a; }
 function unitBar(a){ if(!a.n) return ""; const w=k=>(100*a[k]/a.n).toFixed(2)+"%";
   return `<span class="k-ubar" aria-hidden="true"><span style="width:${w("done")};background:var(--master)"></span><span style="width:${w("rev")};background:var(--water)"></span><span style="width:${w("prog")};background:var(--oil)"></span></span>`; }
 function unitMeta(u,a){ const bits=[]; if(a.done) bits.push(a.done+" mastered"); if(a.rev) bits.push(a.rev+" reviewed"); if(a.prog) bits.push(a.prog+" in progress"); if(a.sk) bits.push(a.sk+" skipped in class");
@@ -1672,8 +1673,8 @@ function renderDates(){ renderDateTable(); renderHx();
   $("#dver").innerHTML=`<ul class="k-hx">`+VERSIONS.map(([d,x])=>`<li style="grid-template-columns:7.5rem 1fr"><time>${esc(d)}</time><span>${esc(x)}</span></li>`).join("")+`</ul>`; }
 
 /* ---------- dependencies view ---------- */
-const uOK=uid=>{ const xs=model().byU[uid]||[]; return xs.length>0&&xs.every(x=>["rev","done"].includes(state.st[x.id]||"")||state.sk[x.id]); };
-const eOK=id=>["rev","done"].includes(state.st[id]||"")||!!state.sk[id];
+const uOK=uid=>{ const xs=model().byU[uid]||[]; return xs.length>0&&xs.every(x=>["rev","rev2","done"].includes(state.st[x.id]||"")||state.sk[x.id]); };
+const eOK=id=>["rev","rev2","done"].includes(state.st[id]||"")||!!state.sk[id];
 function renderDep(){
   const G=ugraph(), dp=udepth(G), us=units();
   const ups=sel?closure([sel],G.up):new Set(), downs=sel?closure([sel],G.down):new Set();
@@ -1702,7 +1703,7 @@ function renderDep(){
   const M=model(), ready=[];
   us.forEach(u=>{ if(![...G.up[u.id]].every(uOK)) return; const nx=(M.byU[u.id]||[]).find(x=>!eOK(x.id)); if(nx) ready.push(nx.id); });
   $("#ready").innerHTML=ready.slice(0,40).map(id=>entryChip(id)).join("")+(ready.length>40?`<span class="k-note">and ${ready.length-40} more</span>`:"")||'<span class="k-note">Everything mapped is covered.</span>';
-  const kc={}; M.E.forEach(x=>{ const k=kc[x.part]=kc[x.part]||{n:0,d:0,p:0,s:0}; k.n++; const s=state.st[x.id]||""; if(s==="rev"||s==="done") k.d++; if(s==="prog") k.p++; if(state.sk[x.id]) k.s++; });
+  const kc={}; M.E.forEach(x=>{ const k=kc[x.part]=kc[x.part]||{n:0,d:0,p:0,s:0}; k.n++; const s=state.st[x.id]||""; if(s==="rev"||s==="rev2"||s==="done") k.d++; if(s==="prog") k.p++; if(state.sk[x.id]) k.s++; });
   $("#kinds").innerHTML=`<tr><th>Part</th><th>Entries</th><th>Reviewed or mastered</th><th>In progress</th><th>Skipped in class</th></tr>`+Object.keys(kc).map(k=>`<tr><td>${esc(k)}</td><td>${kc[k].n}</td><td>${kc[k].d}</td><td>${kc[k].p}</td><td>${kc[k].s}</td></tr>`).join("");
   $("#shut").textContent=sel&&shut.has(sel)?"Restore this article":"Shut in this article";
 }
@@ -1824,8 +1825,8 @@ function nextKd(){ return kdSorted().find(k=>(daysTo(k.date)??-1)>=0)||null; }
 function kdShort(k){ return k.title+" "+fmtDate(k.date).replace(/ \d{4}$/,""); }
 function kdTags(id){ return (state.kd||[]).filter(k=>(daysTo(k.date)??-1)>=0&&kdScope(k.id).has(id)).map(k=>`<span class="k-tag kdt">${esc(kdShort(k))}</span>`).join(""); }
 function kdAgg(id){ const S=[...kdScope(id)], a={n:S.length,prog:0,rev:0,done:0,sk:0,left:[]};
-  S.forEach(x=>{ const s=state.st[x]; if(s) a[s]++; if(state.sk[x]) a.sk++; });
-  const order=model().E.map(x=>x.id); a.left=order.filter(x=>S.includes(x)&&!["rev","done"].includes(state.st[x]||"")); return a; }
+  S.forEach(x=>{ const s=state.st[x]; if(s) a[s==="rev2"?"rev":s]++; if(state.sk[x]) a.sk++; });
+  const order=model().E.map(x=>x.id); a.left=order.filter(x=>S.includes(x)&&!["rev","rev2","done"].includes(state.st[x]||"")); return a; }
 /* matching a concept list to the tracker */
 const STOP=new Set("the a an of and or in on to de et in ad cum per quod est sunt with from for by as its his their what is are be that this these those which who how why art q tract logica minor major hugon".split(" "));
 function nrm(s){ return plain(s).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/æ/g,"ae").replace(/œ/g,"oe").replace(/ae/g,"e").replace(/oe/g,"e").replace(/j/g,"i").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim(); }
@@ -2344,7 +2345,7 @@ function partStats(){
       (M.byU[u.id]||[]).forEach(x=>{
         total++;
         const s=state.st[x.id];
-        if(s==="rev"||s==="done"||s==="class") done++;
+        if(s==="rev"||s==="rev2"||s==="done"||s==="class") done++;
       });
     });
     const label=name.replace(/^Logica (Minor|Major) · Tract\. [IVX]+:\s*/,"");
@@ -2388,7 +2389,7 @@ function go(id){ const M=model(); if(M.PB[id]){ showPage(id); return; } const x=
   const el=document.getElementById("e-"+id); if(el){ el.scrollIntoView({block:"start"}); el.classList.remove("k-flash"); void el.offsetWidth; el.classList.add("k-flash"); } }
 function goUnit(uid){ show("track"); $("#q").value=""; $("#fs").value="*"; $("#fx").value="*"; $("#fp").value="*"; UI.openU[uid]=true; saveUI(); renderList(); const el=document.getElementById("u-"+uid); if(el) el.scrollIntoView({block:"start"}); }
 function afterLabel(id){ const M=model(); const x=M.by[id];
-  document.querySelectorAll(`#e-${CSS.escape(id)}`).forEach(art=>{ ["prog","rev","done"].forEach(c=>art.classList.remove("b-"+c)); const s=state.st[id]; if(s) art.classList.add("b-"+s); art.classList.toggle("sk",!!state.sk[id]); });
+  document.querySelectorAll(`#e-${CSS.escape(id)}`).forEach(art=>{ ["prog","rev","rev2","done"].forEach(c=>art.classList.remove("b-"+c)); const s=state.st[id]; if(s) art.classList.add("b-"+s); art.classList.toggle("sk",!!state.sk[id]); });
   if(x) refreshUnitHead(x.u);
   queueSave("s"); renderLog(); renderDep(); renderDates(); renderBars(); refreshDots(); renderKd(); if($("#v-qz").classList.contains("on")) renderQz(); }
 document.addEventListener("click",ev=>{

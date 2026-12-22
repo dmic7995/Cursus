@@ -83,7 +83,7 @@
 
     /* Reduced motion: no fades on the step-back */
     ':root[data-motion="reduced"] .cx-nat-sec.has-open .cx-tile{transition:none}',
-    '@media (prefers-reduced-motion:reduce){.cx-nat-sec.has-open .cx-tile{transition:none}}'
+    '@media (prefers-reduced-motion:reduce){:root:not([data-motion="full"]) .cx-nat-sec.has-open .cx-tile{transition:none}}'
   ].join("\n");
 
   function place() {

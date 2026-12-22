@@ -115,7 +115,7 @@ Budgets every stage must keep, checked by the verifier where possible:
   - _No d3._ Three small charts in plain SVG keep the first view at 140 KB gzipped.
   - _No percentage range on the forecast._ An 80% range was tested on past weeks and held in only 2 of 6 checks (Logica) and 3 of 8 (Natural Philosophy). The page shows the average, slowest and fastest stretches so far instead, and lists how earlier forecasts did.
   - _No pace-change alarm;_ the four-week comparison does that job.
-- **Correction:** `rev` in the records means **Reviewed**, one step below Mastered. Earlier drafts of this roadmap read it as "marked for review". The real backlog is what was skipped in class and not read: 63 entries in Logica and 55 in Natural Philosophy on 21 December.
+- **Correction:** `rev` in the records is shown as **Done in Class**, and `rev2` as **Reviewed**; both sit below Mastered and both count as covered. Earlier drafts of this roadmap read it as "marked for review". The real backlog is what was skipped in class and not read: 63 entries in Logica and 55 in Natural Philosophy on 21 December.
 
 ### Stage 3: Reading and study features (built: the "Repetitio" page)
 - **Search** across Hugon's Latin and English, the analogies, your library passages and your notes, with or without accents (`æ` = `ae`, `j` = `i`, `v` = `u`), phrases in quotation marks, and `p. 75` for a printed page. It reads the trackers' own data when the page opens, instead of the separate index first planned, so there is no second copy to go out of date. Results open in place or in the tracker.
@@ -126,12 +126,26 @@ Budgets every stage must keep, checked by the verifier where possible:
 - **Not checked:** Safari and the iPad itself.
 - **Found on the way:** the article page ranges in Logica (`pages`) are approximate, and 11 of them started on the wrong page. Those 11, three opening sections and eight neighbouring ends were corrected from the printed headings (for example Tract. III, Q. I, Art. IV of the *Logica Major*: pp. 397–406, not 400–407). Exact ranges for every article are in `data/study/cites.json` under `u`.
 
-### Stage 4: Craft, motion and figures
-- **Motion options:** settle the saved choice in `.agents/ui-motion.yml` (the catalog suggests Preset A, Quiet Polish, and advises against M1, M3 and D5). Apply it to the Logica and Natural tiles with the `cursus-motion` chain.
-- **An instrument figure that reads your real progress:** an Anatomy plate (an astrolabe or orrery dial) on the dashboard and Mensura, drawn from the same numbers as Stage 2.
-- **WebGL only inside the budget,** with a still SVG fallback and full reduced-motion, reduced-transparency and higher-contrast paths.
-- **Chain** (`cursus-motion`, then `instrument-figure`): `ui-motion-catalog` → `apple-design` → `find-animation-opportunities` → `choreograph` → `animate` → `interrupt-ui` → `animation-performance` → `review-animations`; then `anatomy`.
-- **Done when:** every animation can be interrupted, frames are ≤ 16.7 ms on the Mac, and nothing animates at rest.
+### Stage 4: Craft, motion and figures (built)
+- **Cosmos lag, the real cause.** Each frame drew about 44,600 separate parts and took 509 ms on the Mac (2 frames a second). The 14 December fix that should have capped the resolution and switched the shadow passes off never took effect: it patched `WebGLRenderer.prototype`, but three.js r128 puts those methods on each renderer. `assets/fleet/lod.js` now draws the 1,083 stations, ships and satellites by size on screen: the full model close up, a light instanced copy when small.
+
+| Measured on the Mac (Iris Plus, 1440 × 900) | Before | After |
+|---|---|---|
+| Cosmos, draw calls a frame | 44,632 | about 700 |
+| Cosmos, processor and graphics time a frame, one after the other | 509 ms | 18 to 22 ms at full Retina, 14 to 15 ms at 1.5 |
+| Ships, 8 cards, the same | 24 ms, 1,805 calls | 16 ms, 230 calls |
+| Cosmos and Ships left alone for 30 s | never stop | nothing drawn |
+
+  - In use the two overlap, so a frame should fit in 16.7 ms; the pane used for measuring was hidden, so the rate on screen was **not** measured. If frames stay slow while the scene is moved, Cosmos steps from 2 to 1.5 to 1.25 pixels per CSS pixel and stays there.
+  - The 4K, 8K and 16K buttons still work, but Native HD is the default: the screen cannot show more.
+- **Cosmos in the light theme:** titles, study-guide questions and answers were nearly invisible (contrast 1.0 to 1.6). Everything is now at least 4.5.
+- **Motion** (`.agents/ui-motion.yml`: Preset A, without M1, M3 and D5). An entry opens with one movement instead of three, starts on the tap (a fixed 140 ms wait is gone), and turns round from where it is when tapped again. 48 interruption cases pass; before, a second tap within half a second was often lost. Folia's page turn is reversible too.
+- **The site's Motion setting decides everywhere.** Several places read only the system's Reduce Motion, so with that on, Folia's pages did not turn even though Cursus was set to Dynamic (Full), its default.
+- **The painting drifts on the dashboard only** and holds still while a page is open. The slideshow and its pause button are as before; pausing now also stops the drift.
+- **The two-well coring rig (Fig 2)** on the dashboard and in Mensura: `tools/rig` → `assets/coring-rig.js` (230 KB, fetched only when it comes near the screen; not in the backup). SVG, not WebGL. It counts with `assets/mensura-model.js`, the same code as Mensura. It moves once, by what is new since it was last seen (`cursus-rig-v1`, this browser only).
+- **"Reviewed" (`rev2`) was left out** of the totals in both trackers, the dashboard, Mensura and Repetitio, so raising an entry from Done in Class to Reviewed would have lowered them. No entry had that status yet.
+- **At rest:** main thread 0% on every page.
+- **Not checked:** Safari and the iPad.
 
 ### Stage 5: Limits and hardening
 - **Full checks:**

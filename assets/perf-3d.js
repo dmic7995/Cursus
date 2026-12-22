@@ -4,8 +4,8 @@
       - Removes the 2.5s Box3.setFromObject(trafficGroup) freeze inside render().
       - Removes the MSAA-reallocating DRS setPixelRatio flap during motion/scroll.
       - Removes the single-flag skipNext rAF wrapper that desynced multi-loop frames.
-   2. Caps DPR cleanly (<= 1.5 desktop / <= 1.25 mobile), disables multi-pass WebGL
-      shadow maps, and pauses all rAF loops cleanly when hidden/inactive.
+   2. Caps DPR (<= 1.5 desktop / <= 1.25 mobile), pauses all rAF loops cleanly when
+      hidden/inactive, and lets a scene nobody touches come to rest.
    3. Unblocks vertical scrolling over Ship Preview cards, eliminates backdrop-filter
       blur over live WebGL canvases, and applies Apple HIG touch/focus/motion floors
       alongside the full Cursus Rubricated Liturgical Printing palette. */
@@ -17,7 +17,9 @@
   var IS_MOBILE=/iPad|iPhone|iPod|Android/i.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
   var MAX_DPR=Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.25 : 1.5);
 
-  /* 1. Clamp window.devicePixelRatio early (covers ES module & UMD Three.js) */
+  /* 1. Clamp window.devicePixelRatio early (covers ES module & UMD Three.js). The screen's own value
+        stays readable for a page that has measured it can afford it. */
+  window.__perf3dScreenDPR=window.devicePixelRatio || 1;
   try{
     Object.defineProperty(window, "devicePixelRatio", {
       configurable: true,
@@ -25,36 +27,9 @@
     });
   }catch(e){}
 
-  /* 2. Patch Three.js WebGLRenderer: stable capped DPR + disable multi-pass shadow maps */
-  function patchThree(T){
-    if(!T || !T.WebGLRenderer || !T.WebGLRenderer.prototype || T.WebGLRenderer.prototype.__cxPatched) return;
-    var proto=T.WebGLRenderer.prototype;
-    var origPR=proto.setPixelRatio;
-    proto.setPixelRatio=function(r){
-      return origPR.call(this, Math.min(r || 1, MAX_DPR));
-    };
-    var origRender=proto.render;
-    proto.render=function(scene, camera){
-      if(this.shadowMap && this.shadowMap.enabled){
-        this.shadowMap.enabled=false;
-      }
-      return origRender.call(this, scene, camera);
-    };
-    proto.__cxPatched=true;
-  }
-
-  if(window.THREE){
-    patchThree(window.THREE);
-  } else {
-    var _threeVal;
-    try{
-      Object.defineProperty(window, "THREE", {
-        configurable: true,
-        get: function(){ return _threeVal; },
-        set: function(v){ _threeVal=v; patchThree(v); }
-      });
-    }catch(e){}
-  }
+  /* 2. (Removed.) This used to patch WebGLRenderer.prototype to cap the pixel ratio and switch shadow maps
+     off. It never took effect: three.js r128 puts those methods on each renderer, not on the prototype,
+     and window.THREE was still empty when it was set. Each page now sets its own resolution and shadows. */
 
   /* 3. Pause all rAF loops cleanly when hidden/inactive or scrolling an overlay drawer
         (no global skipNext desync) */
@@ -83,9 +58,40 @@
      page gets about 15 frames a second instead of 60; any input restores the full rate at once.
      Animations stay correct because they are timed by the clock, not by frame count. */
   var lastInput=(window.performance&&performance.now())||0, lastFrame=0, IDLE_AFTER=6000, IDLE_GAP=66;
-  ["pointerdown","pointermove","wheel","keydown","touchstart"].forEach(function(t){
-    window.addEventListener(t,function(){ lastInput=performance.now(); },{passive:true,capture:true});
+
+  /* Rest: after 30 s without input (4 s when the reader asks for reduced motion) the scene comes to
+     rest and nothing is drawn or computed. Any input, scroll, resize or theme change wakes it on the
+     next frame. A page says when it may rest with window.__perf3dRestOK(). The time spent resting is
+     kept in window.__perf3dRested (ms), so a page that moves by the clock can leave it out and go on
+     from where it stopped instead of jumping. */
+  var REST_AFTER=30000, REST_REDUCED=4000, restFrom=0;
+  window.__perf3dRested=0;
+  /* The site's Motion setting first (the shell has it before this page's own copy is set), then the system's. */
+  function motionReduced(){
+    var m=document.documentElement.getAttribute("data-motion");
+    try{ m=m || window.parent.document.documentElement.getAttribute("data-motion"); }catch(e){}
+    if(m==="full") return false;
+    try{ return m==="reduced" || window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){ return false; }
+  }
+  window.__perf3dMotionReduced=motionReduced;
+  function shouldRest(now){
+    if(restFrom) return true;
+    if(now-lastInput < (motionReduced() ? REST_REDUCED : REST_AFTER)) return false;
+    try{ if(typeof window.__perf3dRestOK!=="function" || !window.__perf3dRestOK()) return false; }catch(e){ return false; }
+    restFrom=now;
+    return true;
+  }
+  function wake(){
+    lastInput=performance.now();
+    if(!restFrom) return;
+    window.__perf3dRested+=lastInput-restFrom;
+    restFrom=0;
+    flushParked();
+  }
+  ["pointerdown","pointermove","wheel","keydown","touchstart","resize","focusin"].forEach(function(t){
+    window.addEventListener(t,wake,{passive:true,capture:true});
   });
+  document.addEventListener("scroll",wake,{passive:true,capture:true});
   function throttled(now){
     var ok=false;
     try{ ok=typeof window.__perf3dIdleOK==="function" && !!window.__perf3dIdleOK(); }catch(e){}
@@ -94,7 +100,7 @@
   }
 
   function flushParked(){
-    if(!checkVisible()) return;
+    if(!checkVisible() || restFrom) return;
     var ids=parkedOrder.splice(0);
     for(var i=0;i<ids.length;i++){
       var id=ids[i], cb=parked[id];
@@ -104,14 +110,14 @@
   }
 
   window.requestAnimationFrame=function(cb){
-    if(!checkVisible()){
+    if(restFrom || !checkVisible()){
       var fid=-(++nextFakeId);
       parked[fid]=cb;
       parkedOrder.push(fid);
       return fid;
     }
     var wrapped=function(ts){
-      if(!checkVisible()){
+      if(!checkVisible() || shouldRest(performance.now())){
         var fid=-(++nextFakeId);
         parked[fid]=cb;
         parkedOrder.push(fid);
@@ -134,13 +140,14 @@
   window.addEventListener("message", function(ev){
     var m=ev.data;
     if(!m || m.__cursus!==1) return;
-    if(m.op==="active"){ active=!!m.active; if(active) flushParked(); }
-    if(m.op==="theme"){ applyThemeAttr(m.theme); }
+    if(m.op==="active"){ active=!!m.active; if(active){ wake(); flushParked(); } }
+    if(m.op==="theme"){ applyThemeAttr(m.theme); wake(); }
   });
   document.addEventListener("visibilitychange", function(){
-    if(!document.hidden) flushParked();
+    if(!document.hidden){ wake(); flushParked(); }
   });
   window.addEventListener("focus", function(){
+    wake();
     if(checkVisible()) flushParked();
   });
 
@@ -259,8 +266,9 @@
         "input[type=\"search\"],input[type=\"text\"],select,textarea{font-size:16px!important}" +
       "}" +
       "@media (prefers-reduced-motion:reduce){" +
-        "*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}" +
-      "}";
+        ":root:not([data-motion=\"full\"]) *,:root:not([data-motion=\"full\"]) *::before,:root:not([data-motion=\"full\"]) *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}" +
+      "}" +
+      ":root[data-motion=\"reduced\"] *,:root[data-motion=\"reduced\"] *::before,:root[data-motion=\"reduced\"] *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}";
 
     if(!isShips){
       css+=

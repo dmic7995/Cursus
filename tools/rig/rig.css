@@ -1,0 +1,93 @@
+/* The coring rig's own styles. Every colour comes from the page's palette tokens (DESIGN.md section 2). */
+.rig{
+  --rg:var(--gilt,var(--oil));
+  --anatomy-paper:var(--panel);--anatomy-face:var(--panel);--anatomy-top:color-mix(in srgb,var(--panel) 97%,#fff);
+  --anatomy-shade-3:color-mix(in srgb,var(--panel) 95%,var(--ink));--anatomy-shade-2:color-mix(in srgb,var(--panel) 90%,var(--ink));
+  --anatomy-shade-1:color-mix(in srgb,var(--panel) 85%,var(--ink));--anatomy-shade-0:color-mix(in srgb,var(--panel) 78%,var(--ink));
+  --anatomy-hi:color-mix(in srgb,var(--ink) 88%,var(--panel));--anatomy-mid:color-mix(in srgb,var(--ink) 58%,var(--panel));
+  --anatomy-lo:color-mix(in srgb,var(--ink) 36%,var(--panel));--anatomy-faint:color-mix(in srgb,var(--ink) 20%,var(--panel));
+  --anatomy-dot:var(--ink);--anatomy-halo:var(--ink);--anatomy-halo-opacity:.2;--anatomy-weight:.6px;
+  --rk0:color-mix(in srgb,var(--panel) 90%,var(--rg));--rk1:color-mix(in srgb,var(--panel) 78%,var(--rg));
+  --rk2:color-mix(in srgb,var(--panel) 86%,var(--ink));--rk3:color-mix(in srgb,var(--panel) 70%,var(--rg));
+  --rkb:color-mix(in srgb,var(--panel) 74%,var(--ink));--wall:color-mix(in srgb,var(--ink) 100%,transparent);
+  display:block;border:1px solid var(--line);border-radius:3px;background:var(--panel);color:var(--ink);font-family:var(--sans);padding:.85rem 1rem .8rem;
+}
+:root[data-theme="dark"] .rig{
+  --anatomy-top:color-mix(in srgb,var(--panel) 80%,var(--ink));
+  --anatomy-shade-3:color-mix(in srgb,var(--panel) 87%,var(--ink));--anatomy-shade-2:color-mix(in srgb,var(--panel) 92%,var(--ink));
+  --anatomy-shade-1:color-mix(in srgb,var(--panel) 97%,var(--ink));--anatomy-shade-0:color-mix(in srgb,var(--panel) 80%,#000);
+  --anatomy-halo:#000;--anatomy-halo-opacity:.55;--wall:#000;
+  --rk0:color-mix(in srgb,var(--panel) 88%,var(--rg));--rk1:color-mix(in srgb,var(--panel) 78%,var(--rg));
+  --rk2:color-mix(in srgb,var(--panel) 92%,var(--ink));--rk3:color-mix(in srgb,var(--panel) 70%,var(--rg));--rkb:color-mix(in srgb,var(--panel) 82%,#000);
+}
+.rig-top,.rig-foot{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;font-size:.8rem;color:var(--mute)}
+.rig-top b{font-family:var(--serif);font-size:1.05rem;font-weight:600;color:var(--ink)}
+.rig-foot{align-items:center;flex-wrap:wrap;min-height:44px;margin-top:.35rem;padding-top:.5rem;border-top:1px solid var(--line)}
+.rig-read{color:var(--ink);font-variant-numeric:tabular-nums;font-size:.85rem;flex:1 1 20rem;text-align:right}
+.rig-body{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;align-items:center}
+.rig-fig{min-width:0;max-width:640px;margin:0 auto;width:100%}
+@container rig (min-width:760px){.rig-body.has-list{grid-template-columns:minmax(0,1.35fr) minmax(16rem,1fr);gap:1.5rem}}
+.rig-wrap{container:rig / inline-size}
+.rig svg{display:block;width:100%;height:auto;overflow:visible;touch-action:manipulation}
+.rig svg:focus-visible,.rig button:focus-visible{outline:2px solid var(--rubric);outline-offset:2px;border-radius:2px}
+.rig svg path,.rig svg circle{vector-effect:non-scaling-stroke}
+.rig [lang="la"]{font-feature-settings:"locl" 0}
+.rig-side h3{margin:0;font:600 1rem/1.3 var(--serif);color:var(--rubric)}
+.rig-vol+.rig-vol{margin-top:.9rem}
+.rig-num{margin:.1rem 0 0;font-size:.85rem;color:var(--mute);line-height:1.45}
+.rig-num b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.rig-list{list-style:none;margin:.4rem 0 0;padding:0}
+.rig-list button{display:flex;justify-content:space-between;gap:.8rem;width:100%;min-height:32px;align-items:center;padding:.15rem .5rem;border:0;border-radius:2px;background:none;color:var(--ink);font:400 .82rem/1.3 var(--sans);text-align:left;cursor:pointer}
+.rig-list button span:last-child{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rig-list button.on{background:var(--tint);box-shadow:inset 2px 0 0 var(--rubric)}
+@media (hover:hover){.rig-list button:hover{background:var(--tint)}}
+@media (pointer:coarse){.rig-list button,.rig-go{min-height:44px!important}}
+.rig-go{min-height:32px;padding:0 .8rem;border:1px solid var(--rubric);border-radius:2px;background:none;color:var(--rubric);font:600 .82rem var(--sans);cursor:pointer}
+@media (hover:hover){.rig-go:hover{background:var(--rubric);color:var(--panel)}}
+.rig details>summary{cursor:pointer;font-size:.85rem;color:var(--mute);min-height:44px;display:flex;align-items:center;gap:.45rem}
+.rig details>summary::before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform .18s cubic-bezier(.2,.7,.2,1)}
+.rig details[open]>summary::before{transform:rotate(45deg)}
+:root[data-motion="reduced"] .rig details>summary::before{transition:none}
+@media (prefers-reduced-motion:reduce){:root:not([data-motion="full"]) .rig details>summary::before{transition:none}}
+.rig-note{margin:.6rem 0 0;font-size:.8rem;line-height:1.45;color:var(--mute)}
+.rig-list+h3{margin-top:.7rem}
+.rig-key{display:flex;flex-wrap:wrap;gap:.25rem 1rem;margin:.8rem 0 0;padding:0;list-style:none;font-size:.8rem;color:var(--mute)}
+.rig-key i{display:inline-block;width:12px;height:12px;margin-right:.4rem;vertical-align:-1px;border:1px solid color-mix(in srgb,var(--ink) 45%,transparent);border-radius:2px}
+.rig-key .k-skip{background:repeating-linear-gradient(135deg,var(--oil) 0 2px,var(--panel) 2px 5px)}
+.rig-key .k-read{background:var(--water)}.rig-key .k-prog{background:var(--oil)}.rig-key .k-none{background:none;border-style:dotted}
+/* the drawing: the kit's classes */
+.rig .iso-fill{fill:var(--anatomy-paper);stroke:none}.rig .iso-shade,.rig .iso-top{stroke:none}
+.rig .iso-shade[data-shade="0"]{fill:var(--anatomy-shade-0)}.rig .iso-shade[data-shade="1"]{fill:var(--anatomy-shade-1)}
+.rig .iso-shade[data-shade="2"]{fill:var(--anatomy-shade-2)}.rig .iso-shade[data-shade="3"]{fill:var(--anatomy-shade-3)}
+.rig .iso-top{fill:var(--anatomy-top)}
+.rig .iso-halo{fill:var(--anatomy-halo);stroke:none;filter:blur(9px);opacity:var(--anatomy-halo-opacity)}
+.rig .iso-line{fill:none;stroke:var(--anatomy-lo);stroke-width:var(--anatomy-weight);stroke-linecap:round;stroke-linejoin:round}
+.rig .iso-line[data-tone="hi"]{stroke:var(--anatomy-hi)}.rig .iso-line[data-tone="mid"]{stroke:var(--anatomy-mid)}.rig .iso-line[data-tone="faint"]{stroke:var(--anatomy-faint)}
+.rig .iso-dots circle{fill:var(--anatomy-dot);opacity:.5}.rig .iso-dots[data-tone="hi"] circle{opacity:.9}.rig .iso-dots[data-tone="lo"] circle{opacity:.28}
+.rig .iso-wire-end{fill:var(--anatomy-paper);stroke:var(--anatomy-mid);stroke-width:.6px}
+/* and the rig's own: r-* fills, rs = a drawn solid */
+.rig .rs{stroke:var(--anatomy-lo);stroke-width:.6px;stroke-linejoin:round}.rig .rs[data-tone="mid"]{stroke:var(--anatomy-mid)}.rig .rs[data-tone="hi"]{stroke:var(--anatomy-hi)}
+.rig .r-s0{fill:var(--anatomy-shade-0)}.rig .r-s1{fill:var(--anatomy-shade-1)}.rig .r-s2{fill:var(--anatomy-shade-2)}.rig .r-s3{fill:var(--anatomy-shade-3)}
+.rig .r-top,.rig .r-top2,.rig .r-face{fill:var(--anatomy-top)}.rig .r-win{fill:var(--panel)}.rig .r-dark{fill:var(--anatomy-shade-0)}
+.rig .rk{stroke:color-mix(in srgb,var(--ink) 38%,transparent);stroke-width:.5px;stroke-linejoin:round}
+.rig .r-r0{fill:var(--rk0)}.rig .r-r1{fill:var(--rk1)}.rig .r-r2{fill:var(--rk2)}.rig .r-r3{fill:var(--rk3)}.rig .r-base{fill:var(--rkb)}
+.rig .rt{opacity:.34;pointer-events:none}.rig pattern circle{fill:var(--ink)}.rig pattern path{fill:none;stroke:var(--ink);stroke-width:.5;vector-effect:none}
+.rig .rw1{fill:var(--wall);opacity:.2}.rig .rw2{fill:var(--wall);opacity:.32}.rig .rw3{fill:var(--wall);opacity:.13}
+.rig [data-p]{cursor:pointer}
+.rig [data-p].on .rk{fill:var(--rubric-soft);stroke:var(--rubric);stroke-width:1px}
+/* core: read is full width and solid; skipped is a slimmer hatched spacer, as cores mark a lost stretch */
+.rig .c-read .c-b{fill:url(#rig-g-read)}.rig .c-prog .c-b{fill:url(#rig-g-prog)}
+.rig .c-b{stroke:color-mix(in srgb,var(--water) 58%,#000);stroke-width:.4px}
+.rig .c-read .c-t{fill:color-mix(in srgb,var(--water) 62%,#fff)}.rig .c-prog .c-t{fill:color-mix(in srgb,var(--oil) 62%,#fff)}
+.rig .c-t{stroke:color-mix(in srgb,var(--water) 58%,#000);stroke-width:.35px}
+.rig .c-skip .c-b{fill:url(#rig-hatch);stroke:color-mix(in srgb,var(--oil) 70%,var(--ink));stroke-width:.5px}.rig .c-skip .c-t{fill:color-mix(in srgb,var(--oil) 55%,var(--panel));stroke:none}
+.rig .h0{fill:var(--panel)}.rig .h1{fill:var(--oil)}.rig pattern rect{stroke:none}
+.rig .c-rod{fill:var(--anatomy-shade-2);stroke:var(--anatomy-hi);stroke-width:.5px}
+.rig .c-plan{fill:none;stroke:var(--anatomy-hi);stroke-width:1.4px;stroke-linecap:round;stroke-dasharray:.01 4.2}
+.rig .c-bit{fill:var(--rubric);stroke:color-mix(in srgb,var(--rubric) 60%,var(--ink));stroke-width:.6px}.rig .c-bit2{fill:color-mix(in srgb,var(--rubric) 72%,#fff);stroke:none}
+.rig .g-band{fill:none;stroke:var(--rubric-soft);stroke-width:3px}.rig .g-need{fill:none;stroke:var(--rubric);stroke-width:1.5px;stroke-linecap:round}
+.rig .g-hub{fill:var(--rubric);stroke:var(--panel);stroke-width:.6px}
+.rig .g-dig{fill:var(--ink);font:600 7.4px var(--sans);text-anchor:middle}
+.rig .s-b0{stop-color:color-mix(in srgb,var(--c) 68%,#000)}.rig .s-b1{stop-color:var(--c)}.rig .s-b2{stop-color:color-mix(in srgb,var(--c) 74%,#fff)}
+.rig #rig-g-read{--c:var(--water)}.rig #rig-g-prog{--c:var(--oil)}
+@media (forced-colors:active){.rig svg{forced-color-adjust:none}}

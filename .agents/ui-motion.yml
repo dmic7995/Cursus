@@ -1,0 +1,12 @@
+# Saved motion choice for Cursus (Daniel, 21 December 2026). Read by the ui-motion-catalog,
+# choreograph, interrupt-ui and review-animations skills before any motion work.
+preset: A            # Quiet Polish: U1, U2, U3, T2, T3, T5, M8, L1, L3, E1
+add: []
+exclude: [M1, M3, D5]
+notes: >
+  Gentle. One movement per container, 380 ms open and 240 ms close for an entry (STAGE_TIME in
+  assets/cursus-progress-ui.js), opacity and transform only. It starts on the tap, and every movement
+  starts from what is on screen, so a second tap turns it round halfway. Nothing moves at rest: the
+  background painting drifts on the dashboard only, and the 3D pages stop drawing after 30 s untouched.
+  The site's Motion setting decides before the system's: Dynamic (Full) is the default and keeps motion
+  even when the system asks for less; Reduced leaves fades only; Match OS follows the system.

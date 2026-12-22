@@ -234,7 +234,11 @@ mark{background:var(--rubric-bg);color:var(--rubric);padding:0 2px;border-radius
   z-index:95;
   display:flex;align-items:center;gap:10px;
 }
+.rig-slot{margin:1.8rem 0 0}
+.rig-slot.is-waiting{min-height:min(620px,96vw)}
 body.room-cosmos #desk-fab-top{display:none!important}
+/* Cosmos has its own controls in the bottom left corner; the two floating pills covered them */
+body.room-cosmos #cx-constellation-trigger,body.room-cosmos .cx-sync:not(.warn){display:none!important}
 .cursus-fab-pop-sep{height:1px;background:var(--line);margin:6px 4px}
 .cursus-fab-pop-theme{width:100%;display:flex;align-items:center;gap:8px;text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:500 .82rem var(--sans);cursor:pointer;margin-top:4px;transition:border-color .15s ease,color .15s ease,background-color .15s ease}
 .cursus-fab-pop-theme:hover{border-color:var(--rubric);color:var(--rubric);background:var(--rubric-bg)}
@@ -449,6 +453,7 @@ body.room-cosmos #desk-fab-top{display:none!important}
     </div>
     <div class="dpanel" id="p-vols" role="tabpanel" aria-labelledby="t-vols">
     <ol class="vols" id="vols"></ol>
+    <div class="rig-slot" id="rig-slot" hidden></div>
     <section class="aids-sec" aria-labelledby="aids-heading">
       <div class="aids-head">
         <h2 class="aids-title" id="aids-heading">Interactive Learning Aids</h2>
@@ -900,7 +905,7 @@ function aidCard(a){
 }
 if($("#aids")) STANDALONE.forEach(function(a){ if(a.ready) $("#aids").appendChild(aidCard(a)); });
 
-/* summary line from the tracker itself, e.g. "41 of 312 entries reviewed or mastered (12 mastered), …" */
+/* summary line from the tracker itself, e.g. "41 of 312 entries done in class or mastered (12 mastered), …" */
 function paint(id){
   var c=cache[id], st=$("#s-"+id), m=$("#m-"+id), sv=$("#v-"+id); if(!st) return;
   if(!c||!c.count){ st.textContent="Progress appears once the tracker has opened."; st.className="stat wait"; m.innerHTML=""; m.setAttribute("aria-label","No progress read yet"); sv.textContent=""; return; }
@@ -909,7 +914,7 @@ function paint(id){
   m.innerHTML="";
   if(a){ var got=+a[1], tot=+a[2]||1, ma=d?+d[1]:0, rv=Math.max(0,got-ma);
     [["m-done",ma],["m-rev",rv]].forEach(function(p){ var s=document.createElement("span"); s.className=p[0]; s.style.width=(100*p[1]/tot)+"%"; m.appendChild(s); });
-    m.setAttribute("aria-label",got+" of "+tot+" reviewed or mastered");
+    m.setAttribute("aria-label",got+" of "+tot+" done in class or mastered");
   }
   sv.textContent=(c.save?c.save+" · ":"")+"checked "+new Date(c.at).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
   if(typeof dashCodices!=="undefined"&&dashCodices) dashCodices.update(codexItems());
@@ -1008,6 +1013,30 @@ window.addEventListener("message",function(ev){
     throw {code:"invalid_argument",message:"Unknown request"};
   }).then(function(r){ reply({result:r===undefined?null:r}); },function(e){ reply({error:errOf(e)}); });
 });
+
+/* The coring rig (tools/rig, assets/coring-rig.js): progress in both volumes as two wells. Its files are
+   fetched only when its place on the dashboard comes near, or when Mensura asks for them. The one-file
+   backup does not have them, so there its place stays empty. */
+var rigFiles=null, rigHere=null;
+window.__CURSUS_RIG_READY=function(){
+  if(location.protocol==="file:"||!window.__CURSUS_LOAD) return Promise.reject(new Error("no rig files here"));
+  function js(src){ return new Promise(function(ok,no){ var s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=function(){ s.remove(); no(new Error(src)); }; document.head.appendChild(s); }); }
+  function json(u){ return fetch(u,{cache:"no-cache"}).then(function(r){ if(!r.ok) throw new Error(u+": HTTP "+r.status); return r.json(); }); }
+  return rigFiles=rigFiles||Promise.all([js("assets/mensura-model.js"),js("assets/coring-rig.js"),json("data/mensura/index.json"),json("data/progress/logic-tracker.json"),json("data/progress/natphil.json")])
+    .then(function(v){ return {rig:window.__CURSUS_RIG,model:window.__MENSURA_MODEL,index:v[2],seed:{s:v[3],e:v[4]}}; },function(e){ rigFiles=null; throw e; });
+};
+function placeRig(){
+  var slot=$("#rig-slot"); if(!slot||!window.IntersectionObserver||!window.__CURSUS_LOAD||location.protocol==="file:") return;
+  slot.hidden=false; slot.classList.add("is-waiting");
+  var io=new IntersectionObserver(function(es){
+    if(!es.some(function(e){ return e.isIntersecting; })) return; io.disconnect();
+    window.__CURSUS_RIG_READY().then(function(r){
+      slot.classList.remove("is-waiting");
+      rigHere=r.rig.mount(slot,{index:r.index,model:r.model,seeds:{logic:r.seed,natural:r.seed},open:openEntry});
+    }).catch(function(){ slot.hidden=true; });
+  },{rootMargin:"300px 0px"});
+  io.observe(slot);
+}
 
 /* Open one entry of a tracker from another page. The tracker may still be loading, so the request is
    repeated until it answers "opened" (assets/fab-nav.js), for at most 20 seconds. */
@@ -1324,8 +1353,8 @@ function hydrateLiveProgress(){
     }
     if(ls&&ls.st&&lTotal>0){
       var lDone=0,lMast=0,lProg=0,lSkip=Object.keys(ls.sk||{}).length;
-      Object.keys(ls.st).forEach(function(k){ var v=ls.st[k]; if(v==="done"){ lDone++; lMast++; } else if(v==="rev"||v==="class"){ lDone++; } else if(v==="prog"){ lProg++; } });
-      cache.logic={count:lDone+" of "+lTotal+" entries reviewed or mastered ("+lMast+" mastered)"+(lProg?", "+lProg+" in progress":"")+(lSkip?", "+lSkip+" skipped in class":""),save:"Live snapshot",at:ls.t||Date.now()};
+      Object.keys(ls.st).forEach(function(k){ var v=ls.st[k]; if(v==="done"){ lDone++; lMast++; } else if(v==="rev"||v==="rev2"||v==="class"){ lDone++; } else if(v==="prog"){ lProg++; } });
+      cache.logic={count:lDone+" of "+lTotal+" entries done in class or mastered ("+lMast+" mastered)"+(lProg?", "+lProg+" in progress":"")+(lSkip?", "+lSkip+" skipped in class":""),save:"Live snapshot",at:ls.t||Date.now()};
       paint("logic");
     }
   }catch(e){}
@@ -1341,8 +1370,8 @@ function hydrateLiveProgress(){
     }
     if(ns&&ns.st&&nTotal>0){
       var nDone=0,nMast=0,nProg=0,nSkip=Object.keys(ns.sk||{}).length;
-      Object.keys(ns.st).forEach(function(k){ var v=ns.st[k]; if(v==="done"){ nDone++; nMast++; } else if(v==="rev"){ nDone++; } else if(v==="prog"){ nProg++; } });
-      cache.natural={count:nDone+" of "+nTotal+" entries reviewed or mastered ("+nMast+" mastered)"+(nProg?", "+nProg+" in progress":"")+(nSkip?", "+nSkip+" skipped in class":""),save:"Live snapshot",at:ns.t||Date.now()};
+      Object.keys(ns.st).forEach(function(k){ var v=ns.st[k]; if(v==="done"){ nDone++; nMast++; } else if(v==="rev"||v==="rev2"){ nDone++; } else if(v==="prog"){ nProg++; } });
+      cache.natural={count:nDone+" of "+nTotal+" entries done in class or mastered ("+nMast+" mastered)"+(nProg?", "+nProg+" in progress":"")+(nSkip?", "+nSkip+" skipped in class":""),save:"Live snapshot",at:ns.t||Date.now()};
       paint("natural");
     }
   }catch(e){}
@@ -1355,6 +1384,7 @@ function hydrateLiveProgress(){
   }
 }
 function boot(){
+  placeRig();
   hydrateLiveProgress();
   var h=""; try{ h=location.hash.slice(1); }catch(e){}
   show(h);

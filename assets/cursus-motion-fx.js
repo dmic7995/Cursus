@@ -3,8 +3,8 @@
    - Zero full-screen mix-blend-mode/SVG grain, zero scroll-linked parallax on full-bleed paintings
    - Strips stacked backdrop-filter from scrolling cards (blur reserved for floating popovers/FABs only)
    - CSS containment (contain: layout style) on .cx-nat-sec + pure GPU transform/opacity stage open/close
-   - Zettelkasten slip-card styling, recessed edge-faded rail tray, orderly tapestry weft-band unveiling,
-     animated gilt loom-rule, and serene over-damped spring scroll glides
+   - Zettelkasten slip-card styling, recessed edge-faded rail tray and over-damped spring scroll glides
+   - One entrance per container: a module's opening is moved once, by cursus-progress-ui.js
    - 8 dual-mode Light/Dark WCAG-AA palettes + 4 low-strain font pairings from pre-1955 library (syncs shell <-> iframes)
    - Bottom-left Constellation pill + bulletproof Latest "In Progress" & "Back to Top" cross-frame spring bridge
    - Zero MutationObserver churn (0% CPU at rest). Preserves all verify_cursus.py guards untouched. */
@@ -294,22 +294,17 @@
         "border-left:3.5px solid var(--rubric)!important;" +
         "box-shadow:0 10px 28px -14px rgba(0,0,0,.24)!important;" +
         "border-radius:10px;" +
-        "will-change:transform,opacity" +
+        "will-change:auto" +
       "}" +
       ".cx-stage-bar{" +
         "position:sticky;top:0;z-index:6;" +
         "background:var(--panel);padding:9px 4px 10px;margin:-4px 0 12px;" +
         "border-bottom:1px solid color-mix(in srgb,var(--line) 72%,transparent)" +
       "}" +
-      "@keyframes cxLoomSweep{from{transform:scaleX(0) translateZ(0);opacity:.3}to{transform:scaleX(1) translateZ(0);opacity:1}}" +
       ".cx-stage-bar::after{" +
         "content:\"\";position:absolute;left:0;right:0;bottom:-1px;height:1.5px;pointer-events:none;" +
-        "background:linear-gradient(90deg,var(--rubric) 0%,var(--gilt) 55%,transparent 100%);" +
-        "transform-origin:0 50%;animation:cxLoomSweep 460ms var(--cx-spring-ease) both" +
+        "background:linear-gradient(90deg,var(--rubric) 0%,var(--gilt) 55%,transparent 100%)" +
       "}" +
-      "@keyframes cxWeftReveal{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:translate3d(0,0,0)}}" +
-      ".cx-stage > .entry,.cx-stage > .k-entry{animation:cxWeftReveal 380ms var(--cx-serene-ease) both;animation-delay:55ms}" +
-      ".cx-stage blockquote,.cx-stage .cx-lib-quote{animation:cxWeftReveal 400ms var(--cx-serene-ease) both;animation-delay:110ms}" +
       "@keyframes cxStatusBreath{" +
         "0%{border-color:var(--gilt)}" +
         "50%{border-color:var(--rubric)}" +
@@ -378,13 +373,12 @@
 
       /* Accessibility */
       "@media (prefers-reduced-motion:reduce){" +
-        ".cx-fx-folio,.cx-jump-halo,.cx-status-breath,.cx-stage-bar::after,.cx-stage > .entry,.cx-stage > .k-entry,.cx-stage blockquote,#" + RUBRIC_ID + "{animation:none!important;transform:none!important}" +
-        ".cx-nat-sec,.cx-tile,.vol,.rf-card{transition:none!important}" +
+        ":root:not([data-motion=\"full\"]) :is(.cx-fx-folio,.cx-jump-halo,.cx-status-breath,#" + RUBRIC_ID + "){animation:none!important;transform:none!important}" +
+        ":root:not([data-motion=\"full\"]) :is(.cx-nat-sec,.cx-tile,.vol,.rf-card){transition:none!important}" +
       "}" +
       ":root[data-motion=\"reduced\"] .cx-fx-folio," +
       ":root[data-motion=\"reduced\"] .cx-jump-halo," +
       ":root[data-motion=\"reduced\"] .cx-status-breath," +
-      ":root[data-motion=\"reduced\"] .cx-stage-bar::after," +
       ":root[data-motion=\"reduced\"] #" + RUBRIC_ID + "{animation:none!important;transform:none!important}";
     (document.head || document.documentElement).appendChild(s);
   }
@@ -434,44 +428,6 @@
       if (window.CursusConstellation) window.CursusConstellation.open();
     };
     (document.head || document.documentElement).appendChild(sc);
-  }
-
-  /* =========================================================================
-     3. PURE GPU SOOTHING TAPESTRY STAGE OPEN/CLOSE (ZERO HEIGHT / ZERO CLIP-PATH)
-     ========================================================================= */
-  function upgradeStageFoldToGPU() {
-    if (IS_SHELL || typeof Element === "undefined" || !Element.prototype.animate) return;
-    if (Element.prototype.animate.__cxGpuFoldV45) return;
-    var origAnimate = Element.prototype.animate;
-    var wrapped = function (keyframes, options) {
-      try {
-        if (!reducedMotion() && this && this.classList && this.classList.contains("cx-stage") && Array.isArray(keyframes) && keyframes.length === 2) {
-          var f0 = keyframes[0], f1 = keyframes[1];
-          if (f0 && f1 && ("height" in f0 || "height" in f1 || "clipPath" in f0 || "clipPath" in f1)) {
-            var opening = String(f0.height || "") === "0px" || Number(f0.opacity) === 0;
-            var gpuFrames = opening
-              ? [
-                  { opacity: 0, transform: "translate3d(0,-12px,0) scale3d(0.992,0.985,1)" },
-                  { opacity: 1, transform: "translate3d(0,0,0) scale3d(1,1,1)" }
-                ]
-              : [
-                  { opacity: 1, transform: "translate3d(0,0,0) scale3d(1,1,1)" },
-                  { opacity: 0, transform: "translate3d(0,-8px,0) scale3d(0.994,0.99,1)" }
-                ];
-            var opts = (options && typeof options === "object")
-              ? Object.assign({}, options, {
-                  duration: opening ? 380 : 260,
-                  easing: opening ? "cubic-bezier(0.16, 1, 0.3, 1)" : "cubic-bezier(0.22, 0.61, 0.36, 1)"
-                })
-              : { duration: opening ? 380 : 260, easing: "cubic-bezier(0.16, 1, 0.3, 1)" };
-            return origAnimate.call(this, gpuFrames, opts);
-          }
-        }
-      } catch (e) {}
-      return origAnimate.call(this, keyframes, options);
-    };
-    wrapped.__cxGpuFoldV45 = true;
-    Element.prototype.animate = wrapped;
   }
 
   /* =========================================================================
@@ -944,7 +900,6 @@
   }
 
   function boot() {
-    upgradeStageFoldToGPU();
     injectCSS();
     applyStudioAesthetic();
     ensureOverlays();

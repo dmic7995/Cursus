@@ -67,7 +67,7 @@
         "#"+VEIL_ID+"::after{background:var(--panel,#fbf7ed)!important}" +
       "}" +
       "@media (prefers-reduced-motion:reduce){" +
-        "#"+VEIL_ID+",body.cx-pane-out,body.cx-pane-in{transition:none!important}" +
+        ":root:not([data-motion=\"full\"]) #"+VEIL_ID+",:root:not([data-motion=\"full\"]) body.cx-pane-out,:root:not([data-motion=\"full\"]) body.cx-pane-in{transition:none!important}" +
       "}" +
       ":root[data-motion=\"reduced\"] #"+VEIL_ID+"," +
       ":root[data-motion=\"reduced\"] body.cx-pane-out," +

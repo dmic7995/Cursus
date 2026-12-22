@@ -151,10 +151,10 @@ summary.hint{display:inline-flex;align-items:center;min-height:32px;cursor:point
 @media (pointer:coarse){.toast button{min-height:44px}}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media (prefers-reduced-motion:no-preference){
-  .open-in{animation:rise .22s cubic-bezier(.2,.7,.2,1) both}
-  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-}
+.open-in{animation:rise .22s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+:root[data-motion="reduced"] .open-in{animation:none}
+@media (prefers-reduced-motion:reduce){:root:not([data-motion="full"]) .open-in{animation:none}}
 @media (forced-colors:active){.cal i,.chip::before{forced-color-adjust:none}}
 </style>
 </head>
@@ -284,7 +284,8 @@ function build(d){
 }
 function note(x){ if(x.quiz){ var z=rec[x.tr].qz||{}, s=x.tr==="l"?(z.bank||{}):z; return own(s.nt,x.tr==="l"?x.k.slice(2):String(x.no))||""; } return own(rec[x.tr].nt,x.id)||""; }
 function status(x){ return own(rec[x.tr].st,x.id)||""; }
-function isRead(x){ var s=status(x); return s==="rev"||s==="done"; }
+/* the trackers' words: "rev" Done in Class, "rev2" Reviewed, "done" Mastered */
+function isRead(x){ var s=status(x); return s==="rev"||s==="rev2"||s==="done"; }
 function skipped(x){ return !!own(rec[x.tr].sk,x.id)&&!isRead(x); }
 function when(x,f){ return (own(rec[x.tr].dt,x.id)||{})[f]||""; }
 function studying(){
@@ -440,7 +441,7 @@ function tools(x,opt){
   if(!x.quiz){ cb=el("button","act","Cite"); cb.type="button"; cb.setAttribute("aria-expanded","false"); cb.addEventListener("click",function(){ if(box){ box.remove(); box=null; } else { box=citeBox(x); row.after(box); } cb.setAttribute("aria-expanded",String(!!box)); }); row.appendChild(cb); }
   row.appendChild(opener(x)); if(opt) opt(row); return row;
 }
-function chip(x){ var r=Q.r[x.k], c, t; if(r&&!r.z){ c="d"; t=r.d<=today()?"Due":"Next review "+dayName(r.d); } else if(skipped(x)){ c="k"; t="Skipped in class"; } else if(status(x)==="done"){ c=""; t="Mastered"; } else if(isRead(x)){ c=""; t="Reviewed"; } else if(status(x)==="prog"){ c="n"; t="In progress"; } else { c="n"; t="Not read yet"; } return el("span","chip "+c,t); }
+function chip(x){ var r=Q.r[x.k], c, t; if(r&&!r.z){ c="d"; t=r.d<=today()?"Due":"Next review "+dayName(r.d); } else if(skipped(x)){ c="k"; t="Skipped in class"; } else if(status(x)==="done"){ c=""; t="Mastered"; } else if(isRead(x)){ c=""; t=status(x)==="rev2"?"Reviewed":"Done in class"; } else if(status(x)==="prog"){ c="n"; t="In progress"; } else { c="n"; t="Not read yet"; } return el("span","chip "+c,t); }
 
 /* ---------- today's review ---------- */
 var again=[], later=[], cur=null, shown=false, lastDone=null, extra=0, seen=[];
@@ -450,7 +451,7 @@ function plan(){
   for(k in Q.r){ r=Q.r[k]; if(r.f!==T&&r.u&&ymd(new Date(r.u))===T) did.c++; if(r.f===T&&!r.z){ if(r.o==="k") did.k++; else if(r.o==="r"||r.o==="q") did.r++; } if(!r.z&&r.d<=T&&alive(k)) due.push(by[k]); }
   due.sort(function(a,b){ return Q.r[a.k].d<Q.r[b.k].d?-1:Q.r[a.k].d>Q.r[b.k].d?1:a.n-b.n; });
   var skipAll=items.filter(function(x){ return skipped(x)&&!Q.r[x.k]; }).sort(function(a,b){ var p=when(a,"k")||"0", q=when(b,"k")||"0"; return p<q?-1:p>q?1:a.n-b.n; });
-  var readAll=studying().filter(function(x){ return !Q.r[x.k]; }).concat(items.filter(function(x){ return status(x)==="rev"&&!Q.r[x.k]; }).sort(function(a,b){ var p=when(a,"s")||"0", q=when(b,"s")||"0"; return p<q?-1:p>q?1:a.n-b.n; }));
+  var readAll=studying().filter(function(x){ return !Q.r[x.k]; }).concat(items.filter(function(x){ return isRead(x)&&status(x)!=="done"&&!Q.r[x.k]; }).sort(function(a,b){ var p=when(a,"s")||"0", q=when(b,"s")||"0"; return p<q?-1:p>q?1:a.n-b.n; }));
   /* the skipped always start; the read ones wait while more is due than one day allows, so the load stays level */
   cap=Math.max(0,setting("c")-did.c); var all=due.length; due=due.slice(0,cap);
   var a=skipAll.slice(0,Math.max(0,setting("k")+extra-did.k)).filter(function(x){ return later.indexOf(x.k)<0; }), c=all>cap?[]:readAll.slice(0,Math.max(0,setting("r")-did.r));
@@ -515,7 +516,7 @@ function drawDone(m,p){
   m.appendChild(el("h2","ttl",seen.length?"Done for today":"Nothing due today"));
   var nx=Object.keys(Q.r).filter(function(k){ return !Q.r[k].z&&alive(k)&&Q.r[k].d>today(); }).map(function(k){ return Q.r[k].d; }).sort(), t=[];
   if(seen.length) t.push("You went over "+some(seen.length,"entry","entries")+"."); if(nx.length) t.push("The next review is "+dayName(nx[0])+": "+some(nx.filter(function(d){ return d===nx[0]; }).length,"entry","entries")+"."); 
-  if(!t.length) t.push("Entries join the review once you mark them Reviewed or Skipped in class in a tracker.");
+  if(!t.length) t.push("Entries join the review once you mark them Done in Class, Reviewed or Skipped in class in a tracker.");
   m.appendChild(el("p","txt",t.join(" ")));
   if(p.skipLeft){ var r=el("div","row txt"), b=el("button","act main","Read "+Math.min(8,p.skipLeft)+" more skipped entries"); b.type="button"; b.addEventListener("click",function(){ later=[]; extra+=8; cur=null; draw(true); }); r.appendChild(b); r.appendChild(el("span","hint",some(p.skipLeft,"skipped entry","skipped entries")+" not started")); m.appendChild(r); }
   if(open.length){ var d=el("div","txt"); d.appendChild(el("span","lab m","Read here, still marked Skipped in the tracker")); d.appendChild(el("p","hint","Open each one to mark it Reviewed.")); var w=el("div","row"); w.style.marginTop=".5rem"; open.forEach(function(x){ w.appendChild(opener(x,x.t)); }); d.appendChild(w); m.appendChild(d); }
