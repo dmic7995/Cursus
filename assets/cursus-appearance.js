@@ -502,9 +502,9 @@
     s.id = "cursus-liquid-glass-css";
     s.textContent =
       ":root,:root[data-theme=\"light\"]{" +
-        "--lg-surface:color-mix(in srgb,var(--panel,#fbf7ed) 54%,transparent);" +
+        "--lg-surface:color-mix(in srgb,var(--panel,#fbf7ed) 68%,transparent);" +
         "--lg-surface-read:color-mix(in srgb,var(--panel,#fbf7ed) 74%,transparent);" +
-        "--lg-surface-float:color-mix(in srgb,var(--panel,#fbf7ed) 58%,transparent);" +
+        "--lg-surface-float:color-mix(in srgb,var(--panel,#fbf7ed) 70%,transparent);" +
         "--lg-rim-top:rgba(255,254,250,.88);" +
         "--lg-rim-inner:color-mix(in srgb,var(--gilt,#866a2a) 28%,rgba(255,255,255,.48));" +
         "--lg-spot:rgba(255,253,246,.52);" +
@@ -519,12 +519,12 @@
         "--cx-art-veil:radial-gradient(ellipse at 50% 42%,color-mix(in srgb,var(--bg,#f7f0de) 8%,transparent) 0%,color-mix(in srgb,var(--bg,#f7f0de) 34%,transparent) 100%);" +
       "}" +
       ":root[data-theme=\"dark\"]{" +
-        "--lg-surface:color-mix(in srgb,var(--panel,#1e1812) 50%,transparent);" +
+        "--lg-surface:color-mix(in srgb,var(--panel,#1e1812) 72%,transparent);" +
         "--lg-surface-read:color-mix(in srgb,var(--panel,#1e1812) 72%,transparent);" +
-        "--lg-surface-float:color-mix(in srgb,var(--panel,#1e1812) 56%,transparent);" +
+        "--lg-surface-float:color-mix(in srgb,var(--panel,#1e1812) 74%,transparent);" +
         "--lg-rim-top:rgba(255,244,218,.28);" +
         "--lg-rim-inner:color-mix(in srgb,var(--gilt,#d4ae5a) 30%,rgba(255,255,255,.08));" +
-        "--lg-spot:color-mix(in srgb,var(--gilt,#d4ae5a) 22%,rgba(255,248,230,.14));" +
+        "--lg-spot:color-mix(in srgb,var(--gilt,#d4ae5a) 9%,rgba(255,248,230,.05));" +
         "--lg-halo:color-mix(in srgb,var(--rubric,#e05a5d) 12%,transparent);" +
         "--lg-top-sheen:rgba(255,245,222,.10);" +
         "--lg-bot-tint:rgba(0,0,0,.22);" +
@@ -564,6 +564,7 @@
       /* Fixed-Viewport Renaissance Art Cinematographic Stage (stays locked while scrolling!) */
       "#cx-art-stage{" +
         "position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:0;pointer-events:none;overflow:hidden;" +
+        "background:var(--bg,#f7f0de);" + /* paper, not white, while a painting loads or when it cannot */
         "opacity:1;transition:opacity 520ms ease;" +
       "}" +
       "#cx-art-stage[hidden]," +
@@ -596,6 +597,25 @@
       "#cx-art-stage[data-rest] .cx-art-light{animation-play-state:paused}" +
       ":root[data-art=\"static\"] #cx-art-stage .cx-art-light," +
       ":root[data-motion=\"reduced\"] #cx-art-stage .cx-art-light{animation:none!important;opacity:.36}" +
+
+      /* Text on glass: the small grey and, in the dark, the red are made stronger inside these panels, so the
+         painting can stay visible behind them. Measured by tools/checks/contrast_pages.py. */
+      ":root{--glass-mute:color-mix(in srgb,var(--ink,#22190f) 74%,var(--mute,#6b5d4e));--sheet-mute:color-mix(in srgb,var(--ink,#22190f) 24%,var(--mute,#6b5d4e));--glass-red:var(--rubric,#a11a1e);--glass-red-small:var(--rubric,#a11a1e)}" +
+      ":root[data-theme=\"dark\"]{--glass-red:color-mix(in srgb,var(--rubric,#e05a5d) 62%,#fff);--glass-red-small:color-mix(in srgb,var(--rubric,#e05a5d) 46%,#fff)}" +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) :is(.desk-head,header.k-top,header.top,.vol,.aids-head,.foot,.legend,.k-legend,.controls,.k-controls,.sticky,.k-sticky,#v-track>:is(.k-note,.note),#cx-art-pill){--mute:var(--glass-mute);--muted:var(--glass-mute)}" +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) :is(.desk-head,header.k-top,header.top,.vol,#cx-art-pill){--rubric:var(--glass-red)}" +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) :is(.desk-head .eyebrow,.vol .term,.aids-head,#cx-art-pill){--rubric:var(--glass-red-small)}" +
+
+      /* Every tab of the trackers but the first is something to read: one sheet at the reading strength DESIGN.md sets
+         (92%), and no blur, since it is long. The text used to lie on the bare painting. */
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) :is(.k-view.on,.view.on):not(#v-track){" +
+        "--mute:var(--sheet-mute);--muted:var(--sheet-mute);" +
+        "background-color:color-mix(in srgb,var(--bg,#f7f0de) 93%,transparent);border:1px solid color-mix(in srgb,var(--line,#d9cbae) 80%,transparent);" +
+        "border-radius:10px;padding:clamp(12px,1.6vw,20px) clamp(12px,1.9vw,24px);margin-top:10px;" +
+      "}" +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) #v-track>h2{" +
+        "background-color:color-mix(in srgb,var(--bg,#f7f0de) 93%,transparent);border:1px solid color-mix(in srgb,var(--line,#d9cbae) 80%,transparent);border-radius:8px;padding:9px 14px;" +
+      "}" +
 
       /* Remove solid outer backgrounds on both shell (#desk & scrollable #room) and embedded trackers */
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]), " +
@@ -654,6 +674,9 @@
       "}" +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .foot," +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .legend," +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) #v-track>.k-legend," +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) #v-track>.k-note:not(:empty)," +
+      ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) #v-track>.note:not(:empty)," +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .k-controls," +
       ":root[data-cx-art-active=\"1\"]:not([data-art=\"off\"]):not([data-glass=\"off\"]) .controls{" +
         "background-color:var(--lg-surface-float)!important;" +
@@ -698,7 +721,7 @@
         "font-family:var(--sans,\"IBM Plex Sans\",system-ui,sans-serif);font-size:12px;color:var(--ink,#22190f);" +
         "transition:opacity 240ms ease,transform 240ms ease;" +
       "}" +
-      "#cx-art-pill[hidden]," +
+      "#cx-art-pill[hidden],#cx-art-pill:has(.cx-art-t:empty)," +
       ":root[data-art=\"off\"] #cx-art-pill," +
       ":root[data-glass=\"off\"] #cx-art-pill{display:none!important}" +
       "#cx-art-pill .cx-art-meta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}" +
@@ -716,10 +739,10 @@
       "@media (pointer:coarse){#cx-art-pill button{min-width:36px;min-height:36px;touch-action:manipulation}}" +
 
       /* Clickable dashboard module cards (replaces "Open _____" button with full-card tap/click) */
-      "#desk .vol:not(.planned) button.open:not(.alt){display:none!important}" +
-      "#desk .vol:not(.planned) .row.cx-row-empty{display:none!important}" +
+      /* the button stays for the keyboard and for screen readers, but is not drawn */
+      "#desk .vol:not(.planned) button.open:not(.alt),#desk .vol:not(.planned) .row.cx-row-empty{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;border:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap}" +
       "#desk .vol:not(.planned).cx-card-link{cursor:pointer;-webkit-tap-highlight-color:transparent}" +
-      "#desk .vol:not(.planned).cx-card-link:focus-visible{outline:2px solid var(--rubric,#a11a1e)!important;outline-offset:3px!important}" +
+      "#desk .vol:not(.planned).cx-card-link:has(button.open:not(.alt):focus-visible){outline:2px solid var(--rubric,#a11a1e)!important;outline-offset:3px!important}" +
 
       /* 1. Operate & Dashboard Modular Housing Units */
       ":root:not([data-glass=\"off\"]) .vol:not(.planned)," +
@@ -821,6 +844,7 @@
 
       /* Mobile / iOS Safari GPU & memory guard: prevent WebKit tab-crash loops under glass/art */
       "@media (pointer:coarse){" +
+        "#v-track>.k-legend,#v-track>:is(.k-note,.note){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}" +
         ":root:not([data-glass=\"off\"]) .vol:not(.planned)," +
         ":root:not([data-glass=\"off\"]) .rf-card," +
         ":root:not([data-glass=\"off\"]) .cx-unit," +
@@ -1088,6 +1112,7 @@
       return true;
     }
 
+    var misses = 0;
     function scheduleNext() {
       stopTimer();
       var aMode = document.documentElement.getAttribute("data-art");
@@ -1116,6 +1141,7 @@
       if (!inImg || !outImg) return;
 
       var commitLayer = function () {
+        misses = 0;
         inImg.style.objectPosition = plate.pos || "50% 42%";
         if (activeAnim) {
           /* keep the outgoing painting where the drift had taken it, or it would jump as it fades */
@@ -1154,7 +1180,11 @@
       inImg.onerror = function () {
         inImg.onerror = null;
         if (!manual && deck.length > 1) {
-          timer = setTimeout(function () { showPlate((idx + 1) % deck.length, false); }, 1500);
+          /* After three in a row the host is refusing or out of reach: asking every 1.5 s for ever only makes
+             that last longer, so wait 30 s, then twice as long each time, up to 15 minutes. */
+          misses++;
+          stopTimer();
+          timer = setTimeout(function () { showPlate((idx + 1) % deck.length, false); }, misses < 3 ? 1500 : Math.min(900000, 30000 * Math.pow(2, misses - 3)));
         }
       };
       inImg.src = plate.url;
@@ -1298,7 +1328,7 @@
       topPop = document.createElement("div");
       topPop.id = "cx-top-pop";
       topPop.className = "cursus-fab-popover";
-      topPop.setAttribute("role", "menu");
+      topPop.setAttribute("role", "group");
       topPop.setAttribute("aria-label", "Quick jump options");
       document.body.appendChild(topPop);
     }
@@ -1335,7 +1365,6 @@
       var progBtn = document.createElement("button");
       progBtn.type = "button";
       progBtn.className = "cx-top-act";
-      progBtn.setAttribute("role", "menuitem");
       if (!hasProg) progBtn.disabled = true;
       progBtn.innerHTML =
         '<span class="cx-top-ico prog" aria-hidden="true">◎</span>' +
@@ -1361,7 +1390,6 @@
       var goTopBtn = document.createElement("button");
       goTopBtn.type = "button";
       goTopBtn.className = "cx-top-act";
-      goTopBtn.setAttribute("role", "menuitem");
       goTopBtn.innerHTML =
         '<span class="cx-top-ico" aria-hidden="true">↑</span>' +
         '<span class="cx-top-txt">' +
@@ -1550,9 +1578,6 @@
       var openBtn = card.querySelector("button.open:not(.alt)");
       if (!openBtn) continue;
 
-      openBtn.setAttribute("aria-hidden", "true");
-      openBtn.tabIndex = -1;
-
       var row = openBtn.closest(".row");
       if (row) {
         var hasOther = false;
@@ -1565,25 +1590,12 @@
       if (card.__cxCardWired) continue;
       card.__cxCardWired = true;
       card.classList.add("cx-card-link");
-      card.tabIndex = 0;
-      var label = (openBtn.textContent || "").trim();
-      if (label) card.setAttribute("aria-label", label);
-      if (!card.querySelector("a, button:not(.open)")) {
-        card.setAttribute("role", "button");
-      }
 
       (function (c, btn) {
         c.addEventListener("click", function (ev) {
           if (ev.target && ev.target.closest && ev.target.closest("a, button, input, select, textarea, summary")) return;
           if (window.getSelection && String(window.getSelection()).trim().length > 0) return;
           btn.click();
-        });
-        c.addEventListener("keydown", function (ev) {
-          if (ev.target !== c) return;
-          if (ev.key === "Enter" || ev.key === " ") {
-            ev.preventDefault();
-            btn.click();
-          }
         });
       })(card, openBtn);
     }

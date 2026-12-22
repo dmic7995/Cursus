@@ -24,7 +24,7 @@ assets/mensura-model.js            The one place progress figures are worked out
 assets/coring-rig.js               Generated: the two-well coring rig (Fig 2). Edit the files in tools/rig, then node tools/rig/build.mjs --kit <anatomy kit folder>; also after data/mensura/index.json changes
 assets/fleet/lod.js                Cosmos & Ships: craft by level of detail and merged models. Place craft as before; set userData.beaconOp and userData.dep instead of touching their parts
 .agents/ui-motion.yml              The saved motion choice; read it before any motion work
-sw.js                              Offline Service Worker (network-first with cache fallback; pre-caches shell, pages, assets, and data/**)
+sw.js                              Offline Service Worker (network-first with cache fallback; pre-caches shell, pages, assets, and data/**). Keeps only good answers, and uses the kept copy when the server sends an error or a web page in place of a script or data file
 .agents/skills/manifest.yml        Repo-scoped AI skill routing manifest (cursus-library-map, cursus-ui-verify, cursus-design-guard)
 pages/logic.html                   Logica tracker: markup, CSS, all interactive JS
 pages/logic/triplex.html           Logica "Triplex" view markup (<div id="tri-root">)
@@ -68,6 +68,13 @@ tools/build_citations.py           Finds the printed page and lines of every Lat
 tools/rig/spec.json                The rigs' dimensions in feet, each with its source (title and page) or marked as a judgement. Start here to change a rig
 tools/rig/geometry.mjs             Works out every part of both rigs from spec.json, for the drawing and the solid model
 tools/rig/cad/{rigs,check}.py      The rigs and the core barrel as solid models, and the check that measures them and looks for collisions (needs the text-to-cad skill)
+tools/checks/break_pages.py        Feeds every page the worst realistic data (cut off, wrong kind, empty, two years of notes, no storage, missing files) and reports what breaks
+tools/checks/offline_pages.py      Opens Logica again with no network, and with the server answering badly
+tools/checks/axe_pages.py          Accessibility (WCAG 2.2 AA) on every page, both themes; --inside opens every tab, sheet and menu too
+tools/checks/contrast_pages.py     Contrast of the text over the paintings, measured from the pixels; --paintings goes through the whole slideshow
+tools/checks/keyboard_pages.py     Walks every page with the Tab key
+.github/workflows/checks.yml       Runs verify_cursus.py and the five checks above on every pull request
+docs/IPAD-CHECK.md                 What to try on the iPad itself, because no check here can
 tools/build_single.py              Rebuilds Hugon_s_Cursus_Tracker.html from the modules + progress (run after every edit)
 tools/verify_cursus.py             Checker: sizes, links, JSON validity, backup in sync (run after every edit)
 tools/cursus_lib.py                Shared code for the two tools above (same rules as assets/loader.js)
@@ -142,5 +149,7 @@ Stored in `cursus-repetitio-v1`, account record `review`, file `data/progress/re
 8. **To add a page:** add `pages/<id>.html` and a line in `assets/manifest.json`, then the entry in `VOLS`/`STANDALONE` in `index.html` (see the comment at the top of that script).
 9. **The library-referencing task** writes passages into `data/logica/lib.json` and `data/natural/lib.json` (`e` = entries by unit id, `done` = completed).
 10. **After editing, run** `python3 -I tools/build_single.py`, then `python3 -I tools/verify_cursus.py`. The checker must print `ALL CHECKS PASSED`. Commit both the edit and the rebuilt backup to `main` (the workflow rebuilds it too if you forget); Pages redeploys in about a minute.
+   - The checks in `tools/checks` need Playwright (`pip install playwright pillow numpy`, then `playwright install chromium webkit`). `CHROME=/path/to/chrome` uses an installed Chrome, and `ENGINE=webkit` runs any of them in Safari's engine. They run on every pull request.
+   - A save must never be stamped earlier than the copy it changes: use `Math.max(Date.now(), (+old.t||0)+1)`. The newest stamp wins when copies merge, so a device with a fast clock could otherwise make later edits lose.
 11. **Open pages through `index.html`** (for example `index.html#logic`), not directly: page files hold placeholders until the loader fills them. Local testing needs an http server (`python3 -m http.server`), not `file://`.
 12. **Pull before you edit `assets/cursus-progress-ui.js`, and edit the current file, never an older copy.** On 17 Dec 2026 a motion pass made from a stale copy silently undid the module open/close fixes, so modules stopped closing. `tools/verify_cursus.py` now fails if any of those fixes disappears (it lists which one); the GitHub Action runs it on every push, so a red check after a push to `assets/` means a fix was lost. Two rules in that file keep the page smooth: `runAll()` must empty `listObserver`'s queue when it finishes (its own DOM edits otherwise wake the observer in an endless loop), and refreshes write text through `setText()`, which skips unchanged text.

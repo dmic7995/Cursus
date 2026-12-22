@@ -1223,7 +1223,7 @@
 
       var rail=document.createElement("div");
       rail.className="cx-rail";
-      rail.setAttribute("role", "list");
+      rail.setAttribute("role", "group");
       rail.setAttribute("aria-label", g.title + " modules");
 
       var meter=document.createElement("div");
@@ -1268,7 +1268,7 @@
         stepPrevBtn.type="button";
         stepPrevBtn.className="cx-stage-step";
         stepPrevBtn.textContent="← Prev";
-        stepPrevBtn.setAttribute("aria-label", "Previous sub-module in rail");
+        stepPrevBtn.setAttribute("aria-label", "Prev sub-module in rail");
         stepPrevBtn.disabled=(openSubIndex <= 0);
 
         var stepNextBtn=document.createElement("button");
@@ -1364,7 +1364,6 @@
           tile.type="button";
           tile.className="cx-tile" + (sKey ? " st-"+sKey : "") + (isOpen ? " is-open" : "");
           tile.dataset.eid=eid;
-          tile.setAttribute("role", "listitem");
           tile.setAttribute("aria-expanded", isOpen ? "true" : "false");
           tile.innerHTML=
             '<div class="cx-tile-top">' +
@@ -1421,7 +1420,6 @@
         var uTile=document.createElement("button");
         uTile.type="button";
         uTile.className="cx-tile";
-        uTile.setAttribute("role", "listitem");
         uTile.setAttribute("aria-expanded", "false");
         uTile.innerHTML=
           '<div class="cx-tile-top"><span class="cx-tile-ref"></span></div>' +

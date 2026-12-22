@@ -358,7 +358,7 @@ function draw(){ drawn.forEach(function(f){ f(); }); }
 
 function refresh(){
   var today=dayOf(Date.now()), src={}, last=0;
-  INDEX.volumes.forEach(function(v){ var r=record(v.id); src[v.id]=r.from; last=Math.max(last,(r.r&&r.r.t)||0); data[v.id]=analyse(v,r.r,today); });
+  INDEX.volumes.forEach(function(v){ var r=record(v.id); src[v.id]=r.from; var t=(r.r&&+r.r.t)||0; if(t<=Date.now()+DAY) last=Math.max(last,t); data[v.id]=analyse(v,r.r,today); });
   var where=src.logic===src.natural?(src.logic==="browser"?"this browser’s trackers":"the synced snapshot"):"this browser’s trackers and the synced snapshot";
   $("#src").textContent="Read from "+where+(last?". Last change "+fmt(dayOf(last))+".":".");
   paint();

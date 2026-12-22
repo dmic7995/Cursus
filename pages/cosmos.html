@@ -858,7 +858,7 @@ html{scroll-behavior:smooth}
     <!-- TOP BAR: Editorial Title + Unobstructed Docked Legend -->
     <header class="topbar">
       <div class="brand-block">
-        <div class="brand-title">Arbor Porphyriana Cosmos <span>· Thomistic Logic</span></div>
+        <div class="brand-title" role="heading" aria-level="1">Arbor Porphyriana Cosmos <span>· Thomistic Logic</span></div>
         <div class="brand-sub" id="brand-sub">Porphyrian Tree · Minor &amp; Major Logic · Cosmology · Psychology (405 Qs)</div>
       </div>
       <div class="exam-bar">
@@ -874,7 +874,7 @@ html{scroll-behavior:smooth}
       </div>
     </header>
 
-    <div class="app-shell">
+    <div class="app-shell" role="main">
       <!-- LEFT STAGE: 100% Unobstructed 3D Cosmos Canvas + Docked Bottom Tour Bar -->
       <div class="stage-column">
         <div class="viewport-wrap">
@@ -3970,7 +3970,7 @@ ${entry.a}`;
     panelBtn.type = 'button'; panelBtn.className = 'panel-toggle';
     vpWrap.appendChild(panelBtn);
     const nodeCard = document.createElement('div');
-    nodeCard.className = 'node-card'; nodeCard.setAttribute('role', 'dialog'); nodeCard.setAttribute('aria-live', 'polite');
+    nodeCard.className = 'node-card'; nodeCard.setAttribute('role', 'dialog'); nodeCard.setAttribute('aria-label', 'The chosen term'); nodeCard.setAttribute('aria-live', 'polite');
     vpWrap.appendChild(nodeCard);
     let panelCollapsed = false, cardAnchor = null;
     function setPanelCollapsed(on) {

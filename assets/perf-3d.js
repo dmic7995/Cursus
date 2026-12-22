@@ -244,7 +244,7 @@
       "}" +
       ":root[data-theme=\"dark\"]{" +
         "--bg:#15110d;--panel:#1e1812;--tint:#272017;--ink:#efe6d5;--mute:#afa08b;--line:#3e3226;" +
-        "--rubric:#e05a5d;--rubric-hover:#f07174;--rubric-soft:#7d3436;--rubric-bg:#341a1a;" +
+        "--rubric:#e05a5d;--rubric-hover:#f07174;--rubric-soft:#7d3436;--rubric-bg:#301717;" +
         "--gilt:#d4ae5a;--gilt-bg:#2c2315;--oil:#d8ae58;--water:#69b6c2;--master:#c49be6;--track:#2d241b;" +
         "--gold:#d4ae5a;--cyan:#e05a5d;" +
         "--card:rgba(30,24,18,.95);--surface:rgba(30,24,18,.95);--border:#7d3436;--text:#efe6d5;--muted:#afa08b;--accent:#e05a5d;" +

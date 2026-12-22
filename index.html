@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><script>(function(){try{var t=localStorage.getItem("cursus-theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}})();</script><script src="assets/sync.js"></script></head><body>
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><script>(function(){try{var t=localStorage.getItem("cursus-theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}})();</script><script src="assets/sync.js"></script></head><body>
 <title>Hugon’s Cursus Tracker</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,7 +20,7 @@
 }
 :root[data-theme="dark"]{
   --bg:#15110d; --panel:#1e1812; --tint:#272017; --ink:#efe6d5; --mute:#afa08b; --line:#3e3226;
-  --rubric:#e05a5d; --rubric-hover:#f07174; --rubric-soft:#7d3436; --rubric-bg:#341a1a;
+  --rubric:#e05a5d; --rubric-hover:#f07174; --rubric-soft:#7d3436; --rubric-bg:#301717;
   --gilt:#d4ae5a; --gilt-bg:#2c2315;
   --oil:#d8ae58; --oil-bg:#342814; --water:#69b6c2; --water-bg:#152e34; --master:#c49be6; --track:#2d241b;
   color-scheme:dark;
@@ -47,9 +47,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes cursusViewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 @keyframes cursusFrameIn{from{opacity:0;transform:scale(.992)}to{opacity:1;transform:scale(1)}}
 @keyframes cursusTabIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-.anim-view{animation:cursusViewIn .34s var(--ease) both}
-.anim-frame{animation:cursusFrameIn .32s var(--ease) both}
-.anim-tab{animation:cursusTabIn .28s var(--ease) both}
+/* "backwards", not "both": a finished fill keeps an opacity animation on the element, and the glass inside it then cannot blur the painting */
+.anim-view{animation:cursusViewIn .34s var(--ease) backwards}
+.anim-frame{animation:cursusFrameIn .32s var(--ease) backwards}
+.anim-tab{animation:cursusTabIn .28s var(--ease) backwards}
 :root[data-motion="reduced"]{scroll-behavior:auto}
 :root[data-motion="reduced"] .anim-view,:root[data-motion="reduced"] .anim-frame,:root[data-motion="reduced"] .anim-tab{animation:none!important}
 :root[data-motion="reduced"] *,:root[data-motion="reduced"] *::before,:root[data-motion="reduced"] *::after{transition-duration:.01ms!important}
@@ -116,10 +117,10 @@ h1 i{font-style:normal;color:var(--rubric)}
 .sav{font:400 .76rem var(--sans);color:var(--mute);margin:0}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
 button.open,a.open{border:1px solid var(--rubric);background:var(--rubric);color:#fbf7ed;border-radius:2px;padding:7px 15px;font:500 .88rem var(--serif);letter-spacing:.05em;font-variant:small-caps;transition:background-color .18s var(--ease),border-color .18s var(--ease),transform .18s var(--ease)}
-:root[data-theme="dark"] button.open,:root[data-theme="dark"] a.open{background:var(--rubric);border-color:var(--rubric);color:#fbf7ed}
+:root[data-theme="dark"] button.open:not(.alt),:root[data-theme="dark"] a.open:not(.alt){background:color-mix(in srgb,var(--rubric) 62%,#000);border-color:var(--rubric);color:#fbf7ed}
 button.open:hover,a.open:hover{background:var(--rubric-hover);border-color:var(--rubric-hover)}
 button.open:active,a.open:active{transform:translateY(0)}
-:root[data-theme="dark"] button.open:hover,:root[data-theme="dark"] a.open:hover{background:var(--rubric-hover);border-color:var(--rubric-hover)}
+:root[data-theme="dark"] button.open:not(.alt):hover,:root[data-theme="dark"] a.open:not(.alt):hover{background:color-mix(in srgb,var(--rubric) 72%,#000);border-color:var(--rubric-hover)}
 button.open.alt,a.open.alt{display:inline-flex;align-items:center;gap:6px;background:var(--tint);color:var(--ink);text-decoration:none;border-color:var(--line);font-family:var(--sans);font-variant:normal;font-size:.82rem;letter-spacing:.01em}
 button.open.alt:hover,a.open.alt:hover{border-color:var(--rubric);color:var(--rubric);background:var(--rubric-bg)}
 button.open.alt svg,a.open.alt svg{width:14px;height:14px;color:var(--rubric)}
@@ -164,6 +165,8 @@ button.open.alt svg,a.open.alt svg{width:14px;height:14px;color:var(--rubric)}
 #room.room-viewport .stage iframe{position:absolute;inset:0;width:100%;height:100%;min-height:0}
 .loading{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute);font:italic 1rem var(--serif);pointer-events:none;z-index:2;transition:opacity .25s var(--ease)}
 .loading.interactive{pointer-events:auto;background:var(--bg)}
+.loading[data-failed]{align-content:center;gap:.8rem}
+.ld-again{min-height:44px;padding:0 1.2rem;border:1px solid var(--rubric);border-radius:2px;background:var(--panel);color:var(--rubric);font:600 .95rem var(--sans);cursor:pointer}
 
 /* ---------- desk tabs and the library-referencing panel ---------- */
 .dtabs{display:flex;gap:6px;border-bottom:1.5px solid var(--rubric-soft);flex-wrap:wrap}
@@ -424,7 +427,7 @@ body.room-cosmos #cx-constellation-trigger,body.room-cosmos .cx-sync:not(.warn){
 
 </style>
 
-<div id="desk">
+<div id="desk" role="main">
   <div class="folio-frame">
     <span class="folio-corner-tr" aria-hidden="true"></span>
     <span class="folio-corner-bl" aria-hidden="true"></span>
@@ -485,10 +488,10 @@ body.room-cosmos #cx-constellation-trigger,body.room-cosmos .cx-sync:not(.warn){
   </div>
 </div>
 
-<div class="cursus-fab-popover" id="desk-sec-pop" role="menu" aria-label="Module header and section controls">
+<div class="cursus-fab-popover" id="desk-sec-pop" role="group" aria-label="Module header and section controls">
   <div id="desk-sec-content"></div>
 </div>
-<div class="cursus-fab-popover" id="desk-fab-pop" role="menu" aria-label="Cursus navigation">
+<div class="cursus-fab-popover" id="desk-fab-pop" role="group" aria-label="Cursus navigation">
   <div id="desk-fab-content"></div>
 </div>
 <div class="cursus-fab-dock" id="desk-fab-dock" aria-label="Quick navigation">
@@ -514,7 +517,7 @@ body.room-cosmos #cx-constellation-trigger,body.room-cosmos .cx-sync:not(.warn){
   </button>
 </div>
 
-<div id="room" hidden>
+<div id="room" role="main" hidden>
   <div class="bar">
     <button class="back" id="back" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>Dashboard</button>
     <div class="where" id="where"></div>
@@ -1090,7 +1093,8 @@ function frame(v){
       f.remove();
       l.setAttribute("data-failed","");
       l.classList.add("interactive");
-      l.textContent="Could not load "+(v.fullTitle||v.la)+". Check the connection and try again.";
+      l.textContent="Could not load "+(v.fullTitle||v.la)+". Check the connection. ";
+      var again=document.createElement("button"); again.type="button"; again.className="ld-again"; again.textContent="Try again"; again.onclick=function(){ show(v.id); }; l.appendChild(again);
     });
     return f;
   }

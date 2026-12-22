@@ -246,7 +246,7 @@ function merge(a,b){ a=clean(a); b=clean(b); var out={v:1,r:{},set:{},t:Math.max
   out.set=(a.set.t||0)>=(b.set.t||0)?a.set:b.set; return out; }
 var Q=merge(load(KEY),SEED.r), acct=null, saveT=null, saveErr="";
 function save(){
-  Q.t=Date.now(); try{ localStorage.setItem(KEY,JSON.stringify(Q)); saveErr=""; }catch(e){ saveErr="This browser refused to store the review. Free some space, or sync from another device."; }
+  Q.t=Math.max(Date.now(),(+Q.t||0)+1); try{ localStorage.setItem(KEY,JSON.stringify(Q)); saveErr=""; }catch(e){ saveErr="This browser refused to store the review. Free some space, or sync from another device."; }
   if(!acct) return; clearTimeout(saveT); saveT=setTimeout(push,250);
 }
 function push(){ clearTimeout(saveT); saveT=null; if(!acct) return; ask("set",{path:acct,doc:"review",data:{json:JSON.stringify(Q),t:Q.t}}).catch(function(){}); }

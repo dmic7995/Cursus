@@ -25,7 +25,7 @@
 }
 :root[data-theme="dark"]{
   --bg:#15110d; --panel:#1e1812; --tint:#272017; --ink:#efe6d5; --mute:#afa08b; --line:#3e3226;
-  --rubric:#e05a5d; --rubric-hover:#f07174; --rubric-soft:#7d3436; --rubric-bg:#341a1a;
+  --rubric:#e05a5d; --rubric-hover:#f07174; --rubric-soft:#7d3436; --rubric-bg:#301717;
   --gilt:#d4ae5a; --gilt-bg:#2c2315;
   --oil:#d8ae58; --oil-bg:#342814; --water:#69b6c2; --water-bg:#152e34; --master:#c49be6; --track:#2d241b;
   color-scheme:dark;
@@ -1825,6 +1825,7 @@ html.in-cursus .tray-wrap { margin-bottom: 0; }
   backdrop-filter: blur(var(--lg-blur, 14px)) saturate(1.2);
   -webkit-backdrop-filter: blur(var(--lg-blur, 14px)) saturate(1.2);
   box-shadow: var(--shadow-lift);
+  max-width: calc(100vw - 0.8rem);
 }
 
 .dock-seg {
@@ -1852,7 +1853,7 @@ html.in-cursus .tray-wrap { margin-bottom: 0; }
   z-index: 1;
   border: 0;
   background: transparent;
-  padding: 0.36rem 0.8rem;
+  padding: 0.36rem min(0.8rem, 2.2vw);
   font-family: var(--serif);
   font-size: 0.88rem;
   color: var(--mute);
@@ -1868,7 +1869,12 @@ html.in-cursus .tray-wrap { margin-bottom: 0; }
   font-size: 0.86rem;
   color: var(--mute);
   white-space: nowrap;
+  min-width: 0;                       /* the first to give way in a narrow window */
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
+.dock-seg, .dock-nav-btn { flex: none; }
+@media (max-width: 26rem) { .dock-fol { display: none; } .glass-dock { gap: 0.2rem; padding: 0.3rem 0.35rem; } }
 .dock-nav-btn {
   width: 32px; height: 32px;
   border-radius: 50%;
@@ -1909,9 +1915,10 @@ html.in-cursus .tray-wrap { margin-bottom: 0; }
   box-shadow: var(--shadow-lift);
   transform-origin: top right;
   opacity: 0;
+  visibility: hidden;              /* a closed sheet is out of the Tab order too */
   transform: scale(0.94) translateY(-6px);
   pointer-events: none;
-  transition: opacity 200ms ease, transform 240ms var(--stage-ease-open);
+  transition: opacity 200ms ease, transform 240ms var(--stage-ease-open), visibility 0s linear 240ms;
 }
 .glass-sheet.is-center {
   left: 50%;
@@ -1921,8 +1928,11 @@ html.in-cursus .tray-wrap { margin-bottom: 0; }
   transform-origin: top center;
   transform: translateX(-50%) scale(0.95) translateY(-8px);
 }
+.glass-sheet:focus { outline: none; }
 .glass-sheet.is-open {
   opacity: 1;
+  visibility: visible;
+  transition: opacity 200ms ease, transform 240ms var(--stage-ease-open), visibility 0s;
   pointer-events: auto;
   transform: scale(1) translateY(0);
 }
@@ -4506,7 +4516,9 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
     },
 
     openSheet(sheetId) {
-      this.closeAllSheets();
+      const from = document.activeElement;
+      if (from && !from.closest(".glass-sheet")) this._sheetFrom = from;
+      this.closeAllSheets(true);
       const s = document.getElementById(sheetId);
       const scrim = document.getElementById("sceneScrim");
       if (s) s.classList.add("is-open");
@@ -4520,9 +4532,11 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
           window.FoliaMotion.animateSheetOpen(s, true);
         }
       }
+      if (s) { s.tabIndex = -1; s.focus({ preventScroll: true }); }        // the keyboard goes in with it
     },
 
-    closeAllSheets() {
+    closeAllSheets(another) {
+      const was = document.querySelector(".glass-sheet.is-open"), back = this._sheetFrom;
       const peek = document.getElementById("peekSheet");
       if (peek && peek.classList.contains("is-open") && window.FoliaMotion && window.FoliaMotion._morphSourceEl) {
         window.FoliaMotion.flipMorph(window.FoliaMotion._morphSourceEl, peek, true);
@@ -4531,6 +4545,11 @@ window.__FOLIO_SRC__ = {"U":"@@CURSUS:arr:LCA=:data/logica/content/U/part-01.jso
       document.querySelectorAll(".glass-sheet.is-open").forEach(el => el.classList.remove("is-open"));
       const scrim = document.getElementById("sceneScrim");
       if (scrim) scrim.classList.remove("is-open");
+      if (was && !another) {                                                // and comes back to the button that opened it
+        const at = document.activeElement;
+        if (back && back.isConnected && (!at || at === document.body || was.contains(at))) back.focus({ preventScroll: true });
+        this._sheetFrom = null;
+      }
     },
 
     initAppearance() {

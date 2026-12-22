@@ -50,7 +50,7 @@
 }
 :root[data-theme="dark"]{
   --bg:#15110d; --panel:#1e1812; --tint:#272017; --ink:#efe6d5; --mute:#afa08b; --line:#3e3226;
-  --rubric:#e05a5d; --rubric-hover:#f07174; --rubric-soft:#7d3436; --rubric-bg:#341a1a;
+  --rubric:#e05a5d; --rubric-hover:#f07174; --rubric-soft:#7d3436; --rubric-bg:#301717;
   --oil:#d8ae58; --oil-bg:#342814; --water:#69b6c2; --water-bg:#152e34; --gas:#e06c6e; --gas-bg:#381b1b;
   --done:#6eb884; --done-bg:#172e1e; --shale:#8f8272; --master:#c49be6; color-scheme:dark;
 }
@@ -408,7 +408,7 @@ body.in-room > .cursus-fab-popover{display:none!important}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" role="main">
   <header class="top">
     <div class="top-grid">
       <div class="top-copy">
@@ -568,7 +568,7 @@ function loadLocal(){ try{ const r=localStorage.getItem(KEY); if(r){ const o=JSO
 function saveLocal(){ try{ localStorage.setItem(KEY,JSON.stringify(state)); return true; }catch(e){ return false; } }
 function setSave(msg){ $("#save").textContent=msg; }
 function queueSave(){
-  state.t=Date.now();
+  state.t=Math.max(Date.now(),(+state.t||0)+1);   /* never earlier than the copy it changes: another device's clock may run ahead */
   const okL=saveLocal();
   clearTimeout(saveTimer);
   saveTimer=setTimeout(async()=>{
@@ -1124,7 +1124,7 @@ loadLocal(); migrate(); renderAll(); renderLake(); renderWho(); renderSrc(); set
   function mount(){
     if(document.getElementById("cursus-fab-dock")) return;
     var pop=document.createElement("div");
-    pop.className="cursus-fab-popover"; pop.id="cursus-fab-pop"; pop.setAttribute("role","menu"); pop.setAttribute("aria-label","Philosophia Naturalis");
+    pop.className="cursus-fab-popover"; pop.id="cursus-fab-pop"; pop.setAttribute("role","group"); pop.setAttribute("aria-label","Philosophia Naturalis");
     pop.innerHTML='<div class="cursus-fab-pop-head">✠ Philosophia Naturalis</div><ul class="cursus-fab-pop-list" id="cursus-fab-list"></ul>';
     var dock=document.createElement("div");
     dock.className="cursus-fab-dock"; dock.id="cursus-fab-dock"; dock.setAttribute("aria-label","Quick navigation");
