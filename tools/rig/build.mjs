@@ -131,6 +131,8 @@ const circX = (x, cy, cz, r, n = 28) => Array.from({ length: n }, (_, i) => [x, 
 /* a drum on a level axis, with its near end */
 const drumY = (x, y0, y1, z, r, tone = "mid", n = 28) => screen([...circ(x, y0, z, r, n), ...circ(x, y1, z, r, n)], "r-s1", tone) + face(circ(x, y1, z, r, n), "r-s3", tone);
 const drumX = (x0, x1, y, z, r, tone = "mid", n = 24) => screen([...circX(x0, y, z, r, n), ...circX(x1, y, z, r, n)], "r-s2", tone) + face(circX(x1, y, z, r, n), "r-s1", tone);
+/* a side view (x, z) given depth from y0 to y1; the outline must be convex */
+const prismY = (prof, y0, y1, tone = "mid") => screen([...prof.map(([x, z]) => [x, y0, z]), ...prof.map(([x, z]) => [x, y1, z])], "r-s1", tone) + face(prof.map(([x, z]) => [x, y1, z]), "r-s3", tone);
 /* a pipe or hose: a dark run with a light one on it */
 const pipe = (pts, px, cls = "") => `<path class="r-p0 ${cls}" stroke-width="${f(px)}" d="${line(...pts)}"/>` + (px > 1.6 ? `<path class="r-p1 ${cls}" stroke-width="${f(px - 1.1)}" d="${line(...pts)}"/>` : "");
 
@@ -159,14 +161,23 @@ function rigArt(i) {
     put(L([1, 2].map((n) => { const x = b.x + (b.w * n) / 3; return line([x, e[1], t], [x, e[3], t]); }).join(""), "mid"), L([1, 2, 3, 4, 5, 6, 7].map((n) => line([b.x + (b.w * n) / 8, b.y + b.d, 0], [b.x + (b.w * n) / 8, b.y + b.d, t])).join(""), "faint"));
     const ax = b.x + b.w * (j ? 0.17 : 0.83), ay = b.y + b.d / 2; put(box(ax - 0.8, b.y, 1.6, b.d, t, 0.4, 0.1, 0), post(ax, ay, 0.9, t + 0.4, 1.8, "mid", 14), D([[ax, ay, t + 2.2]], 0.4));
   });
-  { const p = get("pits", "shaker")[0], b = wb(p), t = b.z + b.h; put(bx(p, "mid", 0.2), L([1, 2, 3, 4, 5].map((n) => line([b.x + (b.w * n) / 6, b.y + 0.3, t], [b.x + (b.w * n) / 6, b.y + b.d - 0.3, t])).join(""), "faint"), L(k.planOutline({ x: b.x + 0.4, y: b.y + 0.3, w: b.w - 0.8, d: b.d - 0.6, r: 0.2 }, t, P), "lo")); }
+  byX(get("shakers")).concat(get("pits", "header box")).forEach((p) => {
+    const b = wb(p), z = b.z + b.h; if (p.name === "header box") { put(bx(p, "mid", 0.15)); return; }
+    const lo = b.z + b.h * 0.46, d0 = b.y + 0.35, d1 = b.y + b.d - 0.35;                          // skid and basket, a sloping screen deck, two motors
+    put(box(b.x, b.y, b.w, b.d, b.z, b.h * 0.46, 0.2, 0.1), face([[b.x + 0.4, d1, lo], [b.x + b.w - 0.4, d1, lo], [b.x + b.w - 0.4, d1, z - 1.1], [b.x + 0.4, d1, z - 0.7]], "r-s3"), face([[b.x + b.w - 0.4, d0, lo], [b.x + b.w - 0.4, d1, lo], [b.x + b.w - 0.4, d1, z - 1.1], [b.x + b.w - 0.4, d0, z - 1.1]], "r-s1"));
+    const dk = (q, y) => [b.x + 0.4 + (b.w - 0.8) * q, y, z - 0.7 - 0.4 * q]; put(face([dk(0, d0), dk(1, d0), dk(1, d1), dk(0, d1)], "r-top2"), L([1, 2, 3].map((n) => line(dk(n / 4, d0), dk(n / 4, d1))).join(""), "mid"), L([1, 2, 3].map((n) => line(dk(0, d0 + ((d1 - d0) * n) / 4), dk(1, d0 + ((d1 - d0) * n) / 4))).join(""), "faint"));
+    for (const q of [0.3, 0.7]) put(drumX(b.x + b.w * 0.5 - 0.9, b.x + b.w * 0.5 + 0.9, b.y + b.d * q, z - 0.42, 0.42));
+  });
 
   /* triplex pumps, far one first */
   for (let n = 1; n >= 0; n--) {
-    const [sk, fl] = [get("pumps", "skid")[n], get("pumps", "fluid end")[n]], pe = get("pumps", "power end")[n], da = get("pumps", "dampener")[n], b = wb(fl);
-    const power = () => { const [x, y, z] = w(pe.p); return drumY(x, y, y + pe.h, z, pe.r) + L(k.sideRing([x, y + pe.h, z], pe.r * 0.55, "y", P), "lo") + D([[x, y + pe.h, z]], 0.4); };
-    const fluid = () => bx(fl) + [0.2, 0.5, 0.8].map((q) => post(b.x + b.w * (s > 0 ? 0.35 : 0.65), b.y + b.d * q, 0.42, b.z + b.h, 0.5, "mid", 10)).join("") + L([1, 2].map((q) => line([b.x + (b.w * q) / 3, b.y + b.d, b.z], [b.x + (b.w * q) / 3, b.y + b.d, b.z + b.h])).join(""), "lo") + (([x, y, z]) => post(x, y, da.r, z, da.h, "mid", 18))(w(da.p));
-    put(bx(sk), ...(s > 0 ? [power(), fluid()] : [fluid(), power()]));
+    const g1 = (name) => get("pumps", name)[n], run = get("pumps", "skid runner").slice(n * 2, n * 2 + 2), pe = g1("power end"), fr = wb(g1("frame")), fe = wb(g1("fluid end")), su = g1("suction"), di = g1("discharge"), ri = g1("riser"), ba = g1("dampener"), cap = g1("dampener cap");
+    const runner = (q) => { const x = X(q.p[0]), x2 = X(q.p[0] + q.h); return drumX(Math.min(x, x2), Math.max(x, x2), Y(q.p[1]), q.p[2], q.r); };
+    const [px, py, pz] = w(pe.p), r0 = pe.r, fx = s > 0 ? fr.x + fr.w : fr.x, back = Array.from({ length: 13 }, (_, j) => { const a = -Math.PI + (j / 12) * Math.PI; return [px + s * r0 * Math.sin(a), pz + r0 * Math.cos(a)]; });
+    const power = () => prismY([...back, [fx, fr.z + fr.h], [fx, fr.z]], py, py + pe.h) + L(k.sideRing([px, py + pe.h, pz], r0 * 0.62, "y", P), "mid") + L(k.sideRing([X(24 + 5.583), py + pe.h, 4.81], 0.4, "y", P), "mid") + D([[px, py + pe.h, pz], [X(24 + 5.583), py + pe.h, 4.81]], 0.4);
+    const fluid = () => pipe([w(su.p), [X(su.p[0]), Y(su.p[1] + su.h), su.p[2]]], 1.5) + bx(g1("fluid end")) + [0.2, 0.5, 0.8].map((q) => post(fe.x + fe.w / 2, fe.y + fe.d * q, 0.4, fe.z + fe.h, 0.45, "mid", 10)).join("") + pipe([w(di.p), [X(di.p[0]), Y(di.p[1] + di.h), di.p[2]]], 1.3);
+    put(runner(run[0]), bx(g1("skid deck")), runner(run[1]), ...(s > 0 ? [power(), fluid()] : [fluid(), power()]));
+    { const [x, y, z] = w(ba.p), c = k.iso([x, y, z], P), rr = f(ba.r * P.scale); put(pipe([w(ri.p), [x, y, z - ba.r]], 1.3), `<circle class="rs r-s2" data-tone="mid" cx="${f(c[0])}" cy="${f(c[1])}" r="${rr}"/>`, post(x, y, cap.r, cap.p[2], cap.h, "mid", 10)); }
   }
   const mud = get("mud-line")[0].pts.map(w); put(pipe(mud.slice(0, 6), 1.5), D([mud[0]], 0.6));
   put(pipe(get("flow-line")[0].pts.map(w), 1.6), D([w(get("flow-line")[0].pts[1])], 0.7));
@@ -209,13 +220,17 @@ function rigArt(i) {
   const frame = (v) => { put(bx(get("sub", "skid").find((p) => p.p[1] === v - 0.75))); byX(get("sub", "post").filter((p) => p.p[1] === v - 0.6)).forEach((p) => put(bx(p))); get("sub", "knee").filter((p) => p.a[1] === v).forEach((p) => put(strut(w(p.a), w(p.b), 0.8, 2))); };
   const side = (e) => get("sub", "brace").filter((p) => Math.sign(p.a[0]) * s === e).forEach((p) => put(strut(w(p.a), w(p.b), 0.8, 1, e > 0 ? "mid" : "lo")));
   frame(-15); side(-1);
-  { const [head, fl] = [get("bop", "casing head")[0], get("bop", "flange")[0]], ram = wb(get("bop", "double ram")[0]), an = get("bop", "annular")[0], be = get("bop", "bell nipple")[0], y = CY, z = ram.z, mid = 2.6;
+  { const [head, fl] = [get("bop", "casing head")[0], get("bop", "flange")[0]], ram = wb(get("bop", "double ram")[0]), an = get("bop", "annular")[0], be = get("bop", "bell nipple")[0], y = CY, z = ram.z, tiers = [0.34, 0.67].map((q) => z + ram.h * q);
     put(post(cx, y, 8.7, 0, 0.5, "mid", 48), L(k.ring(cx, y, 7.4, 0.5, P, 40), "faint"), D([0, 1, 2, 3, 4, 5, 6, 7].map((n) => [cx + 8 * Math.cos(n * 0.785 + 0.2), y + 8 * Math.sin(n * 0.785 + 0.2), 0.5]), 0.4));
     put(post(cx, y, head.r, 0.5, head.h - 0.5, "mid", 18), post(cx, y, fl.r, fl.p[2], fl.h, "mid", 20));
-    for (const q of [0.95, 2.45]) put(drumX(ram.x, cx - mid / 2, y, z + q, 0.62, "mid"));
-    put(box(cx - mid / 2, ram.y, mid, ram.d, z, ram.h, 0.2, 0, "mid"));
-    for (const q of [0.95, 2.45]) put(drumX(cx + mid / 2, ram.x + ram.w, y, z + q, 0.62, "mid"), L(k.sideRing([cx, ram.y + ram.d, z + q], 0.36, "y", P), "mid"));
-    put(S(k.cylinder(cx, y, an.r, an.p[2], an.h, P, 28, 0.6), { tone: "mid" }), L([0.8, 1.6].map((q) => k.sideArc(cx, y, an.r, an.p[2] + q, P, 18)).join(""), "lo"), post(cx, y, be.r, be.p[2], be.h, "mid", 14)); }
+    /* a double U: a bonnet each side of the body at both levels, with its operating cylinders and locking screw */
+    const bonnet = (e, zz) => { const a = cx + e * 1.05, b1 = cx + e * 1.75, c1 = cx + e * 3.3, d1 = cx + e * (ram.w / 2), o = [], lohi = (p, q) => [Math.min(p, q), Math.max(p, q)];
+      const cyls = () => [-0.55, 0.55].map((v) => { const [p, q] = lohi(b1, c1); return drumX(p, q, y + v, zz, 0.27); }).join(""), plate = () => { const [p, q] = lohi(a, b1); return box(p, ram.y, q - p, ram.d, zz - 0.58, 1.16, 0.12, 0); }, screw = () => { const [p, q] = lohi(c1, d1); return drumX(p, q, y, zz, 0.13); };
+      if (e > 0) o.push(plate(), cyls(), screw()); else o.push(screw(), cyls(), plate()); return o.join(""); };
+    for (const zz of tiers) put(bonnet(-1, zz));
+    put(post(cx, y, 0.95, z, 0.3, "mid", 20), box(cx - 1.05, ram.y, 2.1, ram.d, z + 0.3, ram.h - 0.6, 0.2, 0), L(tiers.map((zz) => k.sideRing([cx, ram.y + ram.d, zz], 0.3, "y", P)).join(""), "mid"), D(tiers.map((zz) => [cx, ram.y + ram.d, zz]), 0.35));
+    for (const zz of tiers) put(bonnet(1, zz));
+    put(post(cx, y, 0.95, z + ram.h - 0.3, 0.3, "mid", 20), S(k.cylinder(cx, y, an.r, an.p[2], an.h, P, 28, 0.35), { tone: "mid" }), L(k.sideArc(cx, y, an.r, an.p[2] + an.h * 0.45, P, 18), "lo"), L(k.ring(cx, y, an.r * 0.62, an.p[2] + an.h, P, 20), "lo"), post(cx, y, be.r, be.p[2], be.h, "mid", 14)); }
   side(1); frame(15);
 
   /* the floor, with the corner over the preventers cut away */
@@ -266,9 +281,13 @@ function rigArt(i) {
     put(strut([cx, CY, F + 0.6], [cx, CY, z0], 0.85, 3, "hi"), post(cx, CY, K.r, K.p[2], K.h * 0.55, "hi", 18), post(cx, CY, 0.78, K.p[2] + K.h * 0.55, K.h * 0.45, "hi", 14), post(cx, CY, 0.62, z0, 1.5, "hi", 12));
     put(pipe(get("swivel", "gooseneck")[0].pts.map(w), 1.6), S(k.cylinder(cx, CY, sw.r, sw.p[2], sw.h, P, 22, 0.35), { tone: "hi" }), L([0.9, 1.5].map((q) => k.sideArc(cx, CY, sw.r, sw.p[2] + q, P, 14)).join(""), "mid"), pipe(get("swivel", "bail")[0].pts.map(w), 1.3));
   } else {
-    const t = g.R.topDrive, z = F + t.above, B = get("top-drive", "body")[0], b = wb(B), el = get("top-drive", "elevator")[0];
-    put(bx(get("top-drive", "carriage")[0]), strut([cx, CY, F + 0.55], [cx, CY, z], 0.75, 3, "hi"), post(cx, CY, 0.85, F + 0.55, 0.6, "hi", 14), strut(...get("top-drive", "link").slice(0, 1).flatMap((p) => [w(p.a), w(p.b)]), 0.4, 2), strut(...get("top-drive", "link").slice(1).flatMap((p) => [w(p.a), w(p.b)]), 0.4, 2), post(cx, CY, el.r, el.p[2], el.h, "hi", 16), post(cx, CY, 0.62, z, 2, "hi", 12));
-    put(bx(B, "hi", 0.4), L(front(b, b.x + 0.7, b.x + b.w - 0.7, b.z + 4.4, b.z + b.h - 1), "mid"), L([1, 2, 3].map((n) => line([b.x + 0.7, b.y + b.d, b.z + 4.4 + n * 0.7], [b.x + b.w - 0.7, b.y + b.d, b.z + 4.4 + n * 0.7])).join(""), "lo"), L(line([b.x, b.y + b.d, b.z + 3], [b.x + b.w, b.y + b.d, b.z + 3], [b.x + b.w, b.y, b.z + 3]), "mid"), D([[b.x + 0.7, b.y + b.d, b.z + 0.8], [b.x + b.w - 0.7, b.y + b.d, b.z + 0.8]], 0.4), bx(get("top-drive", "bail")[0], "hi"));
+    /* back to front: carriage on the guide, gear case, hose neck, links, shaft and pipe, then the motor housing before them */
+    const td = (name) => get("top-drive", name)[0], Hs = td("housing"), b = wb(Hs), gr = td("grabber"), sh = td("shaft"), sv = td("saver"), el = td("elevator"), ln = get("top-drive", "link").sort((p, q) => s * (p.a[0] - q.a[0]));
+    put(bx(td("carriage")), bx(td("gear case"), "hi"), pipe(td("gooseneck").pts.map(w), 1.6, "hose"), strut([cx, CY, F + 0.55], [cx, CY, el.p[2]], 0.75, 3, "hi"), post(cx, CY, 0.85, F + 0.55, 0.6, "hi", 14));
+    put(strut(w(ln[0].a), w(ln[0].b), 0.4, 2), post(cx, CY, el.r, el.p[2], el.h, "hi", 16), post(cx, CY, sv.r, sv.p[2], sv.h, "hi", 10), bx(gr, "hi"), post(cx, CY, 0.45, sh.p[2] + 1.7, sh.h - 1.7, "hi", 12), strut(w(ln[1].a), w(ln[1].b), 0.4, 2));
+    put(bx(Hs, "hi", 0.35), L([0.33, 0.66].map((q) => line([b.x, b.y + b.d, b.z + b.h * q], [b.x + b.w, b.y + b.d, b.z + b.h * q], [b.x + b.w, b.y, b.z + b.h * q])).join(""), "mid"));
+    for (const q of [0.05, 0.38, 0.71]) { const z0 = b.z + b.h * q + 0.2, z1 = z0 + b.h * 0.22; put(L(front(b, b.x + 0.5, b.x + b.w - 0.5, z0, z1), "lo"), L([1, 2, 3].map((n) => line([b.x + 0.5, b.y + b.d, z0 + ((z1 - z0) * n) / 4], [b.x + b.w - 0.5, b.y + b.d, z0 + ((z1 - z0) * n) / 4])).join(""), "faint")); }
+    put(pipe(td("adapter").pts.map(w), 1.5));
   }
   { const sk = get("hook", "shank")[0]; put(pipe(get("hook", "bowl")[0].pts.map(w), 1.7), post(cx, CY, 0.62, sk.p[2], sk.h, "hi", 12));
     const y = CY + g.S.block.depth / 2, yb = CY - g.S.block.depth / 2, rr = g.rs + 0.18, prof = (yy) => [...Array.from({ length: 21 }, (_, n) => { const a = -Math.PI * 0.62 + (n / 20) * Math.PI * 1.24; return [cx + rr * Math.sin(a), yy, g.axis + rr * Math.cos(a)]; }), [cx + 0.8, yy, g.zb], [cx - 0.8, yy, g.zb]];
@@ -360,13 +379,13 @@ const svg = [defs, base(), trench(0), `<g data-live="core0"></g>`, trench(1), `<
 
 /* one line for each work, with the pages used; judgements are left out */
 const RAW = JSON.parse(readFileSync(join(HERE, "spec.json"), "utf8")), BOOKS = new Map();
-for (const [key, v] of Object.entries(RAW.refs)) if (!key.startsWith("est")) { const [, title, at] = v.match(/^(.*?), ((?:Tables?|Figs?\.|Eq\.|Appendix|pp?\.) .*)$/) || [0, v.replace(/, p\. 1$/, ""), "p. 1"]; BOOKS.set(title, [...(BOOKS.get(title) || []), at]); }
+for (const [key, v] of Object.entries(RAW.refs)) if (!key.startsWith("est")) { const [, title, at] = v.match(/^(.*?), ((?:Tables?|Figs?\.|Eq\.|Appendix|pp?\.|sec\.) .*)$/) || [0, v.replace(/, p\. 1$/, ""), "p. 1"]; BOOKS.set(title, [...(BOOKS.get(title) || []), at]); }
 const SOURCES = [...BOOKS].map(([title, at]) => [title, at.join("; ") + "."]);
 const KNOWN = [0, 0];                    // [sourced, all]; a reference that is not listed stops the build
 (function count(o) { if (Array.isArray(o) && o.length === 2 && typeof o[1] === "string") { if (!RAW.refs[o[1]]) throw new Error("no reference " + o[1]); KNOWN[1]++; if (!o[1].startsWith("est")) KNOWN[0]++; } else if (o && typeof o === "object") Object.values(o).forEach(count); })([RAW.rigs, RAW.both]);
 const FROM = createHash("sha256").update(["spec.json", "geometry.mjs", "build.mjs", "rig.css"].map((n) => readFileSync(join(HERE, n), "utf8")).join("")).digest("hex").slice(0, 16);   // tools/verify_cursus.py compares it
 const geo = { from: FROM, W, H, u: U, n: counts, o: P.origin.map(f), ax: k.iso([1, 0, 0], P).map((v, i) => +(v - k.iso([0, 0, 0], P)[i]).toFixed(5)), ay: k.iso([0, 1, 0], P).map((v, i) => +(v - k.iso([0, 0, 0], P)[i]).toFixed(5)), az: +(k.iso([0, 0, 1], P)[1] - k.iso([0, 0, 0], P)[1]).toFixed(5),
-  s: +P.scale.toFixed(4), e: Math.sin((EL * Math.PI) / 180), core: spec.both.core, wide: Math.round((2 * CR * 12) / spec.both.core.dia), rigs: spec.rigs.map((r) => ({ after: r.after, a: r.derrick.A, b: r.derrick.B, mast: r.derrick.mast, f: r.sub.height })), known: KNOWN, src: SOURCES, well: WELL, cy: CY, cr: CR, dial: DIAL, dz: DZ, dr: DR, face: FACE, box: [0, 1].map((s) => Array.from({ length: 10 }, (_, i) => boxRow(s, i))) };
+  s: +P.scale.toFixed(4), e: Math.sin((EL * Math.PI) / 180), core: spec.both.core, wide: Math.round((2 * CR * 12) / spec.both.core.dia), rigs: spec.rigs.map((r) => ({ after: r.after, a: r.derrick.A, b: r.derrick.B, mast: r.derrick.mast, f: r.sub.height })), known: KNOWN, src: SOURCES, beside: RAW.beside, well: WELL, cy: CY, cr: CR, dial: DIAL, dz: DZ, dr: DR, face: FACE, box: [0, 1].map((s) => Array.from({ length: 10 }, (_, i) => boxRow(s, i))) };
 const css = readFileSync(join(HERE, "rig.css"), "utf8").replace(/\/\*[^]*?\*\//g, "").replace(/\s*\n\s*/g, "");
 const live = readFileSync(join(HERE, "live.js"), "utf8");
 const out = `/* The two-well coring rig. Built by tools/rig/build.mjs: change the files there, not this one. */\n(function(){\n"use strict";\nvar CSS=${JSON.stringify(css)};\nvar GEO=${JSON.stringify(geo)};\nvar ART=${JSON.stringify(svg)};\n${live}\n})();\n`.replace(/<\/(script|body)/gi, "<\\/$1");

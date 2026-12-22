@@ -38,6 +38,8 @@ def solid(s, side):
         a = at(s["p"], side)
         b = at([c + s["h"] * d for c, d in zip(s["p"], e)], side)
         return bd.Plane(origin=(a + b) / 2, z_dir=b - a) * bd.Cylinder(s["r"] * FT, (b - a).length)
+    if s["k"] == "ball":
+        return bd.Pos(at(s["p"], side)) * bd.Sphere(s["r"] * FT)
     pts = [at(p, side) for p in s["pts"]]                       # a pipe: straight runs with a ball at each bend
     runs = [bd.Plane(origin=(a + b) / 2, z_dir=b - a) * bd.Cylinder(s["r"] * FT, (b - a).length) for a, b in zip(pts, pts[1:])]
     return bd.Compound(children=runs + [bd.Pos(p) * bd.Sphere(s["r"] * FT) for p in pts[1:-1]])

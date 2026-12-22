@@ -20,13 +20,26 @@
     "TT-17": "Texas Tech PETR 3304, Lesson 4, Coring (29 January 2014), p. 17 (black and red lines down the core)",
     "R3": "Rig #3 brochure, p. 1",
     "R2": "Norton Energy Drilling, Major Item Inventory, Rig #2, p. 1",
+    "SLB-DL": "Cameron (SLB), DL High-Pressure Annular BOP, p. 3 (11 in, 3,000 psi: 32.50 in high, 41.25 in across)",
+    "SLB-U": "Cameron (SLB), BOP Replacement Parts Catalog, Table of double U BOP dimensions (11 in, 3,000 psi: 49.25 in high, 96.25 in long, 25.125 in wide; page number not seen)",
+    "SLB-MP": "M-I SWACO (SLB), MONGOOSE PRO Shale Shaker, manual 9092F02001AENG (D), 6 July 2018, sec. 6.1.2 (119.8 × 68.9 × 52.3 in)",
+    "NAB-T250": "Nabors, Canrig Top Drives, p. 4 (T250, 250 ton: 246 in from block adapter to tool joint, 44.5 in wide, 40 in before and 29 in behind the well centre, 108 in links)",
+    "WFT-MP10": "Weatherford, Operations and Maintenance Manual, MP10 Mud Pump (2006), p. 3 (1,000 HP triplex: 168 in long, 64 in wide, 70.9 in high; dampener 46.2 in to the side, top at 101.2 in)",
+    "HAL-42": "Halliburton, Drill Bits and Services Solutions Catalog, H09235 (January 2015), p. 42 (6¾ × 4 in core barrel, for an 8 to 9 in hole)",
+    "est-T250": "scaled from the drawing on the same page as the T250 dimensions",
+    "est-MP10": "scaled from the drawing on the same page as the MP10 dimensions",
     "est": "judged by eye from the pictures in Hyne, Fig. 15-1, and the PETEX plate The Rotary Rig and Its Components",
     "est-vol": "volume from the rig sheet; the shape is a judgement",
     "est-fit": "chosen so that the parts fit under the clear height on the rig sheet",
     "est-hose": "any length from 45 ft up is usual: Standard Handbook of Petroleum and Natural Gas Engineering, vol. 1, p. 616",
-    "est-bit": "a usual hole for this barrel; no size found in the library",
     "est-tube": "wall thicknesses judged from Openhole Log Analysis, 2nd ed., Fig. 5.5, p. 96"
   },
+  "beside": [
+    ["Logica’s derrick tops out 148 ft above the ground. ExxonMobil’s Yastreb rig on Sakhalin stands almost 230 ft (70 m) high.", "Sakhalin-1, Chayvo, “Onshore Yastreb Drilling Rig”, first paragraph"],
+    ["The floors here are 12 and 13 ft up. Doyon Rig 19, built in 1997 for the Alpine field that ConocoPhillips operated, has its floor 36½ ft up, mats included.", "Doyon Drilling, Rig 19, “Dimension Capabilities”; Petroleum News, 29 June 2003"],
+    ["Some core is always lost. BP’s Mount Elbert well in Alaska took 23 cores over 504 ft in 2007 and brought up 85% of the rock.", "“Mount Elbert Gas Hydrate Stratigraphic Test Well, Alaska North Slope: Coring Operations, Core Sedimentology, and Lithostratigraphy”, abstract"],
+    ["Statoil, now Equinor, cut seven cores in well 15/9-19 A at Volve. The longest is 28 m (92 ft).", "Norwegian Offshore Directorate, Factpages, wellbore 15/9-19 A, table of cores, no. 6"]
+  ],
   "rigs": [
     {
       "volume": "logic", "after": "Rig #3", "derrickSize": "18A",
@@ -38,6 +51,7 @@
       "swivel": { "body": [4, "est"], "radius": [1.15, "est"], "bail": [4, "est"] },
       "hook": { "length": [5, "est"] },
       "water": { "bbl": [500, "R3"], "dia": [15.5, "est-vol"], "height": [16, "est-vol"] },
+      "shakers": { "n": [1, "R3"] },
       "collars": { "n": [12, "R3"], "od": [0.6458, "R3"], "length": [30, "R3"] }
     },
     {
@@ -46,9 +60,10 @@
       "sub": { "height": [13, "R2"], "clear": [10, "R2"] },
       "table": { "opening": [1.7083, "R2"] },
       "drive": "top",
-      "topDrive": { "height": [12, "est"], "width": [4.5, "est"], "depth": [3.6, "est"], "above": [55, "est"] },
+      "topDrive": { "overall": [20.5, "NAB-T250"], "shaft": [17.0833, "NAB-T250"], "links": [9, "NAB-T250"], "width": [3.7083, "NAB-T250"], "before": [3.3333, "NAB-T250"], "behind": [2.4167, "NAB-T250"], "housing": [10.6, "est-T250"], "above": [46, "est"] },
       "hook": { "length": [3, "est"] },
       "water": { "bbl": [525, "R2"], "dia": [15.5, "est-vol"], "height": [16, "est-vol"] },
+      "shakers": { "n": [2, "R2"] },
       "collars": { "n": [12, "R2"], "od": [0.6667, "R2"], "length": [30, "est"] }
     }
   ],
@@ -60,11 +75,12 @@
     "stand": { "length": [90, "HY-265"], "n": [6, "est"], "od": [0.375, "R3"] },
     "pipe": { "od": [0.375, "R3"], "length": [30, "HY-256"], "n": [16, "est"] },
     "hose": { "length": [55, "est-hose"], "standpipe": [45, "est"] },
-    "bop": { "bore": [0.9167, "R3"], "head": [1.4, "est-fit"], "ram": [3.4, "est-fit"], "ramLong": [6.2, "est"], "ramWide": [2.2, "est"], "annular": [4, "est-fit"], "annularDia": [3.4, "est"] },
+    "bop": { "bore": [0.9167, "R3"], "head": [1.4, "est-fit"], "ram": [4.1042, "SLB-U"], "ramLong": [8.0208, "SLB-U"], "ramWide": [2.0938, "SLB-U"], "annular": [2.7083, "SLB-DL"], "annularDia": [3.4375, "SLB-DL"] },
     "drawworks": { "height": [6.6, "est"], "length": [12, "est"], "width": [6, "est"], "drumDia": [2.4, "est"] },
     "pits": { "bbl": [750, "R3"], "tanks": [2, "est"], "length": [44, "est-vol"], "width": [8, "est-vol"], "height": [6, "est-vol"] },
-    "pump": { "n": [2, "R3"], "cylinders": [3, "R3"], "length": [12, "est"], "width": [5.4, "est"], "height": [5, "est"] },
+    "shaker": { "length": [9.9833, "SLB-MP"], "width": [5.7417, "SLB-MP"], "height": [4.3583, "SLB-MP"] },
+    "pump": { "n": [2, "R3"], "cylinders": [3, "R3"], "length": [14, "WFT-MP10"], "width": [5.3333, "WFT-MP10"], "height": [5.9083, "WFT-MP10"], "skid": [0.9833, "WFT-MP10"], "reach": [3.85, "WFT-MP10"], "damperTop": [8.4333, "WFT-MP10"], "discharge": [4.4167, "WFT-MP10"], "body": [4.8, "est-MP10"], "suction": [2.275, "WFT-MP10"] },
     "floor": { "side": [34, "est"] },
-    "core": { "dia": [4, "SH-794"], "barrelOd": [6.75, "SH-794"], "barrelLength": [60, "SH-794"], "outerId": [5.4, "est-tube"], "innerOd": [4.8, "est-tube"], "innerId": [4.25, "est-tube"], "bitOd": [8.5, "est-bit"], "slots": [12, "SH-792"], "crown": [4.5, "est"] }
+    "core": { "dia": [4, "SH-794"], "barrelOd": [6.75, "SH-794"], "barrelLength": [60, "SH-794"], "outerId": [5.375, "est-tube"], "innerOd": [4.75, "est-tube"], "innerId": [4.25, "est-tube"], "bitOd": [8.5, "HAL-42"], "slots": [12, "SH-792"], "crown": [4.5, "est"] }
   }
 }

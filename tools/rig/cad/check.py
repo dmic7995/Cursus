@@ -62,6 +62,19 @@ for i, r in enumerate(SPEC["rigs"]):
     near("crown sheaves", len(sheave), SPEC["both"]["crown"]["sheaves"][0])
     near("sheave diameter, in", max(b.max.Z - b.min.Z for b in sheave) / IN, 1.125 * 41, 0.2)
     near("lines strung, with the fast line and dead line", len(got["lines"]), SPEC["both"]["line"]["strung"][0] + 2)
+    B2 = SPEC["both"]["bop"]
+    ram = max((box(x) for x in got["bop"]), key=lambda b: b.max.X - b.min.X)
+    near("double ram height, in", (ram.max.Z - ram.min.Z) / IN, B2["ram"][0] * 12)
+    near("double ram length, in", (ram.max.X - ram.min.X) / IN, B2["ramLong"][0] * 12)
+    m = SPEC["both"]["pump"]
+    near("pump length, in", max(box(x).max.X - box(x).min.X for x in got["pumps"]) / IN, m["length"][0] * 12)
+    near("pump dampener top, in", max(box(x).max.Z for x in got["pumps"]) / IN, m["damperTop"][0] * 12, 0.2)
+    if r["drive"] == "top":
+        t = r["topDrive"]
+        front = [box(x) for x in got["top-drive"]]
+        near("top drive before the well, in", -min(b.min.Y for b in front) / IN, t["before"][0] * 12, 0.1)
+        near("guide behind the well, in", min(box(x).min.Y for x in got["guide"]) / IN, t["behind"][0] * 12, 0.5)
+        near("top drive width, in", max(b.max.X - b.min.X for b in front if b.max.Z - b.min.Z > 9 * FT and b.max.Y - b.min.Y > 2.9 * FT) / IN, t["width"][0] * 12, 0.1)
     if r["drive"] == "kelly":
         k = max(got["string"], key=lambda x: x.volume)
         near("kelly length, ft", (box(k).max.Z - box(k).min.Z) / FT, r["kelly"]["length"][0])

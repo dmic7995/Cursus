@@ -3,7 +3,7 @@
      node tools/rig/geometry.mjs out.json      writes the list, for the solid model
    Axes of one rig: the origin is the well at ground level; u points away from the other rig, v towards the
    reader, z up. Shapes: bar {a,b,w} a square bar; box {p:[u,v,z], s:[du,dv,dz]}; cyl {p, r, h, axis};
-   tube {pts, r}. */
+   tube {pts, r}; ball {p, r}. */
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -65,7 +65,7 @@ export function rig(i) {
   box("gin", "header", [-1.1, -0.45, T + BEAM + D.E], [2.2, 0.9, 0.5]);
 
   /* ---- what hangs: block and hook, then the swivel and kelly, or the top drive */
-  const top = R.drive === "top", zh = top ? F + R.topDrive.above + R.topDrive.height : F + R.kelly.above + 1.5 + R.swivel.body + R.swivel.bail - 1.2;
+  const top = R.drive === "top", zh = top ? F + R.topDrive.above + R.topDrive.overall : F + R.kelly.above + 1.5 + R.swivel.body + R.swivel.bail - 1.2;
   const zb = zh + R.hook.length, axis = zb + S.block.height - rs - 0.25;
   cyl("hook", "shank", [0, 0, zh + 1.6], 0.42, R.hook.length - 1.6);
   tube("hook", "bowl", Array.from({ length: 15 }, (_, j) => { const a = Math.PI * (0.5 + j / 14 * 1.35); return [1.0 * Math.cos(a), 0, zh + 0.95 + 1.0 * Math.sin(a)]; }), 0.3);
@@ -91,14 +91,18 @@ export function rig(i) {
   tube("standpipe", "standpipe", [s0, sp], 0.25);
   let neck;
   if (top) {
-    const t = R.topDrive, z = F + t.above;
+    /* after the Canrig T250: the motor housing hangs before the well, the guide runs behind it */
+    const t = R.topDrive, z = F + t.above, zt = z + t.overall, zs = zt - t.shaft, zu = zt - 1.1, zl = zu - t.housing, hw = t.width / 2;
     cyl("string", "drill pipe", [0, 0, 0], S.pipe.od / 2, z);
-    box("top-drive", "body", [-t.width / 2, -t.depth / 2, z + 2], [t.width, t.depth, t.height - 4]);
-    cyl("top-drive", "quill", [0, 0, z], 0.45, 2); box("top-drive", "bail", [-0.8, -0.5, z + t.height - 2], [1.6, 1, 2]);
-    for (const a of [-1, 1]) { bar("top-drive", "link", [a * 1.3, 0, z + 2], [a * 0.75, 0, z - 5], 0.22); }
-    cyl("top-drive", "elevator", [0, 0, z - 6], 0.8, 1.1);
-    box("guide", "rail", [-0.3, -3.3, F + 8], [0.6, 0.6, D.A - 8]); box("top-drive", "carriage", [-1.2, -2.7, z + 4], [2.4, 2.7 - t.depth / 2, 3]);
-    neck = [-t.width / 2 - 0.5, -0.6, z + t.height - 3.2];
+    box("top-drive", "housing", [-hw, 0.35, zl], [t.width, t.before - 0.35, t.housing]);
+    box("top-drive", "gear case", [-1.1, -1.1, zl], [2.2, 1.45, t.housing - 0.6]);
+    box("top-drive", "carriage", [-1.3, -t.behind + 0.02, zl + 1], [2.6, t.behind - 1.12, t.housing - 3]);
+    cyl("top-drive", "shaft", [0, 0, zs], 0.4, zl - zs); box("top-drive", "grabber", [-0.8, -0.8, zs - 0.1], [1.6, 1.6, 1.8]); cyl("top-drive", "saver", [0, 0, z], 0.3, zs - 0.1 - z);
+    for (const a of [-1, 1]) bar("top-drive", "link", [a * 1.35, 0, zl - 0.1], [a * 0.95, 0, zl - 0.1 - t.links], 0.22);
+    cyl("top-drive", "elevator", [0, 0, z - 1.1], 0.8, 1); 
+    tube("top-drive", "adapter", Array.from({ length: 13 }, (_, j) => { const a = Math.PI * j / 12; return [0.85 * Math.cos(a), 0, zu - 0.5 + 0.55 * Math.sin(a) + (j && j < 12 ? 0.75 : 0)]; }), 0.2);
+    box("guide", "rail", [-0.3, -t.behind - 0.62, F + 8], [0.6, 0.6, D.A - 8]);
+    neck = [-hw - 0.3, -0.7, zu - 1.4]; tube("top-drive", "gooseneck", [[-1.1, -0.7, zu - 0.9], [-hw, -0.7, zu - 0.9], neck], 0.25);
   } else {
     const K = R.kelly, z = F + K.above, sw = R.swivel, zs = z + 1.5;
     bar("string", "kelly", [0, 0, zs - K.length], [0, 0, zs], K.across);
@@ -144,12 +148,22 @@ export function rig(i) {
   const C = R.collars, pc = 0.72; for (let j = 0; j < C.n; j++) cyl("collars", "collar", [pu, 5.4 + pc * j + C.od / 2, 2.6 + C.od / 2], C.od / 2, C.length, "x");
   const pd = 0.54; for (let j = 0; j < S.pipe.n; j++) cyl("pipe", "joint", [pu, -13.8 + pd * j + S.pipe.od / 2, 2.6 + S.pipe.od / 2], S.pipe.od / 2, S.pipe.length, "x");
   const p = S.pits; for (let j = 0; j < p.tanks; j++) box("pits", "tank", [-p.length / 2, -49 - p.width * (j + 1) - j, 0], [p.length, p.width, p.height]);
-  box("pits", "shaker", [-3.5, -55.5, p.height], [7, 5, 2]);
-  tube("flow-line", "flow line", [[0, -0.7, clear - 0.35], [0, -51.5, p.height + 2.25]], 0.3);
-  const m = S.pump; for (let j = 0; j < m.n; j++) { const v = -51 - m.width - j * (m.width + 3.6);
-    box("pumps", "skid", [24, v, 0], [m.length, m.width, 0.6]); cyl("pumps", "power end", [27, v + 0.5, 0.6 + 2.2], 2.2, m.width - 1, "y"); box("pumps", "fluid end", [30.2, v + 0.9, 0.6], [4.6, m.width - 1.8, 2.6]); cyl("pumps", "dampener", [34, v + m.width / 2, 3.2], 0.8, 1.7); }
+  /* shakers on the near tank, fed by a header box between them; the flow line runs down to the box */
+  const K2 = S.shaker, vk = -49 - (p.width + K2.width) / 2; box("pits", "header box", [-1, vk + 1, p.height], [2, K2.width - 2, 2.2]);
+  for (let j = 0; j < R.shakers.n; j++) box("shakers", "shaker", [j ? -1.1 - K2.length : 1.1, vk, p.height], [K2.length, K2.width, K2.height]);
+  tube("flow-line", "flow line", [[0, -0.7, clear - 0.35], [0, vk + K2.width - 1.2, p.height + 2.5]], 0.3);
+  /* triplex pumps after the Weatherford MP10: power end at the rear, fluid end before it, dampener off to the side */
+  const m = S.pump; for (let j = 0; j < m.n; j++) {
+    const v = -50.6 - m.width - j * (m.width + 4.2), c = v + m.width / 2, u = 24, zf = m.height - m.skid, rb = zf / 2, w = m.body, x2 = u + m.length - m.suction;
+    for (const q of [v + 0.45, v + m.width - 0.45]) cyl("pumps", "skid runner", [u, q, 0.45], 0.45, m.length, "x");
+    box("pumps", "skid deck", [u + 0.3, v + 0.9, 0.5], [m.length - 0.6, m.width - 1.8, m.skid - 0.5]);
+    cyl("pumps", "power end", [u + 0.3 + rb, c - w / 2, m.skid + rb], rb, w, "y"); box("pumps", "frame", [u + 0.3 + rb, c - w / 2, m.skid], [x2 - 0.8 - u - 0.3 - rb, w, 3.6]);
+    box("pumps", "fluid end", [x2 - 0.8, c - w / 2 + 0.2, m.skid + 1.1], [1.6, w - 0.4, 2.8]);
+    cyl("pumps", "suction", [x2 + 0.15, c - 2.6, 1.55], 0.5, 5.2, "y"); cyl("pumps", "discharge", [x2 + 1.05, c - 2.5, m.discharge], 0.24, 2.5 + m.reach - 0.24, "y");
+    cyl("pumps", "riser", [x2 + 1.05, c + m.reach, m.discharge - 0.24], 0.24, 1.3); add("pumps", "dampener", { k: "ball", p: [x2 + 1.05, c + m.reach, m.damperTop - 0.5 - 1.05], r: 1.03 }); cyl("pumps", "dampener cap", [x2 + 1.05, c + m.reach, m.damperTop - 0.6], 0.3, 0.6);
+  }
   const wt2 = R.water; cyl("water", "water tank", [50, -57, 0], wt2.dia / 2, wt2.height);
-  tube("mud-line", "mud line", [[33, -51.6, 1.2], [33, -46, 1.2], [33, -46, 0.45], [-18.4, -46, 0.45], [-18.4, -17.6, 0.45], [-18.4, -17.6, F + 0.32], [-12.2, -17.6, F + 0.32], [-12.2, s0[1] + 0.4, F + 0.32], [s0[0], s0[1] + 0.4, F + 0.32]], 0.2);
+  tube("mud-line", "mud line", [[36.775, -49.1, 4.4167], [36.775, -46, 4.4167], [36.775, -46, 0.45], [-18.4, -46, 0.45], [-18.4, -17.6, 0.45], [-18.4, -17.6, F + 0.32], [-12.2, -17.6, F + 0.32], [-12.2, s0[1] + 0.4, F + 0.32], [s0[0], s0[1] + 0.4, F + 0.32]], 0.2);
 
   return { R, S, F, clear, T, half, zV, zC, up, corner, faces, zc, rs, axis, zb, zh, neck, sp, s0, wt, pw, pu, r1, f, anchor, du, dz, rd, e, vs, vb, lean, hm, zm, BEAM, parts };
 }
