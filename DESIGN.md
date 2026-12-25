@@ -22,7 +22,7 @@ Canonical visual, interaction, accessibility, and technical-illustration specifi
 | `--gilt` | `#866a2a` | `#d4ae5a` | Secondary highlight, scholarly quotation rules |
 | `--rev2` | `#2b633c` | `#6eb884` | "Reviewed" progress state (distinct from "Done in Class") |
 
-*Custom Pre-1955 Palettes:* `assets/cursus-appearance.js` holds the 6 curated pre-1955 palettes (Lethielleux, Ditchling, Beeswax, Albus, Viridis, Dominican), each with light and dark values mapped onto these semantic tokens without mutating Cursus's native `data-theme` attribute. (The former `assets/aesthetics-selector.*` files were removed in commit 2874fa2.)
+*Custom Pre-1955 Palettes:* `assets/cursus-appearance.js` holds the 6 curated pre-1955 palettes (Lethielleux, Ditchling, Beeswax, Albus, Viridis, Dominican) and **Cognac** (Library Leather: Cognac Noir `#1a120d`, Burnt Copper rubric `#e08a52`, Amber Flame gilt `#f2ae3d` in dark; copper `#9a4a1e` and amber `#8a5410` on `#f5ece1` in light; every text colour >= 4.75:1 on `--bg`, `--panel` and `--tint`), a warm dark reading room that keeps the gilt register without the blue, each with light and dark values mapped onto these semantic tokens without mutating Cursus's native `data-theme` attribute. (The former `assets/aesthetics-selector.*` files were removed in commit 2874fa2.)
 
 ### Typography Scale
 * **Display (`--fraktur`):** `"UnifrakturMaguntia", "EB Garamond", Georgia, serif` — masthead `h1` only.
