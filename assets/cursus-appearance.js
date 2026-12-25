@@ -374,6 +374,22 @@
         rubric: "#de6266", rubricHover: "#ed787c", rubricSoft: "#783638", rubricBg: "#31191a",
         gilt: "#d2b164", oil: "#d2b164", oilBg: "#312816", water: "#70b3bf", waterBg: "#162a30", track: "#282622"
       }
+    },
+    {
+      id: "cognac",
+      name: "Cognac",
+      note: "Library Leather, Burnt Copper & Amber Flame",
+      swatch: ["#1a120d", "#e08a52"],
+      light: {
+        bg: "#f5ece1", panel: "#faf4ec", tint: "#ecdfcd", ink: "#2a1a10", mute: "#6a523f", line: "#d8c4ac",
+        rubric: "#9a4a1e", rubricHover: "#7c3a16", rubricSoft: "#c98f6c", rubricBg: "#f4e2d6",
+        gilt: "#8a5410", oil: "#8a5410", oilBg: "#f0e0c4", water: "#245760", waterBg: "#dce7e8", track: "#e6d6c1"
+      },
+      dark: {
+        bg: "#1a120d", panel: "#231811", tint: "#2d1f16", ink: "#f6ecdf", mute: "#b39a80", line: "#4a3426",
+        rubric: "#e08a52", rubricHover: "#ec9c66", rubricSoft: "#7a4426", rubricBg: "#3a2116",
+        gilt: "#f2ae3d", oil: "#f2ae3d", oilBg: "#3a2a12", water: "#79b6bd", waterBg: "#172c2f", track: "#2f2219"
+      }
     }
   ];
 
