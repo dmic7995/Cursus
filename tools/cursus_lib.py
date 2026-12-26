@@ -119,6 +119,13 @@ def pages(root, with_progress=True):
             assert "</script" not in mfx.lower()
             for pid in out:
                 out[pid] = inject(out[pid], mfx, "cursus-motion-fx")
+        sch_path = os.path.join(root, "assets/cursus-scholarly.js")
+        if os.path.isfile(sch_path):
+            sch = read(root, "assets/cursus-scholarly.js")
+            assert "</script" not in sch.lower()
+            for pid in ("logic", "natural"):
+                if pid in out:
+                    out[pid] = inject(out[pid], sch, "cursus-scholarly")
     return out
 
 
@@ -159,8 +166,14 @@ def single_file(root, with_progress=True):
         mfx = read(root, "assets/cursus-motion-fx.js")
         assert "</script" not in mfx.lower()
         mfx_tag = '<script id="cursus-motion-fx">' + mfx + "</script>\n"
+    sch_tag = ""
+    sch_path = os.path.join(root, "assets/cursus-scholarly.js")
+    if with_progress and os.path.isfile(sch_path):
+        sch = read(root, "assets/cursus-scholarly.js")
+        assert "</script" not in sch.lower()
+        sch_tag = '<script id="cursus-scholarly">' + sch + "</script>\n"
     # the blank lines before the loader tag are where the page tags stood in the single file
-    out = re.sub(r"\n+" + re.escape(LOADER_TAG), lambda m: "\n" + tags + trans_tag + app_tag + hl_tag + mfx_tag + BOOT_TAG, idx, count=1)
+    out = re.sub(r"\n+" + re.escape(LOADER_TAG), lambda m: "\n" + tags + trans_tag + app_tag + hl_tag + mfx_tag + sch_tag + BOOT_TAG, idx, count=1)
     if SYNC_TAG in out:
         code = read(root, "assets/sync.js")
         assert "</script" not in code.lower()
