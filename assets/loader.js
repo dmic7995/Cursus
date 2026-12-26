@@ -116,13 +116,14 @@
   window.__CURSUS_TPL=window.__CURSUS_TPL||{};
 
   /* Shared scripts injected into the pages (and some mounted in the shell). Small, loaded once. */
-  var ASSETS=["transitions","perf-3d","cursus-progress-ui","fab-nav","hairline-cursus","cursus-appearance","cursus-motion-fx","cursus-system"];
+  var ASSETS=["transitions","perf-3d","cursus-progress-ui","fab-nav","hairline-cursus","cursus-appearance","cursus-motion-fx","cursus-system","cursus-scholarly"];
   var assetsP=Promise.all(ASSETS.map(function(n){ return get("assets/"+n+".js").catch(function(){ return ""; }); })).then(function(v){
-    var A={trans:v[0],perf:v[1],progUi:v[2],fabNav:v[3],hl:v[4],app:v[5],mfx:v[6],sys:v[7]};
+    var A={trans:v[0],perf:v[1],progUi:v[2],fabNav:v[3],hl:v[4],app:v[5],mfx:v[6],sys:v[7],sch:v[8]};
     if(A.trans) mountTransitions(A.trans);
     if(A.app) mountScript("cursus-appearance",A.app);
     if(A.hl) mountScript("cursus-hairline",A.hl);
     if(A.mfx) mountScript("cursus-motion-fx",A.mfx);
+    if(A.sch) mountScript("cursus-scholarly",A.sch);  /* the shell owns the scholarly dock, modals and toasts */
     return A;
   });
   var manP=get("assets/manifest.json").then(function(t){ return JSON.parse(t); });
@@ -140,6 +141,7 @@
     add(A.fabNav,"cursus-fab-nav");
     add(A.sys,"cursus-system");
     add(A.mfx,"cursus-motion-fx");
+    add(A.sch,"cursus-scholarly",["logic","natural"]);
   }
 
   /* window.__CURSUS_LOAD(id): build one page's template on demand. Resolves to the HTML. */
